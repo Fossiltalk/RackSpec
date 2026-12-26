@@ -27,7 +27,7 @@ describe('parser — header parsing', () => {
     expect(header.rw).toBe(3);
     expect(header.ra).toBe('c');
     expect(header.sp).toBe(0);
-    expect(header.tx).toBe('flat');
+    expect(header.tx).toBe('grille');
   });
 
   it('parses all header fields', () => {

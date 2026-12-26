@@ -14,6 +14,7 @@ export const RIBBON_W = 133;  // 1-3/8 in
 export const RIBBON_H = 36;   // 3/8 in
 export const FRAME_W  = 140;  // unit-award frame width
 export const FRAME_H  = 48;   // unit-award frame height
+export const FRAME_BAND = 4;   // visible thickness of the frame on each side
 export const RIBBON_GAP = 2;  // px between ribbons in a row
 
 const ROW_SPACING: Record<0 | 1 | 2, number> = { 0: 0, 1: 12, 2: 24 };
@@ -41,6 +42,8 @@ export interface LayoutDevice {
   cx: number;
   /** Center y within the ribbon (ribbon-local coordinates) */
   cy: number;
+  /** Size multiplier, below 1 when a crowded ribbon needs smaller devices (default 1) */
+  size?: number;
 }
 
 export interface LayoutRibbon {
@@ -78,7 +81,6 @@ export function resolveLayout(
   scale: number = 96,
 ): RackLayout {
   const scaleFactor = scale / 96;
-  const rw = scale / 96;  // ribbon dimension scale
 
   const left = layoutBlock(rack.leftRows, rack.header, registry, 0, 0, scaleFactor);
   let right: LayoutBlock | undefined;
@@ -96,8 +98,25 @@ export function resolveLayout(
   return { left, right, totalWidth, totalHeight };
 }
 
+/**
+ * Enforce the row width. If any row is too long the whole block is re-wrapped in
+ * order, keeping full rows at the bottom and the short row on top.
+ */
+export function wrapRows(rows: Row[], maxPerRow: number): Row[] {
+  if (rows.every(row => row.length <= maxPerRow)) return rows;
+  console.warn(`[rackspec] A row has more than ${maxPerRow} ribbons (rw:${maxPerRow}) — re-wrapping the rack.`);
+  const tokens = rows.flat();
+  const wrapped: Row[] = [];
+  const topCount = tokens.length % maxPerRow;
+  if (topCount > 0) wrapped.push(tokens.slice(0, topCount));
+  for (let i = topCount; i < tokens.length; i += maxPerRow) {
+    wrapped.push(tokens.slice(i, i + maxPerRow));
+  }
+  return wrapped;
+}
+
 function layoutBlock(
-  rows: Row[],
+  inputRows: Row[],
   header: RackSpec['header'],
   registry: Registry,
   offsetX: number,
@@ -107,55 +126,52 @@ function layoutBlock(
   const ribbons: LayoutRibbon[] = [];
   const rw = Math.round(RIBBON_W * scaleFactor);
   const rh = Math.round(RIBBON_H * scaleFactor);
+  const frameW = Math.round(FRAME_W * scaleFactor);
+  const frameH = Math.round(FRAME_H * scaleFactor);
   const gap = Math.round(RIBBON_GAP * scaleFactor);
   const rowSpacingPx = Math.round(ROW_SPACING[header.sp] * scaleFactor);
   const maxPerRow = header.rw;
 
+  const rows = wrapRows(inputRows, maxPerRow).map(row =>
+    row.map(token => ({ token, visuals: resolveRibbonVisuals(token, registry) })),
+  );
+
+  // One framed ribbon widens every column, so that columns stay aligned.
+  const cellW = rows.some(row => row.some(r => r.visuals.frame)) ? frameW : rw;
+  const rowWidth = (count: number) => count * cellW + (count - 1) * gap;
+  const fullRowWidth = rowWidth(maxPerRow);
+
   let currentY = offsetY;
 
   // Rows are ordered top-to-bottom (row[0] = topmost displayed)
-  for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
-    const row = rows[rowIdx];
-    const isTopRow = rowIdx === 0;
-    const count = row.length;
-
-    // Determine x offset for row alignment (only applies to the topmost incomplete row)
+  rows.forEach((row, rowIdx) => {
+    // Row alignment only applies to the topmost incomplete row
     let rowOffsetX = offsetX;
-    if (isTopRow && count < maxPerRow) {
-      const fullRowWidth = maxPerRow * rw + (maxPerRow - 1) * gap;
-      const thisRowWidth = count * rw + (count - 1) * gap;
-      if (header.ra === 'c') {
-        rowOffsetX = offsetX + Math.round((fullRowWidth - thisRowWidth) / 2);
-      } else if (header.ra === 'r') {
-        rowOffsetX = offsetX + (fullRowWidth - thisRowWidth);
-      }
-      // 'l' keeps rowOffsetX = offsetX
+    if (rowIdx === 0 && row.length < maxPerRow) {
+      const spare = fullRowWidth - rowWidth(row.length);
+      if (header.ra === 'c') rowOffsetX += Math.round(spare / 2);
+      else if (header.ra === 'r') rowOffsetX += spare;
     }
 
-    for (let colIdx = 0; colIdx < row.length; colIdx++) {
-      const token = row[colIdx];
-      const x = rowOffsetX + colIdx * (rw + gap);
-      const y = currentY;
+    const rowH = row.some(r => r.visuals.frame) ? frameH : rh;
 
-      const { stripes, frame, name } = resolveRibbonVisuals(token, registry, scaleFactor);
+    row.forEach(({ token, visuals }, colIdx) => {
+      const width = visuals.frame ? frameW : rw;
+      const height = visuals.frame ? frameH : rh;
+      ribbons.push({
+        x: rowOffsetX + colIdx * (cellW + gap) + Math.floor((cellW - width) / 2),
+        y: currentY + (rowH - height) / 2,
+        width,
+        height,
+        ...visuals,
+        devices: computeDevicePositions(token.decorations, width, height, scaleFactor, header.br),
+      });
+    });
 
-      // Frame may change ribbon dimensions
-      const useFrame = frame && frame !== 'none';
-      const fw = useFrame ? Math.round(FRAME_W * scaleFactor) : rw;
-      const fh = useFrame ? Math.round(FRAME_H * scaleFactor) : rh;
+    currentY += rowH + (rowIdx < rows.length - 1 ? rowSpacingPx : 0);
+  });
 
-      const devices = computeDevicePositions(token.decorations, fw, fh, scaleFactor);
-
-      ribbons.push({ x, y, width: fw, height: fh, stripes, frame, devices, name });
-    }
-
-    currentY += rh + (rowIdx < rows.length - 1 ? rowSpacingPx : 0);
-  }
-
-  const fullRowWidth = maxPerRow * rw + (maxPerRow - 1) * gap;
-  const totalHeight = currentY - offsetY;
-
-  return { ribbons, totalWidth: fullRowWidth, totalHeight };
+  return { ribbons, totalWidth: fullRowWidth, totalHeight: currentY - offsetY };
 }
 
 // ─── Visual resolution ────────────────────────────────────────────────────────
@@ -169,7 +185,6 @@ interface RibbonVisuals {
 function resolveRibbonVisuals(
   token: RibbonToken,
   registry: Registry,
-  scaleFactor: number,
 ): RibbonVisuals {
   let stripes: ResolvedStripe[];
   let registryFrame: 'gold' | 'silver' | 'none' | undefined;
@@ -211,170 +226,183 @@ function resolveRibbonVisuals(
 }
 
 // ─── Device position computation (§8.2.3) ────────────────────────────────────
+//
+// Positions below are as the viewer sees the rack: the wearer's right is the
+// viewer's left.
+//
+// Army style (default): every device sits in one centered row, in the order given
+// by DA PAM 670-1 §22-11 — arrowhead, hourglass, letter, silver, bronze, numeral.
+//
+// Naval style (Navy, Marine Corps, Coast Guard): one device is centered and the
+// others alternate around it, starting at the wearer's right. A letter takes the
+// center, then a silver star. Numerals go to the wearer's far left. (Navy Uniform
+// Regulations, articles 5316, 5317 and 5319.)
+
+const NAVAL_BRANCHES = new Set(['us-navy', 'us-usmc', 'us-uscg']);
+
+/** Devices where a count means "draw this many". */
+const REPEATED_TYPES = new Set(['st', 'stc', 'olc', 'hg', 'knt']);
+const MAX_REPEAT = 10;
+
+const LETTER_ORDER = ['vd', 'cd', 'rd', 'od', 'md'];
+
+const DEVICE_GAP = 3;     // px between neighboring devices
+const DEVICE_MARGIN = 3;  // px kept clear at each end of the ribbon
 
 export function computeDevicePositions(
   decorations: RibbonToken['decorations'],
   ribbonW: number,
   ribbonH: number,
   scaleFactor: number = 1,
+  branch: string = 'us-army',
 ): LayoutDevice[] {
-  // Separate devices from flags; apply explicit @pos overrides
-  const deviceTokens = decorations.filter((d): d is DeviceToken => d.kind === 'device');
-  if (deviceTokens.length === 0) return [];
-
-  const cy = ribbonH / 2;
+  const devices = decorations
+    .filter((d): d is DeviceToken => d.kind === 'device')
+    .flatMap(expandCount);
   const cx = ribbonW / 2;
+  const width = (d: DeviceToken) => deviceWidth(d, ribbonW, ribbonH, scaleFactor);
+  const space: DeviceSpace = {
+    min: DEVICE_MARGIN * scaleFactor,
+    max: ribbonW - DEVICE_MARGIN * scaleFactor,
+    gap: DEVICE_GAP * scaleFactor,
+    cy: ribbonH / 2,
+    width,
+  };
 
-  // Devices with explicit position overrides bypass the rules
-  const explicit: LayoutDevice[] = [];
-  const auto: DeviceToken[] = [];
+  const auto = devices.filter(d => !d.pos);
+  const placed = NAVAL_BRANCHES.has(branch)
+    ? placeAroundCenter(auto, cx, space)
+    : placeInRow(auto, cx, space);
 
-  for (const dt of deviceTokens) {
-    if (dt.pos) {
-      const deviceCx = dt.pos === 'c' ? cx : dt.pos === 'r' ? cx + ribbonW / 4 : cx - ribbonW / 4;
-      explicit.push({ ...dt, cx: deviceCx, cy });
-    } else {
-      auto.push(dt);
-    }
+  // Explicit @pos overrides: each position holds its own small row
+  const groups = [['l', cx - ribbonW / 4], ['c', cx], ['r', cx + ribbonW / 4]] as const;
+  for (const [pos, anchor] of groups) {
+    placed.push(...placeInRow(devices.filter(d => d.pos === pos), anchor, space));
   }
-
-  const autoLayout = placeAutoDevices(auto, ribbonW, ribbonH, cx, cy, scaleFactor);
-  return [...explicit, ...autoLayout];
+  return placed;
 }
 
-function placeAutoDevices(
-  devices: DeviceToken[],
-  ribbonW: number,
-  ribbonH: number,
-  cx: number,
-  cy: number,
-  scaleFactor: number,
-): LayoutDevice[] {
+interface DeviceSpace {
+  min: number;
+  max: number;
+  gap: number;
+  cy: number;
+  width: (d: DeviceToken) => number;
+}
+
+function expandCount(d: DeviceToken): DeviceToken[] {
+  if (!REPEATED_TYPES.has(d.typeCode)) return [d];
+  let n = d.count ?? 1;
+  if (n > MAX_REPEAT) {
+    console.warn(`[rackspec] Device count ${n} is too large — drawing ${MAX_REPEAT}.`);
+    n = MAX_REPEAT;
+  }
+  return Array.from({ length: n }, () => ({ ...d, count: 1 }));
+}
+
+function deviceWidth(d: DeviceToken, ribbonW: number, ribbonH: number, scaleFactor: number): number {
+  switch (d.typeCode) {
+    case 'st':   return STAR_PERSONAL_D * scaleFactor;
+    case 'stc':  return STAR_CAMPAIGN_D * scaleFactor;
+    case 'olc':  return OLC_SIZE * scaleFactor;
+    case 'mid':  return OLC_SIZE * 0.8 * scaleFactor;
+    case 'knt':  return KNOT_W * scaleFactor;
+    case 'hg':   return 14 * scaleFactor;
+    case 'arr':  return 12 * scaleFactor;
+    case 'ros':  return 20 * scaleFactor;
+    case 'md':   return ribbonH * 0.65 * 0.95;
+    case 'vd':
+    case 'cd':
+    case 'rd':
+    case 'od':   return ribbonH * 0.65 * 0.78;
+    case 'num':  return ribbonH * 0.7 * 0.6 * (d.param ?? String(d.count ?? '?')).length;
+    case 'clsp': return ribbonW * 0.75;
+    case 'mbr':  return ribbonW * 0.4;
+    default:     return 0; // unknown devices are skipped by the renderer
+  }
+}
+
+function isSilverAward(d: DeviceToken): boolean {
+  return d.material === 's' && ['olc', 'st', 'stc'].includes(d.typeCode);
+}
+
+/** Sort key, from the viewer's left to right. */
+function deviceRank(d: DeviceToken): number {
+  if (d.typeCode === 'arr') return 0;
+  if (d.typeCode === 'hg') return 1;
+  if (LETTER_ORDER.includes(d.typeCode)) return 2 + LETTER_ORDER.indexOf(d.typeCode) / 10;
+  if (isSilverAward(d)) return 3;
+  if (d.typeCode === 'num') return 5;
+  return 4;
+}
+
+/** Place devices side by side, centered on `anchor`, shrinking them if they do not fit. */
+function placeInRow(devices: DeviceToken[], anchor: number, space: DeviceSpace): LayoutDevice[] {
   if (devices.length === 0) return [];
+  const sorted = [...devices].sort((a, b) => deviceRank(a) - deviceRank(b));
+  const natural = sorted.reduce((sum, d) => sum + space.width(d), 0) + (sorted.length - 1) * space.gap;
+  const size = Math.min(1, (space.max - space.min) / natural);
+  const total = natural * size;
 
-  const result: LayoutDevice[] = [];
-  const remaining: DeviceToken[] = [];
-
-  // Fixed-position devices are placed first, regardless of count
-  for (const dt of devices) {
-    if (dt.typeCode === 'vd') {
-      // Far viewer's right
-      result.push({ ...dt, cx: ribbonW - Math.round(14 * scaleFactor), cy });
-    } else if (dt.typeCode === 'arr') {
-      // Far viewer's left
-      result.push({ ...dt, cx: Math.round(14 * scaleFactor), cy });
-    } else if (dt.typeCode === 'mid') {
-      // Centered, flat
-      result.push({ ...dt, cx, cy });
-    } else if (dt.typeCode === 'clsp') {
-      result.push({ ...dt, cx, cy });
-    } else if (dt.typeCode === 'num') {
-      result.push({ ...dt, cx, cy });
-    } else if (dt.typeCode === 'ros') {
-      result.push({ ...dt, cx, cy });
-    } else {
-      remaining.push(dt);
-    }
-  }
-
-  // For knt (knot clasps) — evenly spaced or centered
-  const knots = remaining.filter(d => d.typeCode === 'knt');
-  const others = remaining.filter(d => d.typeCode !== 'knt');
-
-  if (knots.length > 0) {
-    const knotDt = knots[0]; // all knt devices are the same type with a count
-    const n = knotDt.count ?? 1;
-    const kw = Math.round(KNOT_W * scaleFactor);
-    const totalKnotWidth = n * kw + (n - 1) * Math.round(4 * scaleFactor);
-    const startX = (ribbonW - totalKnotWidth) / 2 + kw / 2;
-    for (let i = 0; i < n; i++) {
-      result.push({
-        typeCode: 'knt',
-        material: knotDt.material,
-        count: 1,  // emit individually for rendering
-        cx: startX + i * (kw + Math.round(4 * scaleFactor)),
-        cy,
-      });
-    }
-  }
-
-  if (others.length === 0) return result;
-
-  // Standard positional rules for star/OLC devices
-  placeSymmetric(others, cx, cy, ribbonW, scaleFactor, result);
-
-  return result;
+  // Keep the row on the ribbon when it is anchored off-center
+  let x = Math.min(Math.max(anchor - total / 2, space.min), space.max - total);
+  return sorted.map(d => {
+    const w = space.width(d) * size;
+    const cx = x + w / 2;
+    x += w + space.gap * size;
+    return { ...d, cx, cy: space.cy, size };
+  });
 }
 
-function placeSymmetric(
-  devices: DeviceToken[],
-  cx: number,
-  cy: number,
-  ribbonW: number,
-  scaleFactor: number,
-  out: LayoutDevice[],
-): void {
-  const step = Math.round(22 * scaleFactor); // spacing between symmetric devices
+/** Center the senior device and alternate the rest around it, wearer's right first. */
+function placeAroundCenter(devices: DeviceToken[], cx: number, space: DeviceSpace): LayoutDevice[] {
+  const numerals = devices.filter(d => d.typeCode === 'num');
+  const others = devices.filter(d => d.typeCode !== 'num');
+  const letters = others
+    .filter(d => LETTER_ORDER.includes(d.typeCode))
+    .sort((a, b) => deviceRank(a) - deviceRank(b));
+  const silver = others.filter(isSilverAward);
+  const rest = others.filter(d => !letters.includes(d) && !silver.includes(d));
 
-  // Check if there's a silver device — it goes center, others radiate outward
-  const silverDevice = devices.find(d =>
-    d.typeCode === 'olcs' || d.typeCode === 'sts' || d.typeCode === 'stcs'
-  );
+  // A numeral on its own is centered, like any single device
+  if (others.length === 0) return placeInRow(numerals, cx, space);
 
-  if (silverDevice) {
-    out.push({ ...silverDevice, cx, cy });
-    const goldDevices = devices.filter(d => d !== silverDevice);
-    placeRadial(goldDevices, cx, cy, step, out);
-    return;
+  // Letters stay together in the center; without them a silver star takes it
+  let center = letters;
+  let around = [...silver, ...rest];
+  if (center.length === 0 && silver.length > 0) {
+    center = [silver[0]];
+    around = [...silver.slice(1), ...rest];
   }
 
-  // No silver device — use standard count-based rules
-  switch (devices.length) {
-    case 1:
-      out.push({ ...devices[0], cx, cy });
-      break;
-    case 2:
-      // viewer's right first, then left
-      out.push({ ...devices[0], cx: cx + step, cy });
-      out.push({ ...devices[1], cx: cx - step, cy });
-      break;
-    case 3:
-      out.push({ ...devices[0], cx, cy });
-      out.push({ ...devices[1], cx: cx + step, cy });
-      out.push({ ...devices[2], cx: cx - step, cy });
-      break;
-    case 4:
-      out.push({ ...devices[0], cx: cx + step, cy });
-      out.push({ ...devices[1], cx: cx - step, cy });
-      out.push({ ...devices[2], cx: cx + step * 2.2, cy });
-      out.push({ ...devices[3], cx: cx - step * 2.2, cy });
-      break;
-    case 5:
-      out.push({ ...devices[0], cx, cy });
-      out.push({ ...devices[1], cx: cx + step, cy });
-      out.push({ ...devices[2], cx: cx - step, cy });
-      out.push({ ...devices[3], cx: cx + step * 2.2, cy });
-      out.push({ ...devices[4], cx: cx - step * 2.2, cy });
-      break;
-    default:
-      // More than 5 — center the cluster
-      for (let i = 0; i < devices.length; i++) {
-        out.push({ ...devices[i], cx: cx + (i - (devices.length - 1) / 2) * step, cy });
-      }
-  }
-}
+  const left: DeviceToken[] = [];
+  const right: DeviceToken[] = [];
+  if (center.length === 0 && around.length % 2 === 1) center = [around.shift()!];
+  around.forEach((d, i) => (i % 2 === 0 ? left.unshift(d) : right.push(d)));
 
-function placeRadial(
-  devices: DeviceToken[],
-  cx: number,
-  cy: number,
-  step: number,
-  out: LayoutDevice[],
-): void {
-  // First to viewer's right, then left, alternating
-  for (let i = 0; i < devices.length; i++) {
-    const side = i % 2 === 0 ? 1 : -1;
-    const offset = Math.ceil((i + 1) / 2) * step;
-    out.push({ ...devices[i], cx: cx + side * offset, cy });
-  }
+  const span = (row: DeviceToken[]) =>
+    row.reduce((sum, d) => sum + space.width(d), 0) + Math.max(0, row.length - 1) * space.gap;
+  const centerSpan = span(center);
+  const reach = (row: DeviceToken[]) =>
+    centerSpan / 2 + (row.length ? span(row) + (center.length ? space.gap : space.gap / 2) : 0);
+  const numeralSpan = numerals.length ? span(numerals) + space.gap : 0;
+
+  // Everything shares one size, limited by whichever side is fuller
+  const half = (space.max - space.min) / 2;
+  const size = Math.min(1, half / reach(left), half / (reach(right) + numeralSpan));
+
+  const out: LayoutDevice[] = [];
+  const lay = (row: DeviceToken[], start: number) => {
+    let x = start;
+    for (const d of row) {
+      const w = space.width(d) * size;
+      out.push({ ...d, cx: x + w / 2, cy: space.cy, size });
+      x += w + space.gap * size;
+    }
+  };
+  lay(left, cx - reach(left) * size);
+  lay(center, cx - (centerSpan / 2) * size);
+  lay(right, cx + (reach(right) - span(right)) * size);
+  lay(numerals, space.max - span(numerals) * size);
+  return out;
 }

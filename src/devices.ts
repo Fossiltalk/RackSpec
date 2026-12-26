@@ -214,9 +214,11 @@ export function renderFrame(
   w: number,
   h: number,
   style: 'gold' | 'silver',
+  band: number,
 ): string {
   const color = style === 'gold' ? '#C5A028' : '#A8A9AD';
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${color}" stroke-width="3"/>`;
+  // Inset by half the stroke so the frame stays inside its own box
+  return `<rect x="${x + band / 2}" y="${y + band / 2}" width="${w - band}" height="${h - band}" fill="none" stroke="${color}" stroke-width="${band}"/>`;
 }
 
 // ─── Dispatch ─────────────────────────────────────────────────────────────────
@@ -225,8 +227,14 @@ export function renderDevice(
   d: LayoutDevice,
   ribbonW: number,
   ribbonH: number,
-  scaleFactor: number,
+  rackScale: number,
 ): string {
+  // Crowded ribbons shrink their devices
+  const size = d.size ?? 1;
+  const scaleFactor = rackScale * size;
+  ribbonW *= size;
+  ribbonH *= size;
+
   switch (d.typeCode) {
     // Personal award stars — type code 'st', material g/s (§8.2.2)
     case 'st':

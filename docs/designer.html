@@ -204,15 +204,18 @@
     }
     .import-bar .import-btn:hover { color: var(--accent); border-color: var(--accent); }
 
-    .import-error {
-      font-size: 10px;
-      color: var(--error);
+    .import-notes {
+      font-size: 11px;
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--border);
+      color: #e3b341;
+      white-space: pre-line;
       flex-shrink: 0;
-      max-width: 160px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      max-height: 90px;
+      overflow-y: auto;
     }
+    .import-notes.failed { color: var(--error); }
+    .import-notes:empty { display: none; }
 
     /* Settings bar */
     .settings-bar {
@@ -355,6 +358,19 @@
     }
     .row-del:hover { color: var(--error); border-color: var(--error); }
 
+    .block-label {
+      align-self: flex-start;
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 2px 0;
+      text-transform: uppercase;
+    }
+    .block-label.active { color: var(--accent); }
     .add-row-btn {
       align-self: flex-start;
       background: none;
@@ -491,6 +507,23 @@
     }
     .de-field input[type="number"]:focus { border-color: var(--accent); }
 
+    .de-field input[type="text"] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 12px;
+      padding: 2px 6px;
+      width: 80px;
+      outline: none;
+    }
+    .de-field input[type="text"]:focus { border-color: var(--accent); }
+
+    .de-more { margin-bottom: 14px; }
+    .de-more summary { cursor: pointer; margin-bottom: 8px; }
+    .de-more summary.de-section-label { display: list-item; }
+    .de-note { color: var(--muted); font-size: 11px; line-height: 1.5; }
+
     .de-field select {
       background: var(--surface2);
       border: 1px solid var(--border);
@@ -588,13 +621,28 @@
         <button class="seg-btn" data-ra="l">Left</button>
         <button class="seg-btn" data-ra="r">Right</button>
       </label>
+      <label>
+        Row gap
+        <select class="setting-select" id="dsl-spacing">
+          <option value="0">None</option>
+          <option value="1">1/8 in</option>
+          <option value="2">1/4 in</option>
+        </select>
+      </label>
+      <label>
+        Texture
+        <select class="setting-select" id="dsl-texture">
+          <option value="grille">Woven</option>
+          <option value="flat">Flat</option>
+        </select>
+      </label>
     </div>
 
     <div class="import-bar">
       <input type="text" id="import-input" placeholder="Paste a DSL string to import…" autocomplete="off" spellcheck="false">
-      <span class="import-error" id="import-error"></span>
       <button class="import-btn" id="import-btn">Import</button>
     </div>
+    <div class="import-notes" id="import-notes" role="status"></div>
 
     <div class="preview-area" id="preview-area">
       <div class="preview-empty" id="preview-empty">Add ribbons to see a preview</div>
@@ -621,7 +669,10 @@
 </div>
 
 <script type="module">
-import { ALL_RIBBONS, drawArtwork, render, parse } from './rackspec.js';
+import { ALL_RIBBONS, drawArtwork, render, parse, serialize, serializeDecoration } from './rackspec.js';
+import {
+  DEVICE_CONTROLS, MAX_COUNT, getDevice, setDevice, getFrame, setFrame, getPosition, setPosition, unlistedDevices,
+} from './designer-model.js';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -630,57 +681,46 @@ function miniSVG(ribbon, w, h) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">${artwork}</svg>`;
 }
 
-function defaultDevices() {
-  return { vd: false, olcb: 0, olcs: false, stcb: 0, stcs: 0, stg: 0, sts: false, knt: 0, frame: 'none', posOverride: 'auto' };
-}
-
 // Ribbon lookup
 const ribbonMap = new Map(ALL_RIBBONS.map(r => [r.id, r]));
 
-function ribbonName(id) {
-  return ribbonMap.get(id)?.name ?? id;
+function ribbonName(ref) {
+  if (ref.kind === 'inline') return 'Custom ribbon';
+  return ribbonMap.get(ref.id)?.name ?? ref.id;
 }
 
-// ── DSL generation ───────────────────────────────────────────────────────────
-
-function buildDecorations(dev) {
-  const tokens = [];
-  if (dev.frame && dev.frame !== 'none') tokens.push(`@f:${dev.frame}`);
-  if (dev.vd) tokens.push('vd');
-  if (dev.olcs) tokens.push('olcs');
-  const pos = (dev.posOverride && dev.posOverride !== 'auto') ? `@${dev.posOverride}` : '';
-  if (dev.olcb > 0) tokens.push(`olcb${dev.olcb}${pos}`);
-  if (dev.stcs > 0) tokens.push(`stcs${dev.stcs}`);
-  if (dev.stcb > 0) tokens.push(`stcb${dev.stcb}${pos}`);
-  if (dev.sts) tokens.push('sts');
-  if (dev.stg > 0) tokens.push(`stg${dev.stg}`);
-  if (dev.knt > 0) tokens.push(`kntb${dev.knt}`);
-  return tokens.join('.');
-}
-
-function generateDSL() {
-  if (state.rows.every(r => r.length === 0)) return '';
-  const rowBlock = state.rows
-    .filter(r => r.length > 0)
-    .map(row => row.map(slot => {
-      const decs = buildDecorations(slot.devices);
-      return decs ? `${slot.id}~${decs}` : slot.id;
-    }).join(','))
-    .join('|');
-  return `rack/v1;br:${state.branch};ut:service;rw:${state.rowWidth};ra:${state.alignment};${rowBlock}`;
+function ribbonArtwork(ref) {
+  return ref.kind === 'inline' ? ref : ribbonMap.get(ref.id);
 }
 
 // ── State ────────────────────────────────────────────────────────────────────
 
+// The rack is kept as parse() returns it, so that parts without a control here are not lost
+const BLOCKS = { left: 'Left breast', right: 'Right breast' };
+
 const state = {
-  branch: 'us-army',
-  rowWidth: 3,
-  alignment: 'c',
-  rows: [],
-  selected: null,  // { rowIdx, colIdx }
+  header: { br: 'us-army', ut: 'service', dm: 'full', rw: 3, ra: 'c', sp: 0, tx: 'grille' },
+  blocks: { left: [], right: [] },
+  activeBlock: 'left',  // where clicked ribbons go
+  selected: null,       // { block, rowIdx, colIdx }
 };
 
+function generateDSL() {
+  const filled = block => state.blocks[block].filter(row => row.length > 0);
+  const leftRows = filled('left');
+  const rightRows = filled('right');
+  if (leftRows.length === 0) return '';
+  return serialize({
+    version: 'rack/v1',
+    header: state.header,
+    leftRows,
+    rightRows: rightRows.length > 0 ? rightRows : undefined,
+  });
+}
+
 let previewTimer = null;
+// Held here because drawing a rack takes it out of the page
+const previewEmpty = document.getElementById('preview-empty');
 
 function schedulePreview() {
   clearTimeout(previewTimer);
@@ -692,20 +732,19 @@ function schedulePreview() {
 function renderPreview() {
   const dsl = generateDSL();
   const area = document.getElementById('preview-area');
-  const empty = document.getElementById('preview-empty');
 
   // Update DSL bar
   const dslText = document.getElementById('dsl-text');
   dslText.textContent = dsl || '—';
 
   if (!dsl) {
-    area.innerHTML = '';
-    area.appendChild(empty);
-    empty.style.display = '';
+    area.replaceChildren(previewEmpty);
+    previewEmpty.textContent = state.blocks.right.some(row => row.length > 0)
+      ? 'A rack needs at least one ribbon on the left breast'
+      : 'Add ribbons to see a preview';
     return;
   }
 
-  empty.style.display = 'none';
   try {
     const warnings = new Set();
     area.innerHTML = render(dsl, { onWarning: w => warnings.add(w) });
@@ -717,7 +756,10 @@ function renderPreview() {
       area.appendChild(box);
     }
   } catch (err) {
-    area.innerHTML = `<span style="color:var(--error);font-size:11px">${err.message ?? err}</span>`;
+    const box = document.createElement('span');
+    box.style.cssText = 'color:var(--error);font-size:11px';
+    box.textContent = err.message ?? String(err);
+    area.replaceChildren(box);
   }
 }
 
@@ -785,13 +827,25 @@ function renderBrowser() {
 function renderRows() {
   const area = document.getElementById('rows-area');
   area.innerHTML = '';
+  for (const block of Object.keys(BLOCKS)) renderBlock(area, block);
+}
 
-  if (state.rows.length === 0) {
-    area.innerHTML = `<div style="color:var(--muted);font-size:11px;padding:8px 2px">Click a ribbon in the browser to start building your rack. Rows fill left to right; a new row is created when the current row is full.</div>`;
-    return;
-  }
+function renderBlock(area, block) {
+  const rows = state.blocks[block];
+  const isActive = state.activeBlock === block;
 
-  state.rows.forEach((row, rowIdx) => {
+  const label = document.createElement('button');
+  label.className = 'block-label' + (isActive ? ' active' : '');
+  label.setAttribute('aria-pressed', String(isActive));
+  label.textContent = isActive ? `${BLOCKS[block]} — new ribbons go here` : BLOCKS[block];
+  label.title = `Add new ribbons to the ${BLOCKS[block].toLowerCase()}`;
+  label.addEventListener('click', () => {
+    state.activeBlock = block;
+    renderRows();
+  });
+  area.appendChild(label);
+
+  rows.forEach((row, rowIdx) => {
     const rowEl = document.createElement('div');
     rowEl.className = 'rack-row' + (row.length === 0 ? ' empty' : '');
 
@@ -803,70 +857,96 @@ function renderRows() {
     if (row.length === 0) {
       const hint = document.createElement('span');
       hint.style.cssText = 'font-size:10px;color:var(--muted)';
-      hint.textContent = 'empty — click to delete';
+      hint.textContent = 'empty';
       rowEl.appendChild(hint);
-    } else {
-      row.forEach((slot, colIdx) => {
-        const chip = document.createElement('div');
-        const isSelected = state.selected && state.selected.rowIdx === rowIdx && state.selected.colIdx === colIdx;
-        chip.className = 'ribbon-chip' + (isSelected ? ' selected' : '');
-        chip.title = ribbonName(slot.id);
-
-        const strip = document.createElement('span');
-        strip.className = 'chip-strip';
-        strip.innerHTML = miniSVG(ribbonMap.get(slot.id), 44, 12);
-
-        const chipName = document.createElement('span');
-        chipName.className = 'chip-name';
-        // Use a short form: last word of name, or first 12 chars
-        const name = ribbonName(slot.id);
-        const words = name.split(' ');
-        chipName.textContent = words.length > 2 ? words.slice(-2).join(' ') : name;
-
-        chip.appendChild(strip);
-        chip.appendChild(chipName);
-        chip.addEventListener('click', () => selectRibbon(rowIdx, colIdx));
-        rowEl.appendChild(chip);
-      });
     }
+
+    row.forEach((ribbon, colIdx) => {
+      const chip = document.createElement('div');
+      chip.className = 'ribbon-chip' + (isSelected(block, rowIdx, colIdx) ? ' selected' : '');
+      const name = ribbonName(ribbon.ref);
+      chip.title = name;
+
+      const strip = document.createElement('span');
+      strip.className = 'chip-strip';
+      strip.innerHTML = miniSVG(ribbonArtwork(ribbon.ref), 44, 12);
+
+      const chipName = document.createElement('span');
+      chipName.className = 'chip-name';
+      // The branch in brackets would push the award's own name out of the chip
+      chipName.textContent = name.replace(/ \([^)]*\)$/, '');
+
+      chip.append(strip, chipName);
+      chip.addEventListener('click', () => selectRibbon(block, rowIdx, colIdx));
+      rowEl.appendChild(chip);
+    });
 
     const delBtn = document.createElement('button');
     delBtn.className = 'row-del';
     delBtn.textContent = '✕';
     delBtn.title = 'Delete row';
-    delBtn.addEventListener('click', () => deleteRow(rowIdx));
+    delBtn.addEventListener('click', () => deleteRow(block, rowIdx));
     rowEl.appendChild(delBtn);
 
     area.appendChild(rowEl);
   });
 
-  // Add row button
   const addBtn = document.createElement('button');
   addBtn.className = 'add-row-btn';
   addBtn.textContent = '+ Add Row';
-  addBtn.addEventListener('click', addEmptyRow);
+  addBtn.addEventListener('click', () => addEmptyRow(block));
   area.appendChild(addBtn);
 }
 
 // ── Device editor ────────────────────────────────────────────────────────────
 
+function selectedRibbon() {
+  if (!state.selected) return undefined;
+  const { block, rowIdx, colIdx } = state.selected;
+  return state.blocks[block][rowIdx]?.[colIdx];
+}
+
+function option(value, label, current) {
+  return `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
+}
+
+function deviceField(control, index, decorations) {
+  const id = `dev-${index}`;
+  const value = getDevice(decorations, control);
+  const input = {
+    check: () => `<input type="checkbox" id="${id}" ${value ? 'checked' : ''}>`,
+    count: () => `<input type="number" id="${id}" min="0" max="${MAX_COUNT}" value="${value}">`,
+    text:  () => `<input type="text" id="${id}" value="${value}">`,
+  }[control.kind]();
+  return `<div class="de-field"><label for="${id}">${control.label}</label>${input}</div>`;
+}
+
 function renderDeviceEditor() {
   const body = document.getElementById('device-editor-body');
-  if (!state.selected) {
+  const ribbon = selectedRibbon();
+  if (!ribbon) {
     body.innerHTML = `<div class="de-empty">Click a ribbon chip in the rack to configure its devices and awards.</div>`;
     return;
   }
 
-  const { rowIdx, colIdx } = state.selected;
-  const slot = state.rows[rowIdx]?.[colIdx];
-  if (!slot) { state.selected = null; renderDeviceEditor(); return; }
+  const { ref, decorations } = ribbon;
+  const entry = ref.kind === 'slug' ? ribbonMap.get(ref.id) : undefined;
+  const frame = getFrame(decorations);
+  const position = getPosition(decorations);
 
-  const dev = slot.devices;
-  const name = ribbonName(slot.id);
+  // The devices this ribbon can carry come first; the rest stay one click away
+  const fields = DEVICE_CONTROLS.map((control, i) => ({
+    html: deviceField(control, i, decorations),
+    listed: entry?.authorizedDevices?.includes(control.type) ?? false,
+    used: Boolean(getDevice(decorations, control)),
+  }));
+  const listed = fields.filter(f => f.listed);
+  const others = fields.filter(f => !f.listed);
+  const unlisted = unlistedDevices(decorations).map(serializeDecoration);
 
   body.innerHTML = `
-    <div class="de-ribbon-name">${name}</div>
-    <div class="de-ribbon-id">${slot.id}</div>
+    <div class="de-ribbon-name">${ribbonName(ref)}</div>
+    <div class="de-ribbon-id">${ref.kind === 'slug' ? ref.id : 'stripes written in the code'}</div>
 
     <div class="de-move-row">
       <button class="de-btn" id="de-mv-left" title="Move earlier">◀</button>
@@ -877,262 +957,164 @@ function renderDeviceEditor() {
     <hr class="de-divider">
 
     <div class="de-section">
-      <div class="de-section-label">Valor / Citation</div>
-      <div class="de-field">
-        <label for="dev-vd">V device (Valor)</label>
-        <input type="checkbox" id="dev-vd" ${dev.vd ? 'checked' : ''}>
-      </div>
+      <div class="de-section-label">Devices for this ribbon</div>
+      ${listed.map(f => f.html).join('') || '<div class="de-note">None listed.</div>'}
+    </div>
+
+    <details class="de-more" ${others.some(f => f.used) ? 'open' : ''}>
+      <summary class="de-section-label">Other devices</summary>
+      ${others.map(f => f.html).join('')}
+    </details>
+
+    ${unlisted.length > 0 ? `<div class="de-section de-note">Kept as imported: ${unlisted.join(', ')}</div>` : ''}
+
+    <div class="de-section">
+      <div class="de-section-label">Appearance</div>
       <div class="de-field">
         <label for="dev-frame">Frame</label>
         <select id="dev-frame">
-          <option value="none" ${dev.frame === 'none' ? 'selected' : ''}>None</option>
-          <option value="gold" ${dev.frame === 'gold' ? 'selected' : ''}>Gold (Unit Award)</option>
-          <option value="silver" ${dev.frame === 'silver' ? 'selected' : ''}>Silver</option>
+          ${option('default', `Ribbon's own (${entry?.frame ?? 'none'})`, frame)}
+          ${option('gold', 'Gold', frame)}
+          ${option('silver', 'Silver', frame)}
+          ${option('none', 'None', frame)}
         </select>
       </div>
-    </div>
-
-    <div class="de-section">
-      <div class="de-section-label">Oak Leaf Clusters</div>
       <div class="de-field">
-        <label for="dev-olcb">Bronze OLC count</label>
-        <input type="number" id="dev-olcb" min="0" max="9" value="${dev.olcb}">
-      </div>
-      <div class="de-field">
-        <label for="dev-olcs">Silver OLC</label>
-        <input type="checkbox" id="dev-olcs" ${dev.olcs ? 'checked' : ''}>
-      </div>
-    </div>
-
-    <div class="de-section">
-      <div class="de-section-label">Campaign Stars</div>
-      <div class="de-field">
-        <label for="dev-stcb">Bronze campaign stars</label>
-        <input type="number" id="dev-stcb" min="0" max="9" value="${dev.stcb}">
-      </div>
-      <div class="de-field">
-        <label for="dev-stcs">Silver campaign stars</label>
-        <input type="number" id="dev-stcs" min="0" max="5" value="${dev.stcs}">
-      </div>
-    </div>
-
-    <div class="de-section">
-      <div class="de-section-label">Personal Stars</div>
-      <div class="de-field">
-        <label for="dev-stg">Gold stars</label>
-        <input type="number" id="dev-stg" min="0" max="9" value="${dev.stg}">
-      </div>
-      <div class="de-field">
-        <label for="dev-sts">Silver star</label>
-        <input type="checkbox" id="dev-sts" ${dev.sts ? 'checked' : ''}>
-      </div>
-    </div>
-
-    <div class="de-section">
-      <div class="de-section-label">Other Devices</div>
-      <div class="de-field">
-        <label for="dev-knt">Knot clasps</label>
-        <input type="number" id="dev-knt" min="0" max="5" value="${dev.knt}">
-      </div>
-    </div>
-
-    <div class="de-section">
-      <div class="de-section-label">Position Override</div>
-      <div class="de-field">
-        <label for="dev-pos">Apply to OLC / star group</label>
+        <label for="dev-pos">Clusters and stars</label>
         <select id="dev-pos">
-          <option value="auto" ${dev.posOverride === 'auto' ? 'selected' : ''}>Auto</option>
-          <option value="c" ${dev.posOverride === 'c' ? 'selected' : ''}>Center</option>
-          <option value="l" ${dev.posOverride === 'l' ? 'selected' : ''}>Left</option>
-          <option value="r" ${dev.posOverride === 'r' ? 'selected' : ''}>Right</option>
+          ${position === 'mixed' ? option('mixed', 'Mixed', position) : ''}
+          ${option('auto', 'Auto', position)}
+          ${option('c', 'Center', position)}
+          ${option('l', 'Left', position)}
+          ${option('r', 'Right', position)}
         </select>
       </div>
     </div>
   `;
 
-  // Move buttons
   document.getElementById('de-mv-left').addEventListener('click', () => moveRibbon(-1));
   document.getElementById('de-mv-right').addEventListener('click', () => moveRibbon(1));
-  document.getElementById('de-remove').addEventListener('click', () => removeRibbon(rowIdx, colIdx));
+  document.getElementById('de-remove').addEventListener('click', removeSelected);
 
-  // Device fields
-  function bindField(id, key, parseAs) {
+  const onEdit = (id, edit) => {
     const el = document.getElementById(id);
-    const handler = () => {
-      let val = parseAs === 'bool' ? el.checked : Math.max(0, parseInt(el.value) || 0);
-      if (parseAs === 'str') val = el.value;
-      slot.devices[key] = val;
+    el.addEventListener('input', () => {
+      ribbon.decorations = edit(ribbon.decorations, el);
       schedulePreview();
-    };
-    el.addEventListener('input', handler);
-    el.addEventListener('change', handler);
-  }
-  bindField('dev-vd',    'vd',         'bool');
-  bindField('dev-frame', 'frame',      'str');
-  bindField('dev-olcb',  'olcb',       'int');
-  bindField('dev-olcs',  'olcs',       'bool');
-  bindField('dev-stcb',  'stcb',       'int');
-  bindField('dev-stcs',  'stcs',       'int');
-  bindField('dev-stg',   'stg',        'int');
-  bindField('dev-sts',   'sts',        'bool');
-  bindField('dev-knt',   'knt',        'int');
-  bindField('dev-pos',   'posOverride','str');
+    });
+  };
+  DEVICE_CONTROLS.forEach((control, i) => onEdit(`dev-${i}`, (decorations, el) => {
+    const value = control.kind === 'check' ? el.checked
+      : control.kind === 'count' ? Math.max(0, parseInt(el.value, 10) || 0)
+      : el.value;
+    return setDevice(decorations, control, value);
+  }));
+  onEdit('dev-frame', (decorations, el) => setFrame(decorations, el.value));
+  onEdit('dev-pos', (decorations, el) => (el.value === 'mixed' ? decorations : setPosition(decorations, el.value)));
 }
 
 // ── State actions ────────────────────────────────────────────────────────────
 
+function isSelected(block, rowIdx, colIdx) {
+  const s = state.selected;
+  return s !== null && s.block === block && s.rowIdx === rowIdx && s.colIdx === colIdx;
+}
+
+function refresh() {
+  renderRows();
+  renderDeviceEditor();
+  schedulePreview();
+}
+
 function addRibbon(id) {
-  if (state.rows.length === 0) state.rows.push([]);
-  const lastRow = state.rows[state.rows.length - 1];
-  if (lastRow.length >= state.rowWidth) {
-    state.rows.push([]);
-  }
-  state.rows[state.rows.length - 1].push({ id, devices: defaultDevices() });
+  const rows = state.blocks[state.activeBlock];
+  if (rows.length === 0 || rows.at(-1).length >= state.header.rw) rows.push([]);
+  rows.at(-1).push({ ref: { kind: 'slug', id }, decorations: [] });
   renderRows();
   schedulePreview();
 }
 
-function addEmptyRow() {
-  state.rows.push([]);
+function addEmptyRow(block) {
+  state.blocks[block].push([]);
+  state.activeBlock = block;
   renderRows();
 }
 
-function deleteRow(rowIdx) {
-  // If deleting the selected row, clear selection
-  if (state.selected && state.selected.rowIdx === rowIdx) state.selected = null;
-  // Adjust selection for rows after deleted
-  if (state.selected && state.selected.rowIdx > rowIdx) state.selected.rowIdx--;
-  state.rows.splice(rowIdx, 1);
-  renderRows();
-  renderDeviceEditor();
-  schedulePreview();
-}
-
-function selectRibbon(rowIdx, colIdx) {
-  if (state.selected && state.selected.rowIdx === rowIdx && state.selected.colIdx === colIdx) {
-    state.selected = null;
-  } else {
-    state.selected = { rowIdx, colIdx };
+function deleteRow(block, rowIdx) {
+  const s = state.selected;
+  if (s?.block === block) {
+    if (s.rowIdx === rowIdx) state.selected = null;
+    else if (s.rowIdx > rowIdx) s.rowIdx--;
   }
+  state.blocks[block].splice(rowIdx, 1);
+  refresh();
+}
+
+function selectRibbon(block, rowIdx, colIdx) {
+  state.selected = isSelected(block, rowIdx, colIdx) ? null : { block, rowIdx, colIdx };
   renderRows();
   renderDeviceEditor();
 }
 
+/** Swap the selected ribbon with its neighbor, across rows if need be */
 function moveRibbon(direction) {
-  if (!state.selected) return;
-  const { rowIdx, colIdx } = state.selected;
-  const allRibbons = state.rows.flat();
-  // Find flat index
-  let flatIdx = 0;
-  for (let r = 0; r < rowIdx; r++) flatIdx += state.rows[r].length;
-  flatIdx += colIdx;
+  const { block, rowIdx, colIdx } = state.selected;
+  const rows = state.blocks[block];
+  const places = rows.flatMap((row, r) => row.map((_, c) => [r, c]));
+  const from = places.findIndex(([r, c]) => r === rowIdx && c === colIdx);
+  const target = places[from + direction];
+  if (!target) return;
 
-  const newFlatIdx = flatIdx + direction;
-  if (newFlatIdx < 0 || newFlatIdx >= allRibbons.length) return;
-
-  // Swap
-  [allRibbons[flatIdx], allRibbons[newFlatIdx]] = [allRibbons[newFlatIdx], allRibbons[flatIdx]];
-
-  // Rebuild rows preserving sizes
-  let i = 0;
-  for (let r = 0; r < state.rows.length; r++) {
-    const len = state.rows[r].length;
-    state.rows[r] = allRibbons.slice(i, i + len);
-    i += len;
-  }
-
-  // Update selection to follow the moved ribbon
-  const newRow = Math.floor(newFlatIdx / 1); // not straightforward — recompute
-  let cum = 0;
-  let newRowIdx = 0, newColIdx = 0;
-  for (let r = 0; r < state.rows.length; r++) {
-    if (newFlatIdx < cum + state.rows[r].length) {
-      newRowIdx = r;
-      newColIdx = newFlatIdx - cum;
-      break;
-    }
-    cum += state.rows[r].length;
-  }
-  state.selected = { rowIdx: newRowIdx, colIdx: newColIdx };
-
-  renderRows();
-  renderDeviceEditor();
-  schedulePreview();
+  const [toRow, toCol] = target;
+  [rows[rowIdx][colIdx], rows[toRow][toCol]] = [rows[toRow][toCol], rows[rowIdx][colIdx]];
+  state.selected = { block, rowIdx: toRow, colIdx: toCol };
+  refresh();
 }
 
-function removeRibbon(rowIdx, colIdx) {
-  state.rows[rowIdx].splice(colIdx, 1);
+function removeSelected() {
+  const { block, rowIdx, colIdx } = state.selected;
+  state.blocks[block][rowIdx].splice(colIdx, 1);
   state.selected = null;
-  renderRows();
-  renderDeviceEditor();
-  schedulePreview();
+  refresh();
 }
 
 // ── DSL import ───────────────────────────────────────────────────────────────
 
-function decorationsToDevices(decorations) {
-  const dev = defaultDevices();
-  for (const d of decorations) {
-    if (d.kind === 'flag' && d.key === 'f') {
-      dev.frame = d.value;
-    } else if (d.kind === 'device') {
-      const { typeCode, material, count, pos } = d;
-      if (pos) dev.posOverride = pos;
-      if (typeCode === 'vd') dev.vd = true;
-      else if (typeCode === 'olc' && material === 's') dev.olcs = true;
-      else if (typeCode === 'olc') dev.olcb = count ?? 1;
-      else if (typeCode === 'stc' && material === 's') dev.stcs = count ?? 1;
-      else if (typeCode === 'stc') dev.stcb = count ?? 1;
-      else if (typeCode === 'st' && material === 's') dev.sts = true;
-      else if (typeCode === 'st') dev.stg = count ?? 1;
-      else if (typeCode === 'knt') dev.knt = count ?? 1;
-    }
-  }
-  return dev;
-}
-
 function importDSL(dslString) {
-  const errEl = document.getElementById('import-error');
   const trimmed = dslString.trim();
   if (!trimmed) return;
 
+  const notes = document.getElementById('import-notes');
+  const warnings = new Set();
   let parsed;
   try {
-    parsed = parse(trimmed);
+    parsed = parse(trimmed, { onWarning: w => warnings.add(w) });
   } catch (err) {
-    errEl.textContent = err.message ?? String(err);
+    notes.classList.add('failed');
+    notes.textContent = err.message ?? String(err);
     return;
   }
-  errEl.textContent = '';
+  notes.classList.remove('failed');
+  notes.textContent = [...warnings].join('\n');
 
-  // Update state from parsed header
-  state.branch    = parsed.header.br;
-  state.rowWidth  = parsed.header.rw;
-  state.alignment = parsed.header.ra;
-  state.selected  = null;
+  state.header = parsed.header;
+  state.blocks = { left: parsed.leftRows, right: parsed.rightRows ?? [] };
+  state.activeBlock = 'left';
+  state.selected = null;
 
-  // Convert rows
-  state.rows = parsed.leftRows.map(row =>
-    row
-      .filter(token => token.ref.kind === 'slug')
-      .map(token => ({
-        id:      token.ref.id,
-        devices: decorationsToDevices(token.decorations),
-      }))
-  );
+  syncSettings();
+  refresh();
+}
 
-  // Sync settings UI
-  document.getElementById('dsl-branch').value = state.branch;
-  document.querySelectorAll('[data-rw]').forEach(b =>
-    b.classList.toggle('active', b.dataset.rw === String(state.rowWidth))
-  );
-  document.querySelectorAll('[data-ra]').forEach(b =>
-    b.classList.toggle('active', b.dataset.ra === state.alignment)
-  );
-
-  renderRows();
-  renderDeviceEditor();
-  schedulePreview();
+function syncSettings() {
+  const { br, rw, ra, sp, tx } = state.header;
+  const branch = document.getElementById('dsl-branch');
+  if (![...branch.options].some(o => o.value === br)) branch.add(new Option(br, br));
+  branch.value = br;
+  document.getElementById('dsl-spacing').value = String(sp);
+  document.getElementById('dsl-texture').value = tx;
+  document.querySelectorAll('[data-rw]').forEach(b => b.classList.toggle('active', b.dataset.rw === String(rw)));
+  document.querySelectorAll('[data-ra]').forEach(b => b.classList.toggle('active', b.dataset.ra === ra));
 }
 
 document.getElementById('import-btn').addEventListener('click', () => {
@@ -1150,28 +1132,20 @@ document.getElementById('import-input').addEventListener('paste', e => {
 
 // ── Settings wiring ──────────────────────────────────────────────────────────
 
-document.getElementById('dsl-branch').addEventListener('change', e => {
-  state.branch = e.target.value;
+function setHeader(field, value) {
+  state.header = { ...state.header, [field]: value };
+  syncSettings();
   schedulePreview();
-});
+}
 
-// Row width toggle
+document.getElementById('dsl-branch').addEventListener('change', e => setHeader('br', e.target.value));
+document.getElementById('dsl-spacing').addEventListener('change', e => setHeader('sp', Number(e.target.value)));
+document.getElementById('dsl-texture').addEventListener('change', e => setHeader('tx', e.target.value));
 document.querySelectorAll('[data-rw]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.rowWidth = parseInt(btn.dataset.rw);
-    document.querySelectorAll('[data-rw]').forEach(b => b.classList.toggle('active', b === btn));
-    renderRows();
-    schedulePreview();
-  });
+  btn.addEventListener('click', () => setHeader('rw', Number(btn.dataset.rw)));
 });
-
-// Alignment toggle
 document.querySelectorAll('[data-ra]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.alignment = btn.dataset.ra;
-    document.querySelectorAll('[data-ra]').forEach(b => b.classList.toggle('active', b === btn));
-    schedulePreview();
-  });
+  btn.addEventListener('click', () => setHeader('ra', btn.dataset.ra));
 });
 
 // ── Browser wiring ───────────────────────────────────────────────────────────
@@ -1196,14 +1170,19 @@ document.getElementById('open-in-editor').addEventListener('click', () => {
   window.open(`index.html?dsl=${encodeURIComponent(dsl)}`, '_blank');
 });
 
-// Add row button at the bottom of rows area is rendered dynamically in renderRows()
-
 // ── Init ─────────────────────────────────────────────────────────────────────
 
 renderBrowser();
 renderRows();
 renderDeviceEditor();
 renderPreview();
+
+// Pre-fill from the ?dsl= parameter, used by "Open Designer" on the editor page
+const urlDsl = new URLSearchParams(window.location.search).get('dsl');
+if (urlDsl) {
+  document.getElementById('import-input').value = urlDsl;
+  importDSL(urlDsl);
+}
 </script>
 
 </body>

@@ -1,10 +1,10 @@
 /**
  * US Army ribbon registry.
- * Sources: AR 600-8-22, The Institute of Heraldry (tioh.army.mil), MIL-DTL-11589.
- * Proportional widths are in 64ths of an inch (total = 88/64" = 1-3/8").
- * Colors marked † are close approximations.
+ * Stripe widths are in 64ths of an inch and total 88 (1-3/8"). Each ribbon names its source:
+ * 32 CFR 578 (Army decorations, medals and ribbons) or a MIL-DTL-11589 ribbon sheet.
  */
 import type { RibbonDefinition } from '../../types.js';
+import { MOH_STARS } from './moh-stars.js';
 
 export const ARMY_RIBBONS: RibbonDefinition[] = [
 
@@ -14,14 +14,11 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-moh',
     name: 'Medal of Honor (Army)',
     branch: ['us-army'],
-    // Old Glory Red | white | ultramarine blue (wide center) | white | Old Glory Red
+    // Source: MIL-DTL-11589/83
     stripes: [
-      { color: '$old-glory-red',    width:  8 },
-      { color: '$white',            width:  8 },
-      { color: '$ultramarine-blue', width: 48 },
-      { color: '$white',            width:  8 },
-      { color: '$old-glory-red',    width:  8 },
+      { color: '$bluebird', width: 88 },
     ],
+    stars: MOH_STARS,
     authorizedDevices: [],
     frame: 'none',
   },
@@ -30,17 +27,13 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-dsc',
     name: 'Distinguished Service Cross',
     branch: ['us-army'],
-    // Blue outer | white pinstripes | wide blue inner | scarlet center
+    // Source: MIL-DTL-11589/50, 32 CFR 578.10
     stripes: [
-      { color: '$ultramarine-blue', width:  6 },
-      { color: '$white',            width:  2 },
-      { color: '$ultramarine-blue', width: 28 },
-      { color: '$white',            width:  2 },
-      { color: '$scarlet',          width:  4 },
-      { color: '$white',            width:  2 },
-      { color: '$ultramarine-blue', width: 28 },
-      { color: '$white',            width:  2 },
-      { color: '$ultramarine-blue', width:  6 },
+      { color: '$old-glory-red', width: 8 },
+      { color: '$white', width: 4 },
+      { color: '$imperial-blue', width: 64 },
+      { color: '$white', width: 4 },
+      { color: '$old-glory-red', width: 8 },
     ],
     authorizedDevices: ['olc'],
     frame: 'none',
@@ -50,7 +43,7 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-dsm',
     name: 'Distinguished Service Medal',
     branch: ['us-army'],
-    // Wide scarlet flanks | blue pinstripe | white center
+    // Source: MIL-DTL-11589/52
     stripes: [
       { color: '$scarlet',          width: 20 },
       { color: '$ultramarine-blue', width:  4 },
@@ -90,21 +83,23 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-sm',
     name: "Soldier's Medal",
     branch: ['us-army'],
-    // Blue outer | alternating red/white/blue center
+    // Source: MIL-DTL-11589/137
     stripes: [
-      { color: '$ultramarine-blue', width: 12 },
-      { color: '$white',            width:  4 },
-      { color: '$old-glory-red',    width:  4 },
-      { color: '$white',            width:  4 },
-      { color: '$old-glory-blue',   width:  4 },
-      { color: '$white',            width:  4 },
-      { color: '$old-glory-red',    width:  4 },
-      { color: '$white',            width:  4 },
-      { color: '$old-glory-blue',   width:  4 },
-      { color: '$white',            width:  4 },
-      { color: '$old-glory-red',    width:  4 },
-      { color: '$white',            width:  4 },
-      { color: '$ultramarine-blue', width: 12 },
+      { color: '$ultramarine-blue', width: 24 },
+      { color: '$white', width: 40 / 13 },
+      { color: '$old-glory-red', width: 40 / 13 },
+      { color: '$white', width: 40 / 13 },
+      { color: '$old-glory-red', width: 40 / 13 },
+      { color: '$white', width: 40 / 13 },
+      { color: '$old-glory-red', width: 40 / 13 },
+      { color: '$white', width: 40 / 13 },
+      { color: '$old-glory-red', width: 40 / 13 },
+      { color: '$white', width: 40 / 13 },
+      { color: '$old-glory-red', width: 40 / 13 },
+      { color: '$white', width: 40 / 13 },
+      { color: '$old-glory-red', width: 40 / 13 },
+      { color: '$white', width: 40 / 13 },
+      { color: '$ultramarine-blue', width: 24 },
     ],
     authorizedDevices: ['olc'],
     frame: 'none',
@@ -146,19 +141,21 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-arcom',
     name: 'Army Commendation Medal',
     branch: ['us-army'],
-    // White outer | myrtle green segmented stripes | white center-ish
+    // Source: MIL-DTL-11589/37, 32 CFR 578.20
     stripes: [
-      { color: '$white',        width: 4 },
-      { color: '$myrtle-green', width: 8 },
-      { color: '$white',        width: 2 },
-      { color: '$myrtle-green', width: 3 },
-      { color: '$white',        width: 2 },
-      { color: '$myrtle-green', width: 3 },
-      { color: '$white',        width: 2 },
-      { color: '$myrtle-green', width: 3 },
-      { color: '$white',        width: 2 },
-      { color: '$myrtle-green', width: 8 },
-      { color: '$white',        width: 4 },
+      { color: '$white', width: 6 },
+      { color: '$myrtle-green', width: 25 },
+      { color: '$white', width: 2 },
+      { color: '$myrtle-green', width: 4 },
+      { color: '$white', width: 2 },
+      { color: '$myrtle-green', width: 4 },
+      { color: '$white', width: 2 },
+      { color: '$myrtle-green', width: 4 },
+      { color: '$white', width: 2 },
+      { color: '$myrtle-green', width: 4 },
+      { color: '$white', width: 2 },
+      { color: '$myrtle-green', width: 25 },
+      { color: '$white', width: 6 },
     ],
     authorizedDevices: ['olc', 'vd'],
     frame: 'none',
@@ -168,16 +165,15 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-arcam',
     name: 'Army Reserve Components Achievement Medal',
     branch: ['us-army'],
-    // Golden yellow (wide) | ultramarine blue | white | scarlet center | white | blue | golden yellow
-    // 16 + 10 + 4 + 28 + 4 + 10 + 16 = 88/64"
+    // Source: 32 CFR 578.38
     stripes: [
-      { color: '$golden-yellow',    width: 16 },
-      { color: '$ultramarine-blue', width: 10 },
-      { color: '$white',            width:  4 },
-      { color: '$scarlet',          width: 28 },
-      { color: '$white',            width:  4 },
-      { color: '$ultramarine-blue', width: 10 },
-      { color: '$golden-yellow',    width: 16 },
+      { color: '$old-gold', width: 20 },
+      { color: '$ultramarine-blue', width: 8 },
+      { color: '$white', width: 4 },
+      { color: '$scarlet', width: 24 },
+      { color: '$white', width: 4 },
+      { color: '$ultramarine-blue', width: 8 },
+      { color: '$old-gold', width: 20 },
     ],
     authorizedDevices: ['olc'],
     frame: 'none',
@@ -187,19 +183,19 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-aam',
     name: 'Army Achievement Medal',
     branch: ['us-army'],
-    // Green | white | green | white | blue | white center | blue | white | green | white | green †
+    // Source: 32 CFR 578.21
     stripes: [
-      { color: '$myrtle-green',     width:  8 },
-      { color: '$white',            width:  4 },
-      { color: '$myrtle-green',     width:  4 },
-      { color: '$white',            width:  4 },
-      { color: '$ultramarine-blue', width: 16 },
-      { color: '$white',            width:  4 },
-      { color: '$ultramarine-blue', width: 16 },
-      { color: '$white',            width:  4 },
-      { color: '$myrtle-green',     width:  4 },
-      { color: '$white',            width:  4 },
-      { color: '$myrtle-green',     width:  8 },
+      { color: '$green', width: 8 },
+      { color: '$white', width: 4 },
+      { color: '$green', width: 8 },
+      { color: '$white', width: 4 },
+      { color: '$ultramarine-blue', width: 18 },
+      { color: '$white', width: 4 },
+      { color: '$ultramarine-blue', width: 18 },
+      { color: '$white', width: 4 },
+      { color: '$green', width: 8 },
+      { color: '$white', width: 4 },
+      { color: '$green', width: 8 },
     ],
     authorizedDevices: ['olc'],
     frame: 'none',
@@ -211,16 +207,21 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-gcm',
     name: 'Army Good Conduct Medal',
     branch: ['us-army'],
-    // Wide scarlet flanks with 3 thin white center stripes (AR 600-8-22)
-    // 37 + 2 + 4 + 2 + 4 + 2 + 37 = 88/64"
+    // Source: 32 CFR 578.37
     stripes: [
-      { color: '$scarlet', width: 37 },
-      { color: '$white',   width:  2 },
-      { color: '$scarlet', width:  4 },
-      { color: '$white',   width:  2 },
-      { color: '$scarlet', width:  4 },
-      { color: '$white',   width:  2 },
-      { color: '$scarlet', width: 37 },
+      { color: '$soldier-red', width: 4 },
+      { color: '$white', width: 4 },
+      { color: '$soldier-red', width: 4 },
+      { color: '$white', width: 4 },
+      { color: '$soldier-red', width: 4 },
+      { color: '$white', width: 4 },
+      { color: '$soldier-red', width: 40 },
+      { color: '$white', width: 4 },
+      { color: '$soldier-red', width: 4 },
+      { color: '$white', width: 4 },
+      { color: '$soldier-red', width: 4 },
+      { color: '$white', width: 4 },
+      { color: '$soldier-red', width: 4 },
     ],
     authorizedDevices: ['knt'],
     frame: 'none',
@@ -230,19 +231,17 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-ncopdr',
     name: 'NCO Professional Development Ribbon',
     branch: ['us-army'],
-    // green | gold | green | gold | black | gold | green | gold | green
-    // AR 600-8-22: myrtle green / golden yellow alternating, wide black center
-    // 8 + 8 + 6 + 4 + 36 + 4 + 6 + 8 + 8 = 88/64"
+    // Source: 32 CFR 578.42
     stripes: [
-      { color: '$myrtle-green',  width:  8 },
-      { color: '$golden-yellow', width:  8 },
-      { color: '$myrtle-green',  width:  6 },
-      { color: '$golden-yellow', width:  4 },
-      { color: '$black',         width: 36 },
-      { color: '$golden-yellow', width:  4 },
-      { color: '$myrtle-green',  width:  6 },
-      { color: '$golden-yellow', width:  8 },
-      { color: '$myrtle-green',  width:  8 },
+      { color: '$green', width: 12 },
+      { color: '$yellow', width: 8 },
+      { color: '$green', width: 12 },
+      { color: '$yellow', width: 4 },
+      { color: '$flag-blue', width: 16 },
+      { color: '$yellow', width: 4 },
+      { color: '$green', width: 12 },
+      { color: '$yellow', width: 8 },
+      { color: '$green', width: 12 },
     ],
     authorizedDevices: ['num'],
     frame: 'none',
@@ -252,17 +251,17 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-asr',
     name: 'Army Service Ribbon',
     branch: ['us-army'],
-    // Symmetric rainbow: scarlet edges → blue center (AR 600-8-22; spectrum represents assignments)
+    // Source: MIL-DTL-11589/281, 32 CFR 578
     stripes: [
-      { color: '$scarlet',          width: 14 },
-      { color: '$persian-orange',   width: 10 },
-      { color: '$golden-yellow',    width:  6 },
-      { color: '$myrtle-green',     width:  4 },
-      { color: '$ultramarine-blue', width:  4 },
-      { color: '$myrtle-green',     width:  4 },
-      { color: '$golden-yellow',    width:  6 },
-      { color: '$persian-orange',   width: 10 },
-      { color: '$scarlet',          width: 14 },
+      { color: '$scarlet', width: 14 },
+      { color: '$orange', width: 10 },
+      { color: '$golden-yellow', width: 6 },
+      { color: '$emerald', width: 8 },
+      { color: '$ultramarine-blue', width: 12 },
+      { color: '$emerald', width: 8 },
+      { color: '$golden-yellow', width: 6 },
+      { color: '$orange', width: 10 },
+      { color: '$scarlet', width: 14 },
     ],
     authorizedDevices: [],
     frame: 'none',
@@ -272,15 +271,15 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-osr',
     name: 'Overseas Service Ribbon',
     branch: ['us-army'],
-    // Old glory blue | sky blue | golden yellow | old glory red | golden yellow | sky blue | old glory blue
+    // Source: 32 CFR 578.40
     stripes: [
-      { color: '$old-glory-blue', width: 12 },
-      { color: '$sky-blue',       width: 16 },
-      { color: '$golden-yellow',  width:  4 },
-      { color: '$old-glory-red',  width: 24 },
-      { color: '$golden-yellow',  width:  4 },
-      { color: '$sky-blue',       width: 16 },
-      { color: '$old-glory-blue', width: 12 },
+      { color: '$flag-blue', width: 12 },
+      { color: '$grotto-blue', width: 20 },
+      { color: '$golden-yellow', width: 4 },
+      { color: '$brick-red', width: 16 },
+      { color: '$golden-yellow', width: 4 },
+      { color: '$grotto-blue', width: 20 },
+      { color: '$flag-blue', width: 12 },
     ],
     authorizedDevices: ['num'],
     frame: 'none',
@@ -340,8 +339,9 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-puc',
     name: 'Presidential Unit Citation (Army)',
     branch: ['us-army'],
+    // Source: 32 CFR 578 (2007)
     stripes: [
-      { color: '$imperial-blue', width: 14 },
+      { color: '$ultramarine-blue', width: 88 },
     ],
     authorizedDevices: ['olc'],
     frame: 'gold',
@@ -351,17 +351,19 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-vua',
     name: 'Valorous Unit Award',
     branch: ['us-army'],
-    // Old glory red | ultramarine blue | white | blue segments | red
+    // Source: MIL-DTL-11589/155
     stripes: [
-      { color: '$old-glory-red',    width: 12 },
-      { color: '$ultramarine-blue', width:  1 },
-      { color: '$white',            width:  1 },
-      { color: '$ultramarine-blue', width:  3 },
-      { color: '$white',            width:  3 },
-      { color: '$ultramarine-blue', width:  3 },
-      { color: '$white',            width:  1 },
-      { color: '$ultramarine-blue', width:  1 },
-      { color: '$old-glory-red',    width: 12 },
+      { color: '$old-glory-red', width: 24 },
+      { color: '$ultramarine-blue', width: 4 },
+      { color: '$white', width: 1 },
+      { color: '$ultramarine-blue', width: 6 },
+      { color: '$white', width: 6 },
+      { color: '$old-glory-red', width: 6 },
+      { color: '$white', width: 6 },
+      { color: '$ultramarine-blue', width: 6 },
+      { color: '$white', width: 1 },
+      { color: '$ultramarine-blue', width: 4 },
+      { color: '$old-glory-red', width: 24 },
     ],
     authorizedDevices: ['olc'],
     frame: 'gold',
@@ -371,8 +373,9 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-muc',
     name: 'Army Meritorious Unit Commendation',
     branch: ['us-army'],
+    // Source: MIL-DTL-11589/92
     stripes: [
-      { color: '$scarlet', width: 14 },
+      { color: '$scarlet', width: 88 },
     ],
     authorizedDevices: ['olc'],
     frame: 'gold',

@@ -34,8 +34,8 @@ describe('integration — spec §18 examples', () => {
     const svg = renderSpec(spec);
     expect(isSVG(svg)).toBe(true);
     // Inline spec colors should appear in output
-    expect(svg).toContain('#004B8D');  // imperial-blue
-    expect(svg).toContain('#BF0A30');  // old-glory-red
+    expect(svg).toContain('#003DA5');  // imperial-blue
+    expect(svg).toContain('#BA0C2F');  // old-glory-red
     // Campaign star is a polygon
     expect(svg).toContain('<polygon');
   });

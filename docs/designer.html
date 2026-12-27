@@ -621,27 +621,13 @@
 </div>
 
 <script type="module">
-import { ALL_RIBBONS, PALETTE, render, parse } from './rackspec.js';
+import { ALL_RIBBONS, drawArtwork, render, parse } from './rackspec.js';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
-function resolveColor(c) {
-  if (c && c.startsWith('$')) return PALETTE[c.slice(1)] ?? '#CCCCCC';
-  return c ?? '#CCCCCC';
-}
-
-function miniSVG(stripes, w, h) {
-  if (!stripes || stripes.length === 0)
-    return `<svg width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#CCCCCC"/></svg>`;
-  const total = stripes.reduce((s, st) => s + st.width, 0);
-  let x = 0;
-  const rects = stripes.map(st => {
-    const sw = (st.width / total) * w;
-    const r = `<rect x="${x.toFixed(2)}" y="0" width="${(sw + 0.5).toFixed(2)}" height="${h}" fill="${resolveColor(st.color)}"/>`;
-    x += sw;
-    return r;
-  }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">${rects}</svg>`;
+function miniSVG(ribbon, w, h) {
+  const artwork = drawArtwork(ribbon ?? { stripes: [] }, 0, 0, w, h);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">${artwork}</svg>`;
 }
 
 function defaultDevices() {
@@ -653,10 +639,6 @@ const ribbonMap = new Map(ALL_RIBBONS.map(r => [r.id, r]));
 
 function ribbonName(id) {
   return ribbonMap.get(id)?.name ?? id;
-}
-
-function ribbonStripes(id) {
-  return ribbonMap.get(id)?.stripes ?? [];
 }
 
 // ── DSL generation ───────────────────────────────────────────────────────────
@@ -780,7 +762,7 @@ function renderBrowser() {
 
       const preview = document.createElement('span');
       preview.className = 'preview';
-      preview.innerHTML = miniSVG(r.stripes, 48, 14);
+      preview.innerHTML = miniSVG(r, 48, 14);
 
       const name = document.createElement('span');
       name.className = 'name';
@@ -832,7 +814,7 @@ function renderRows() {
 
         const strip = document.createElement('span');
         strip.className = 'chip-strip';
-        strip.innerHTML = miniSVG(ribbonStripes(slot.id), 44, 12);
+        strip.innerHTML = miniSVG(ribbonMap.get(slot.id), 44, 12);
 
         const chipName = document.createElement('span');
         chipName.className = 'chip-name';

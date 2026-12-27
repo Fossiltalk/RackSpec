@@ -92,11 +92,11 @@ describe('ribbon codes', () => {
     expect(warningsFor('rack/v1;br:us-army;rw:5;zz:1;army-ph')).toHaveLength(2);
   });
 
-  it.each(['index.html', 'designer.html'])('every rack on %s renders without device or header warnings', page => {
+  it.each(['index.html', 'designer.html'])('every rack on %s renders without warnings', page => {
     const html = readFileSync(new URL(`../docs/${page}`, import.meta.url), 'utf8');
     const specs = [...html.matchAll(/rack\/v1;[^"'`<$]+(?=["'])/g)].map(m => m[0]);
     for (const spec of specs) {
-      expect(warningsFor(spec).filter(w => !w.includes('"rvn-'))).toEqual([]);
+      expect(warningsFor(spec)).toEqual([]);
     }
   });
 

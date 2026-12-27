@@ -1,5 +1,6 @@
 import type { LayoutDevice } from './layout.js';
 import { STAR_PERSONAL_D, STAR_CAMPAIGN_D, OLC_SIZE, KNOT_W, KNOT_H } from './layout.js';
+import { starPoints } from './star.js';
 import { warn } from './warnings.js';
 
 // ─── Material colors ───────────────────────────────────────────────────────────
@@ -13,20 +14,6 @@ const MATERIAL_COLORS: Record<string, { fill: string; stroke: string }> = {
 
 function matColor(material: string | undefined, defaultMat: string): { fill: string; stroke: string } {
   return MATERIAL_COLORS[material ?? defaultMat] ?? MATERIAL_COLORS[defaultMat]!;
-}
-
-// ─── 5-pointed star polygon ───────────────────────────────────────────────────
-
-function starPoints(cx: number, cy: number, r: number): string {
-  const inner = r * 0.382; // ratio for a regular 5-pointed star
-  const points: string[] = [];
-  for (let i = 0; i < 5; i++) {
-    const outerAngle = (i * 72 - 90) * (Math.PI / 180);
-    const innerAngle = outerAngle + 36 * (Math.PI / 180);
-    points.push(`${(cx + r * Math.cos(outerAngle)).toFixed(2)},${(cy + r * Math.sin(outerAngle)).toFixed(2)}`);
-    points.push(`${(cx + inner * Math.cos(innerAngle)).toFixed(2)},${(cy + inner * Math.sin(innerAngle)).toFixed(2)}`);
-  }
-  return points.join(' ');
 }
 
 function renderStar(d: LayoutDevice, diameter: number, defaultMat: string): string {

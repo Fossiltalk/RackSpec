@@ -103,6 +103,35 @@ describe('integration — output structure', () => {
   });
 });
 
+describe('integration — drawn output', () => {
+  const count = (svg: string, tag: string) => svg.split(tag).length - 1;
+
+  it('draws one shape per device', () => {
+    expect(count(renderSpec('rack/v1;br:us-army;army-ndsm~stcb3'), '<polygon')).toBe(3);
+    expect(count(renderSpec('rack/v1;br:us-army;army-bsm~olcb3'), '<path')).toBe(3);
+  });
+
+  it('draws right-breast ribbons inside the canvas', () => {
+    const svg = renderSpec('rack/v1;br:us-army;army-ndsm,army-bsm,army-ph;army-puc');
+    const canvas = Number(svg.match(/viewBox="0 0 (\d+)/)![1]);
+    for (const [, x, w] of svg.matchAll(/<rect x="([\d.]+)"[^>]*? width="([\d.]+)"/g)) {
+      expect(Number(x) + Number(w)).toBeLessThanOrEqual(canvas);
+    }
+  });
+
+  it('tx:flat removes the texture, and it is on by default', () => {
+    const base = renderSpec('rack/v1;br:us-army;army-ndsm');
+    expect(base).toContain('stroke-dasharray');
+    expect(renderSpec('rack/v1;br:us-army;tx:grille;army-ndsm')).toBe(base);
+    expect(renderSpec('rack/v1;br:us-army;tx:flat;army-ndsm')).not.toContain('stroke-dasharray');
+  });
+
+  it('has no document-wide IDs, so several racks can share a page', () => {
+    const svg = renderSpec('rack/v1;br:us-army;army-puc,army-bsm~olcb2');
+    expect(svg).not.toMatch(/\sid=|url\(#/);
+  });
+});
+
 describe('integration — error cases', () => {
   it('throws RackSpecParseError for missing br', () => {
     expect(() => renderSpec('rack/v1;ut:service;army-ndsm')).toThrow('br');

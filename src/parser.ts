@@ -85,7 +85,7 @@ function buildHeader(raw: Record<string, string>): Header {
     rw: raw['rw'] === '4' ? 4 : 3,
     ra: parseRowAlignment(raw['ra']),
     sp: parseRowSpacing(raw['sp']),
-    tx: raw['tx'] === 'grille' ? 'grille' : 'flat',
+    tx: raw['tx'] === 'flat' ? 'flat' : 'grille',
   };
 }
 

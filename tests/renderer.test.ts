@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { parse } from '../src/parser.js';
-import { resolveLayout, computeDevicePositions, RIBBON_W, RIBBON_H } from '../src/layout.js';
+import { resolveLayout, RIBBON_W, RIBBON_H } from '../src/layout.js';
 import { getDefaultRegistry } from '../src/registry.js';
 
 const registry = getDefaultRegistry();
@@ -22,58 +22,112 @@ describe('layout — stripe proportional widths', () => {
 });
 
 describe('layout — device positions', () => {
-  const rw = RIBBON_W;
-  const rh = RIBBON_H;
-  const cx = rw / 2;
-
-  function makeDevice(typeCode: string, opts: { count?: number; param?: string; material?: string } = {}) {
-    return {
-      kind: 'device' as const,
-      typeCode,
-      count: opts.count,
-      param: opts.param,
-      material: opts.material as any,
-    };
+  // Devices always come from the parser, so these tests cannot use codes it never produces.
+  function place(decorations: string, branch = 'us-army') {
+    const rack = parse(`rack/v1;br:${branch};army-bsm~${decorations}`);
+    return resolveLayout(rack, registry).left.ribbons[0].devices;
   }
+  /** Device codes from the viewer's left to right */
+  function order(decorations: string, branch?: string) {
+    return [...place(decorations, branch)]
+      .sort((a, b) => a.cx - b.cx)
+      .map(d => d.typeCode + (d.material ?? ''));
+  }
+  const cx = RIBBON_W / 2;
 
-  it('single device is centered', () => {
-    const devices = computeDevicePositions([makeDevice('stcb', { count: 1 })], rw, rh);
-    expect(devices).toHaveLength(1);
-    expect(devices[0].cx).toBeCloseTo(cx, 1);
+  it.each(['stcb', 'stg1', 'olcb1', 'vd', 'arr', 'num:3', 'clsp:ISAF', 'hgb'])(
+    'centers a single device (%s)', code => {
+      for (const branch of ['us-army', 'us-navy']) {
+        const devices = place(code, branch);
+        expect(devices).toHaveLength(1);
+        expect(devices[0].cx).toBeCloseTo(cx, 5);
+      }
+    });
+
+  it.each([['olcb3', 3], ['stcb2', 2], ['stg4', 4], ['kntb3', 3], ['olcs1.olcb2', 3]])(
+    'draws every device requested by %s', (code, count) => {
+      expect(place(code as string)).toHaveLength(count as number);
+      expect(place(code as string, 'us-navy')).toHaveLength(count as number);
+    });
+
+  it('caps absurd device counts', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(place('olcb999999999')).toHaveLength(10);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
-  it('two devices are symmetric about center', () => {
-    const devices = computeDevicePositions([
-      makeDevice('olcb', { count: 1, material: 'b' }),
-      makeDevice('olcb', { count: 1, material: 'b' }),
-    ], rw, rh);
-    expect(devices).toHaveLength(2);
-    const [a, b] = devices;
-    // one right of center, one left
-    expect(Math.abs(cx - a.cx)).toBeCloseTo(Math.abs(cx - b.cx), 1);
-    expect(a.cx).not.toBeCloseTo(b.cx, 1);
+  it('Army: orders devices from the wearer\'s right, however they were typed', () => {
+    expect(order('olcb1.olcs1')).toEqual(['olcs', 'olcb']);
+    expect(order('olcb2.vd')).toEqual(['vd', 'olcb', 'olcb']);
+    expect(order('stcb1.stcs1.arr')).toEqual(['arr', 'stcs', 'stcb']);
+    expect(order('num:2.md.hgs')).toEqual(['hgs', 'md', 'num']);
   });
 
-  it('V device is always at far viewer right', () => {
-    const devices = computeDevicePositions([makeDevice('vd')], rw, rh);
-    expect(devices).toHaveLength(1);
-    expect(devices[0].cx).toBeGreaterThan(cx);
+  it('Navy: centers the letter, then alternates from the wearer\'s right', () => {
+    const one = place('stg1.vd', 'us-navy');
+    expect(one.find(d => d.typeCode === 'vd')!.cx).toBeCloseTo(cx, 5);
+    expect(order('stg1.vd', 'us-navy')).toEqual(['stg', 'vd']);
+    expect(order('stg2.vd', 'us-navy')).toEqual(['stg', 'vd', 'stg']);
   });
 
-  it('arrowhead is always at far viewer left', () => {
-    const devices = computeDevicePositions([makeDevice('arr')], rw, rh);
-    expect(devices).toHaveLength(1);
-    expect(devices[0].cx).toBeLessThan(cx);
+  it('Navy: centers a silver star among gold ones', () => {
+    const devices = place('stg1.sts1', 'us-navy');
+    expect(devices.find(d => d.material === 's')!.cx).toBeCloseTo(cx, 5);
+    expect(order('stg1.sts1', 'us-navy')).toEqual(['stg', 'sts']);
   });
 
-  it('num device is centered', () => {
-    const devices = computeDevicePositions([makeDevice('num', { param: '3' })], rw, rh);
-    expect(devices[0].cx).toBeCloseTo(cx, 1);
+  it('honors explicit positions', () => {
+    expect(place('stcb1@l')[0].cx).toBeLessThan(cx);
+    expect(place('stcb1@r')[0].cx).toBeGreaterThan(cx);
+    expect(new Set(place('stcb2@l').map(d => d.cx)).size).toBe(2);
   });
 
-  it('clsp device is centered', () => {
-    const devices = computeDevicePositions([makeDevice('clsp', { param: 'AFGHANISTAN' })], rw, rh);
-    expect(devices[0].cx).toBeCloseTo(cx, 1);
+  const HALF_WIDTH: Record<string, number> = { st: 15, stc: 9, olc: 13, num: 7, vd: 9, md: 11, hg: 7, arr: 6, knt: 9 };
+  it.each([
+    'num:3.olcb1', 'hgb.num:2.md', 'olcb4.vd', 'olcs1.olcb4.vd', 'olcb9', 'stg9', 'stcb4.arr',
+    'stg3.num:5.vd', 'stcb3@r',
+  ])('keeps devices apart and on the ribbon (%s)', code => {
+    for (const branch of ['us-army', 'us-navy']) {
+      const devices = [...place(code, branch)].sort((a, b) => a.cx - b.cx);
+      const half = (d: (typeof devices)[number]) => HALF_WIDTH[d.typeCode] * (d.size ?? 1);
+      devices.forEach((d, i) => {
+        expect(d.cx - half(d)).toBeGreaterThanOrEqual(0);
+        expect(d.cx + half(d)).toBeLessThanOrEqual(RIBBON_W);
+        if (i > 0) expect(d.cx - half(d)).toBeGreaterThanOrEqual(devices[i - 1].cx + half(devices[i - 1]) - 0.5);
+      });
+    }
+  });
+});
+
+describe('layout — ribbons never overlap or leave the canvas', () => {
+  it.each([
+    ['framed ribbon in the first row', 'army-puc,army-ph,army-bsm|army-arcom,army-ndsm,army-gcm'],
+    ['framed ribbon in a short row', 'army-puc|army-arcom,army-ndsm,army-gcm'],
+    ['right-breast block', 'army-ndsm,army-bsm,army-ph;army-puc,army-vua'],
+    ['row longer than rw', 'army-bsm,army-ph,army-msm,army-arcom,army-aam'],
+    ['row spacing', 'sp:2;army-puc,army-ph|army-bsm'],
+  ])('%s', (_name, rows) => {
+    const layout = resolveLayout(parse(`rack/v1;br:us-army;rw:3;${rows}`), registry);
+    const all = [...layout.left.ribbons, ...(layout.right?.ribbons ?? [])];
+    for (const [i, a] of all.entries()) {
+      expect(a.x).toBeGreaterThanOrEqual(0);
+      expect(a.y).toBeGreaterThanOrEqual(0);
+      expect(a.x + a.width).toBeLessThanOrEqual(layout.totalWidth);
+      expect(a.y + a.height).toBeLessThanOrEqual(layout.totalHeight);
+      for (const b of all.slice(i + 1)) {
+        const apart = a.x + a.width <= b.x || b.x + b.width <= a.x
+          || a.y + a.height <= b.y || b.y + b.height <= a.y;
+        expect(apart).toBe(true);
+      }
+    }
+  });
+
+  it('re-wraps long rows with the short row on top, in order', () => {
+    const rack = parse('rack/v1;br:us-army;rw:3;army-bsm,army-ph,army-msm,army-arcom');
+    const ribbons = resolveLayout(rack, registry).left.ribbons;
+    expect(ribbons.map(r => r.y)).toEqual([0, RIBBON_H, RIBBON_H, RIBBON_H]);
+    expect(ribbons[0].name).toContain('Bronze Star');
   });
 });
 

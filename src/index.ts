@@ -1,4 +1,5 @@
 export { parse } from './parser.js';
+export { serialize, serializeDecoration } from './serialize.js';
 export { renderLayout } from './renderer.js';
 export { loadRegistry, mergeRegistry, resolveSlug, getDefaultRegistry } from './registry.js';
 export { ALL_RIBBONS } from './data/ribbons/index.js';

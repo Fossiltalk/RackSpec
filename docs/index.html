@@ -382,7 +382,7 @@
   <h1>RackSpec</h1>
   <span>military ribbon rack renderer</span>
   <div style="flex:1"></div>
-  <a href="designer.html" style="color:var(--accent);font-size:12px;text-decoration:none;border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;transition:border-color 0.1s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">Open Designer →</a>
+  <a href="designer.html" id="open-designer" style="color:var(--accent);font-size:12px;text-decoration:none;border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;transition:border-color 0.1s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">Open Designer →</a>
 </header>
 
 <nav class="tab-bar">
@@ -625,9 +625,15 @@
   // Pre-fill from URL ?dsl= param (used by designer "Open in Editor")
   const urlDsl = new URLSearchParams(window.location.search).get('dsl');
   if (urlDsl) {
-    input.value = decodeURIComponent(urlDsl);
+    input.value = urlDsl;
     renderInEditor(input.value);
   }
+
+  // Take the current rack along to the Designer
+  document.getElementById('open-designer').addEventListener('click', e => {
+    const spec = input.value.trim();
+    e.currentTarget.href = spec ? `designer.html?dsl=${encodeURIComponent(spec)}` : 'designer.html';
+  });
 
   // Load-in-editor buttons on the reference tab
   document.querySelectorAll('.load-btn').forEach(btn => {

@@ -52,6 +52,8 @@ export interface InlineStripeRef {
 export interface Stripe {
   /** Hex color: #RRGGBB */
   color: string;
+  /** Palette name the color was written as, without the $ */
+  palette?: string;
   /** Proportional width (positive integer) */
   width: number;
 }

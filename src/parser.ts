@@ -16,7 +16,7 @@ import type {
 } from './types.js';
 import { RackSpecParseError } from './types.js';
 import { PALETTE } from './data/palette.js';
-import { warn } from './warnings.js';
+import { type WarningHandler, warn, withWarnings } from './warnings.js';
 
 // ─── Header field regex (§5.3) ────────────────────────────────────────────────
 
@@ -26,7 +26,11 @@ const HEX_COLOR_RE = /^#[0-9A-F]{6}$/;
 
 // ─── Public entry point ───────────────────────────────────────────────────────
 
-export function parse(input: string): RackSpec {
+export function parse(input: string, options: { onWarning?: WarningHandler } = {}): RackSpec {
+  return withWarnings(options.onWarning, () => parseSpec(input));
+}
+
+function parseSpec(input: string): RackSpec {
   // Support base64url-encoded input (§14.2)
   const raw = maybeDecodeBase64url(input);
 
@@ -201,7 +205,8 @@ function parseInlineStripeSpec(spec: string): { kind: 'inline'; stripes: Stripe[
     }
 
     const color = resolveColorRef(colorRef, spec);
-    stripes.push({ color, width });
+    const palette = colorRef.startsWith('$') ? colorRef.slice(1) : '';
+    stripes.push(PALETTE[palette] ? { color, palette, width } : { color, width });
   }
 
   return { kind: 'inline', stripes };

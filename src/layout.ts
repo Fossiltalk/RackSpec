@@ -216,7 +216,7 @@ function resolveRibbonVisuals(
 
   let frame: 'gold' | 'silver' | undefined;
   if (explicitFrame !== null) {
-    // @f:none → no frame (§15 rule 11)
+    // @f:none → no frame (SPEC.md §5.1)
     frame = explicitFrame === 'none' ? undefined : explicitFrame;
   } else if (registryFrame && registryFrame !== 'none') {
     frame = registryFrame;
@@ -237,13 +237,13 @@ function warnUnauthorizedDevices(token: RibbonToken, entry: RegistryEntry): void
   }
 }
 
-// ─── Device position computation (§8.2.3) ────────────────────────────────────
+// ─── Device position computation (SPEC.md §5.3) ────────────────────────────────────
 //
 // Positions below are as the viewer sees the rack: the wearer's right is the
 // viewer's left.
 //
 // Army style (default): every device sits in one centered row, in the order given
-// by DA PAM 670-1 §22-11 — arrowhead, hourglass, letter, silver, bronze, numeral.
+// by DA PAM 670-1, 22-11 — arrowhead, hourglass, letter, silver, bronze, numeral.
 //
 // Naval style (Navy, Marine Corps, Coast Guard): one device is centered and the
 // others alternate around it, starting at the wearer's right. A letter takes the

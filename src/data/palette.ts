@@ -1,5 +1,5 @@
 /**
- * Named color palette (§13.3).
+ * Named color palette (SPEC.md §4.3).
  * Maps palette slug names to sRGB hex values.
  *
  * Five-digit numbers are the Defense Department's heraldic yarn numbers, which the ribbon

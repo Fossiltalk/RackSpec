@@ -18,7 +18,7 @@ import { RackSpecParseError } from './types.js';
 import { PALETTE } from './data/palette.js';
 import { type WarningHandler, warn, withWarnings } from './warnings.js';
 
-// ─── Header field regex (§5.3) ────────────────────────────────────────────────
+// ─── Header field regex (SPEC.md §2) ────────────────────────────────────────────────
 
 const HEADER_FIELD_RE = /^[a-z0-9]{1,8}:[a-z0-9-]+$/;
 const SLUG_CHARS_RE = /^[a-z0-9-]+$/;
@@ -31,12 +31,12 @@ export function parse(input: string, options: { onWarning?: WarningHandler } = {
 }
 
 function parseSpec(input: string): RackSpec {
-  // Support base64url-encoded input (§14.2)
+  // Support base64url-encoded input (SPEC.md §1.1)
   const raw = maybeDecodeBase64url(input);
 
   const tokens = raw.split(';').map(t => t.trim());
 
-  // §16.1 — version must be first token
+  // SPEC.md §1 — version must be first token
   if (tokens[0] !== 'rack/v1') {
     throw new RackSpecParseError(
       'UNKNOWN_VERSION',
@@ -55,7 +55,7 @@ function parseSpec(input: string): RackSpec {
     i++;
   }
 
-  // §5.3 / §16.13 — br is required
+  // SPEC.md §2 — br is required
   if (!headerRaw['br']) {
     throw new RackSpecParseError(
       'MISSING_BR',
@@ -170,7 +170,7 @@ function parseRibbonRef(refStr: string): RibbonRef {
   if (refStr.startsWith('[')) {
     return parseInlineStripeSpec(refStr);
   }
-  // Slug ID — validate characters (§16.15)
+  // Slug ID — validate characters (SPEC.md §4.1)
   if (!SLUG_CHARS_RE.test(refStr)) {
     throw new RackSpecParseError(
       'INVALID_SLUG_CHARS',
@@ -263,7 +263,7 @@ function parseFlagToken(token: string): FlagToken | null {
   const value = token.slice(colonIdx + 1);
 
   if (key !== 'f') {
-    // §16.18 — unknown flag keys are skipped with a warning
+    // SPEC.md §5.1 — unknown flag keys are skipped with a warning
     warn(`Unknown flag key "@${key}" — skipping.`);
     return null;
   }
@@ -276,7 +276,7 @@ function parseFlagToken(token: string): FlagToken | null {
   return { kind: 'flag', key: 'f', value: value as 'gold' | 'silver' | 'none' };
 }
 
-// Type codes that carry a material code suffix per §8.2.2.
+// Type codes that carry a material code suffix per SPEC.md §5.2.
 // Listed longest-first so prefix matching tries the most specific match first.
 const TYPE_CODES_WITH_MATERIAL = ['stc', 'olc', 'hg', 'knt', 'st'] as const;
 const MATERIAL_CODE_RE = /^[bsgw]$/;
@@ -337,7 +337,7 @@ function extractPosOverride(token: string): 'c' | 'l' | 'r' | undefined {
   return m ? (m[1] as 'c' | 'l' | 'r') : undefined;
 }
 
-// ─── Base64url decode (§14.2) ─────────────────────────────────────────────────
+// ─── Base64url decode (SPEC.md §1.1) ─────────────────────────────────────────────────
 
 function maybeDecodeBase64url(input: string): string {
   if (input.startsWith('rack/v')) return input;

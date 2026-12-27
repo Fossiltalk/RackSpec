@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RackSpec Code List</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0d1117;
+      --surface: #161b22;
+      --border:  #30363d;
+      --text:    #e6edf3;
+      --muted:   #8b949e;
+      --accent:  #388bfd;
+      --radius:  6px;
+      --mono:    'JetBrains Mono', 'Fira Mono', 'Cascadia Code', ui-monospace, monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+    }
+    h1 { font-size: 16px; font-weight: 600; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    #filter {
+      flex: 1 1 200px;
+      max-width: 360px;
+      margin-left: auto;
+      padding: 6px 10px;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
+    h2 { font-size: 15px; font-weight: 600; margin: 28px 0 12px; scroll-margin-top: 120px; }
+    .hint { color: var(--muted); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      overflow-wrap: anywhere;
+    }
+    .picture { min-height: 62px; display: flex; align-items: center; margin-bottom: 8px; }
+    .picture svg { display: block; max-width: 100%; height: auto; }
+    .swatch { height: 36px; border-radius: 3px; border: 1px solid var(--border); margin-bottom: 8px; }
+    .detail { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+    .code {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--accent);
+      background: none;
+      border: 0;
+      padding: 4px 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    .code:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>RackSpec codes</h1>
+  <a href="index.html">Editor</a>
+  <a href="designer.html">Designer</a>
+  <a href="https://github.com/Fossiltalk/RackSpec/blob/main/SPEC.md">Specification</a>
+  <input id="filter" type="search" placeholder="Filter by name or code" aria-label="Filter by name or code">
+</header>
+
+<main>
+  <p class="hint">Select a code to copy it. <span id="status" role="status"></span></p>
+  <div id="sections"></div>
+  <p id="none" class="hint" hidden>No code matches.</p>
+</main>
+
+<script type="module">
+  import { ALL_RIBBONS, PALETTE, render } from './rackspec.js';
+  import { DEVICE_CONTROLS } from './designer-model.js';
+
+  // Everything on this page is drawn from the library, so it always matches the code.
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+
+  const status = document.getElementById('status');
+
+  function codeButton(code) {
+    const button = el('button', 'code', code);
+    button.type = 'button';
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code);
+        status.textContent = `Copied ${code}.`;
+      } catch {
+        status.textContent = `Could not copy ${code}.`;
+      }
+    });
+    return button;
+  }
+
+  function card(picture, name, codes, details = []) {
+    const node = el('div', 'card');
+    node.append(picture, el('div', '', name));
+    for (const code of codes) {
+      const line = el('div');
+      line.append(codeButton(code));
+      node.append(line);
+    }
+    for (const detail of details) node.append(el('div', 'detail', detail));
+    node.dataset.search = node.textContent.toLowerCase();
+    return node;
+  }
+
+  // A rack row has room for three ribbons, so crop the picture to the only one in it
+  function drawing(ribbon) {
+    const node = el('div', 'picture');
+    node.innerHTML = render(`rack/v1;br:us-army;rw:3;ra:l;${ribbon}`, { onWarning() {} });
+    const svg = node.querySelector('svg');
+    const padding = 8, gaps = 4;
+    const width = (svg.viewBox.baseVal.width - padding - gaps) / 3 + padding;
+    svg.setAttribute('viewBox', `0 0 ${width} ${svg.viewBox.baseVal.height}`);
+    svg.setAttribute('width', width);
+    return node;
+  }
+
+  const sections = document.getElementById('sections');
+
+  function section(id, title, cards) {
+    const node = el('section');
+    const heading = el('h2', '', title);
+    heading.id = id;
+    const grid = el('div', 'grid');
+    grid.append(...cards);
+    node.append(heading, grid);
+    sections.append(node);
+  }
+
+  // ── Ribbons ────────────────────────────────────────────────────────────────
+
+  function ribbonCard(ribbon) {
+    const { authorizedDevices: devices, aliasOf } = ribbon;
+    const details = [];
+    if (aliasOf) details.push(`Same ribbon as ${aliasOf}`);
+    if (devices) details.push(devices.length ? `Devices: ${devices.join(', ')}` : 'No devices');
+    return card(drawing(ribbon.id), ribbon.name, [ribbon.id], details);
+  }
+
+  const isJoint = r => r.branch.length >= 4;
+  const ribbons = matches => ALL_RIBBONS.filter(matches).map(ribbonCard);
+  section('joint', 'Joint and all branches', ribbons(isJoint));
+  section('army', 'US Army', ribbons(r => !isJoint(r) && r.branch.includes('us-army')));
+  section('navy', 'US Navy and Marine Corps', ribbons(r => !isJoint(r) && !r.branch.includes('us-army')));
+
+  // ── Devices ────────────────────────────────────────────────────────────────
+
+  const SAMPLE_TEXT = { num: 'num:3', clsp: 'clsp:ISAF' };
+  const deviceCard = (code, name, details) => card(drawing(`[$navy-blue=1]~${code}`), name, [code], details);
+
+  section('devices', 'Devices and frames', [
+    ...DEVICE_CONTROLS.map(({ type, material = '', label, kind }) =>
+      deviceCard(SAMPLE_TEXT[type] ?? type + material, label,
+        kind === 'count' ? [`Add a number for more, such as ${type}${material}2`] : [])),
+    deviceCard('@f:gold', 'Gold frame'),
+    deviceCard('@f:silver', 'Silver frame'),
+    deviceCard('@f:none', 'No frame', ['Removes the frame a unit award has by default']),
+  ]);
+
+  // ── Colors ─────────────────────────────────────────────────────────────────
+
+  section('colors', 'Colors for custom ribbons', Object.entries(PALETTE).map(([name, hex]) => {
+    const swatch = el('div', 'swatch');
+    swatch.style.background = hex;
+    return card(swatch, hex, [`$${name}`]);
+  }));
+
+  // ── Filter ─────────────────────────────────────────────────────────────────
+
+  const filter = document.getElementById('filter');
+  filter.addEventListener('input', () => {
+    const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const group of sections.children) {
+      let inGroup = 0;
+      for (const node of group.querySelectorAll('.card')) {
+        node.hidden = !words.every(word => node.dataset.search.includes(word));
+        if (!node.hidden) inGroup++;
+      }
+      group.hidden = inGroup === 0;
+      shown += inGroup;
+    }
+    document.getElementById('none').hidden = shown > 0;
+  });
+
+  // The sections did not exist yet when the browser looked for a linked one
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+</script>
+</body>
+</html>

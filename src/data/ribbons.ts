@@ -3,12 +3,10 @@ import type { RegistryEntry } from '../types.js';
 /**
  * Stub ribbon registry.
  * Stripe definitions are proportional widths with approximate colors.
- * These 12 entries cover all spec §18 examples needed for integration tests.
  */
 export const STUB_RIBBONS: RegistryEntry[] = [
   // ─── Army ──────────────────────────────────────────────────────────────────
   {
-    // Exact stripe definition from spec §13.4
     id: 'army-bsm',
     name: 'Bronze Star Medal',
     branch: ['us-army'],
@@ -25,7 +23,6 @@ export const STUB_RIBBONS: RegistryEntry[] = [
     frame: 'none',
   },
   {
-    // Exact stripe definition from spec §13.4
     id: 'army-puc',
     name: 'Presidential Unit Citation',
     branch: ['us-army'],

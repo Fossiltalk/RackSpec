@@ -224,19 +224,19 @@ export function renderDevice(
   ribbonH *= size;
 
   switch (d.typeCode) {
-    // Personal award stars — type code 'st', material g/s (§8.2.2)
+    // Personal award stars — type code 'st', material g/s (SPEC.md §5.2)
     case 'st':
       return renderStar(d, STAR_PERSONAL_D * scaleFactor, d.material ?? 'g');
 
-    // Campaign/service stars — type code 'stc', material b/s (§8.2.2)
+    // Campaign/service stars — type code 'stc', material b/s (SPEC.md §5.2)
     case 'stc':
       return renderStar(d, STAR_CAMPAIGN_D * scaleFactor, d.material ?? 'b');
 
-    // Oak leaf clusters — type code 'olc', material b/s (§8.2.2)
+    // Oak leaf clusters — type code 'olc', material b/s (SPEC.md §5.2)
     case 'olc':
       return renderOLC(d, scaleFactor);
 
-    // Hourglass — type code 'hg', material b/s/g (§8.2.2)
+    // Hourglass — type code 'hg', material b/s/g (SPEC.md §5.2)
     case 'hg':
       return renderHourglass(d, scaleFactor);
 
@@ -256,7 +256,7 @@ export function renderDevice(
     case 'num':
       return renderNumeral(d, ribbonH, scaleFactor);
 
-    // Knot clasp — type code 'knt', material b (§8.2.2)
+    // Knot clasp — type code 'knt', material b (SPEC.md §5.2)
     case 'knt':
       return renderKnot(d, scaleFactor);
 
@@ -283,7 +283,7 @@ export function renderDevice(
     }
 
     default:
-      // §16.6 — unknown device type codes are skipped with a warning
+      // SPEC.md §5.2 — unknown device type codes are skipped with a warning
       warn(`Unknown device type code "${d.typeCode}" — skipping.`);
       return '';
   }

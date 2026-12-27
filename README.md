@@ -1,0 +1,67 @@
+# RackSpec
+
+RackSpec describes a military ribbon rack as one line of text and draws it as an SVG.
+
+```
+rack/v1;br:us-army;army-msm|army-bsm~olcb1.vd,army-ph,army-arcom
+```
+
+This is a US Army rack with the Meritorious Service Medal on top. The row below has a Bronze Star
+with one bronze oak leaf cluster and a V device, a Purple Heart and an Army Commendation Medal.
+
+## Try it
+
+- [Editor](https://fossiltalk.github.io/RackSpec/): type a rack and see it drawn
+- [Designer](https://fossiltalk.github.io/RackSpec/designer.html): build a rack by clicking
+- [Code list](https://fossiltalk.github.io/RackSpec/ribbons.html): every ribbon, device and color, with pictures
+
+## Use it in code
+
+The package is not ready to install from npm. Build it and import the file:
+
+```sh
+npm ci
+npm run build   # writes dist/index.js (ES module) and dist/index.cjs
+```
+
+```js
+import { render } from './dist/index.js';
+
+const svg = render('rack/v1;br:us-army;army-bsm~olcb1,army-ph', {
+  onWarning: message => console.log(message),
+});
+```
+
+`render` throws a `RackSpecParseError` when the text cannot be read. Smaller problems, such as an
+unknown ribbon code, go to `onWarning` and the rack is still drawn.
+
+| Export | Use |
+| --- | --- |
+| `render(text, options)` | Text to SVG. Options: `scale` (pixels per inch, default 96), `registry` (extra ribbons), `onWarning` |
+| `parse(text, options)` | Text to a rack object |
+| `serialize(rack)` | A rack object back to text |
+| `renderLayout(rack, options)` | A rack object to SVG |
+| `drawArtwork(ribbon, x, y, width, height)` | One ribbon's stripes, as SVG elements |
+| `ALL_RIBBONS`, `PALETTE` | The built-in ribbons and colors |
+
+## Documentation
+
+- [SPEC.md](SPEC.md): the RackSpec v1 format
+- [specifications/](specifications/README.md): the official ribbon designs that the drawings must match
+
+## Development
+
+```sh
+npm test            # includes the official ribbon designs
+npm run typecheck
+npx vitest run -u   # accept an intended change to the pictures in tests/gallery
+```
+
+To run the site locally, build, then copy `dist/index.js` to `docs/rackspec.js` and serve `docs/`.
+Pull requests must pass the tests before they can merge, and `main` deploys to the site.
+
+To add a ribbon, follow [specifications/README.md](specifications/README.md#changing-a-file-here).
+
+## License
+
+[MIT](LICENSE)

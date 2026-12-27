@@ -5,9 +5,8 @@ function isSVG(s: string): boolean {
   return s.trimStart().startsWith('<svg') && s.includes('viewBox') && s.includes('</svg>');
 }
 
-describe('integration — spec §18 examples', () => {
-  it('§18.1 US Army service uniform (partial — stub ribbons only)', () => {
-    // Reduced to ribbons in the stub registry
+describe('integration — whole racks', () => {
+  it('US Army service uniform', () => {
     const spec = 'rack/v1;br:us-army;ut:service;rw:3;tx:grille;army-msm|army-bsm~olcb1.vd,army-ph,army-arcom~olcb2|army-gcm~kntb2,army-ndsm,army-gwots;army-puc~@f:gold';
     const svg = renderSpec(spec);
     expect(isSVG(svg)).toBe(true);
@@ -19,7 +18,7 @@ describe('integration — spec §18 examples', () => {
     expect(svg).toContain('stroke="#C5A028"');
   });
 
-  it('§18.6 Armed Forces Reserve Medal with hourglasses', () => {
+  it('Armed Forces Reserve Medal with hourglasses', () => {
     const spec = 'rack/v1;br:us-army;ut:service;army-afrm~hgb.hgs.md';
     const svg = renderSpec(spec);
     expect(isSVG(svg)).toBe(true);
@@ -29,7 +28,7 @@ describe('integration — spec §18 examples', () => {
     expect(svg).toContain('>M<');
   });
 
-  it('§18.10 custom inline ribbon with campaign star', () => {
+  it('custom inline ribbon with campaign star', () => {
     const spec = 'rack/v1;br:us-army;ut:service;rw:3;army-msm,[$imperial-blue=4_#FFFFFF=1_$old-glory-red=4_#FFFFFF=1_$imperial-blue=4]~stcb1,army-bsm';
     const svg = renderSpec(spec);
     expect(isSVG(svg)).toBe(true);
@@ -40,7 +39,7 @@ describe('integration — spec §18 examples', () => {
     expect(svg).toContain('<polygon');
   });
 
-  it('§18.2 US Navy top-3 mode', () => {
+  it('US Navy top-3 mode', () => {
     const spec = 'rack/v1;br:us-navy;ut:service;dm:top3;navy-achievement~stg1.vd';
     const svg = renderSpec(spec);
     expect(isSVG(svg)).toBe(true);

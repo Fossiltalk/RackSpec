@@ -12,8 +12,8 @@ describe('layout — stripe proportional widths', () => {
     const ribbon = layout.left.ribbons[0];
 
     // Sum of rendered stripe widths should equal ribbon width
-    const totalParts = ribbon.stripes.reduce((s, st) => s + st.width, 0);
-    const renderedTotal = ribbon.stripes.reduce(
+    const totalParts = ribbon.artwork.stripes.reduce((s, st) => s + st.width, 0);
+    const renderedTotal = ribbon.artwork.stripes.reduce(
       (s, st) => s + (st.width / totalParts) * ribbon.width,
       0,
     );
@@ -198,7 +198,7 @@ describe('layout — placeholder for unknown ribbons', () => {
     const rack = parse('rack/v1;br:us-army;unknown-award-xyz');
     const layout = resolveLayout(rack, registry);
     const ribbon = layout.left.ribbons[0];
-    expect(ribbon.stripes).toHaveLength(1);
-    expect(ribbon.stripes[0].color).toBe('#CCCCCC');
+    expect(ribbon.artwork.stripes).toHaveLength(1);
+    expect(ribbon.artwork.stripes[0].color).toBe('#CCCCCC');
   });
 });

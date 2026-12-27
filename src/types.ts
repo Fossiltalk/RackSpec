@@ -82,11 +82,27 @@ export interface RegistryStripe {
   width: number;
 }
 
-export interface RegistryEntry {
+/** Stars woven into the ribbon itself, unlike the star devices pinned on it */
+export interface RibbonStars {
+  color: string; // $palette-name or #RRGGBB
+  /** In 64ths of an inch, where the ribbon is 88 wide */
+  diameter: number;
+  /** Star centers, as fractions of the ribbon's width and height */
+  at: [x: number, y: number][];
+}
+
+/** What a ribbon looks like, before devices and frame */
+export interface RibbonArtwork {
+  stripes: RegistryStripe[];
+  /** 'vertical' (default) runs left to right, 'horizontal' runs top to bottom */
+  orientation?: 'vertical' | 'horizontal';
+  stars?: RibbonStars;
+}
+
+export interface RegistryEntry extends RibbonArtwork {
   id: string;
   name: string;
   branch: string[];
-  stripes: RegistryStripe[];
   authorizedDevices?: string[];
   frame?: 'none' | 'gold' | 'silver';
   /** Set when this code is another name for the ribbon with this ID */

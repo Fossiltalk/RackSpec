@@ -1,8 +1,9 @@
-import type { RackSpec, RenderOptions } from './types.js';
+import type { RackSpec, RenderOptions, RibbonArtwork } from './types.js';
 import { type RackLayout, type LayoutBlock, type LayoutRibbon, FRAME_BAND } from './layout.js';
 import { resolveLayout } from './layout.js';
 import { getDefaultRegistry, mergeRegistry } from './registry.js';
 import { withWarnings } from './warnings.js';
+import { drawArtwork } from './artwork.js';
 import { renderDevice, renderFrame } from './devices.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -52,7 +53,7 @@ function emitRibbon(r: LayoutRibbon, offsetX: number, offsetY: number, scaleFact
 
   // Stripes fill the area inside the frame, if there is one
   const band = r.frame ? FRAME_BAND * scaleFactor : 0;
-  parts.push(emitStripes(x + band, y + band, r.width - band * 2, r.height - band * 2, r.stripes, scaleFactor, texture));
+  parts.push(emitStripes(x + band, y + band, r.width - band * 2, r.height - band * 2, r.artwork, scaleFactor, texture));
   if (r.frame) {
     parts.push(renderFrame(x, y, r.width, r.height, r.frame, band));
   }
@@ -77,25 +78,11 @@ function emitStripes(
   y: number,
   totalW: number,
   totalH: number,
-  stripes: { color: string; width: number }[],
+  artwork: RibbonArtwork,
   scaleFactor: number,
   texture: boolean,
 ): string {
-  if (stripes.length === 0) {
-    return `<rect x="${x}" y="${y}" width="${totalW}" height="${totalH}" fill="#CCCCCC"/>`;
-  }
-
-  const totalParts = stripes.reduce((s, st) => s + st.width, 0);
-  const parts: string[] = [];
-  let currentX = x;
-
-  for (const stripe of stripes) {
-    const stripeW = (stripe.width / totalParts) * totalW;
-    parts.push(
-      `<rect x="${currentX.toFixed(2)}" y="${y}" width="${stripeW.toFixed(2)}" height="${totalH}" fill="${stripe.color}"/>`
-    );
-    currentX += stripeW;
-  }
+  const parts = [drawArtwork(artwork, x, y, totalW, totalH)];
 
   // Woven rib texture: two dashed vertical strokes as wide as the ribbon, which leave
   // alternating light and dark lines. This avoids <pattern>, whose document-wide ID

@@ -3,6 +3,7 @@ export { renderLayout } from './renderer.js';
 export { loadRegistry, mergeRegistry, resolveSlug, getDefaultRegistry } from './registry.js';
 export { ALL_RIBBONS } from './data/ribbons/index.js';
 export { PALETTE } from './data/palette.js';
+export { drawArtwork } from './artwork.js';
 
 export type {
   RackSpec,
@@ -18,6 +19,8 @@ export type {
   DeviceToken,
   RegistryEntry,
   RegistryStripe,
+  RibbonArtwork,
+  RibbonStars,
   RenderOptions,
   ParseError,
   ParseErrorCode,

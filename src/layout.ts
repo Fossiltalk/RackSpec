@@ -3,10 +3,10 @@ import type {
   Row,
   RibbonToken,
   DeviceToken,
-  Stripe,
   RegistryEntry,
+  RibbonArtwork,
 } from './types.js';
-import { type Registry, resolveSlug, resolveStripeColor } from './registry.js';
+import { type Registry, resolveSlug } from './registry.js';
 import { suggestRibbon } from './suggest.js';
 import { warn } from './warnings.js';
 
@@ -30,11 +30,6 @@ export const KNOT_H = 10;            // knot clasp height
 
 // ─── Layout types ─────────────────────────────────────────────────────────────
 
-export interface ResolvedStripe {
-  color: string;  // hex
-  width: number;  // proportional
-}
-
 export interface LayoutDevice {
   typeCode: string;
   material?: string;
@@ -55,7 +50,7 @@ export interface LayoutRibbon {
   y: number;
   width: number;
   height: number;
-  stripes: ResolvedStripe[];
+  artwork: RibbonArtwork;
   frame?: 'gold' | 'silver';
   devices: LayoutDevice[];
   /** Accessible name from registry */
@@ -179,7 +174,7 @@ function layoutBlock(
 // ─── Visual resolution ────────────────────────────────────────────────────────
 
 interface RibbonVisuals {
-  stripes: ResolvedStripe[];
+  artwork: RibbonArtwork;
   frame?: 'gold' | 'silver';
   name?: string;
 }
@@ -189,7 +184,7 @@ function resolveRibbonVisuals(
   registry: Registry,
   branch: string,
 ): RibbonVisuals {
-  let stripes: ResolvedStripe[];
+  let artwork: RibbonArtwork;
   let registryFrame: 'gold' | 'silver' | 'none' | undefined;
   let name: string | undefined;
 
@@ -199,16 +194,15 @@ function resolveRibbonVisuals(
       const suggestion = suggestRibbon(token.ref.id, registry.entries.values(), branch);
       warn(`Unknown ribbon "${token.ref.id}", drawn as a gray bar.${suggestion ? ` Did you mean "${suggestion}"?` : ''}`);
       name = `Unknown ribbon: ${token.ref.id}`;
-      stripes = [{ color: '#CCCCCC', width: 1 }];
+      artwork = { stripes: [{ color: '#CCCCCC', width: 1 }] };
     } else {
-      stripes = entry.stripes.map(s => ({ color: resolveStripeColor(s.color), width: s.width }));
+      artwork = entry;
       registryFrame = entry.frame as 'gold' | 'silver' | 'none' | undefined;
       name = entry.name;
       warnUnauthorizedDevices(token, entry);
     }
   } else {
-    // Inline stripes are already color-resolved during parsing
-    stripes = token.ref.stripes;
+    artwork = { stripes: token.ref.stripes };
   }
 
   // Override frame from decoration flags (@f:gold, @f:silver, @f:none)
@@ -228,7 +222,7 @@ function resolveRibbonVisuals(
     frame = registryFrame;
   }
 
-  return { stripes, frame, name };
+  return { artwork, frame, name };
 }
 
 function warnUnauthorizedDevices(token: RibbonToken, entry: RegistryEntry): void {

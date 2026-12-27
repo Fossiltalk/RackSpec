@@ -9,7 +9,7 @@ export interface RackSpec {
 
 // ─── Header ───────────────────────────────────────────────────────────────────
 
-export type BranchCode = string; // us-army, us-navy, uk, etc. (§10)
+export type BranchCode = string; // us-army, us-navy, uk, etc. (SPEC.md §2.1)
 export type UniformType = 'service' | 'dress' | 'mess' | 'parade' | 'working' | 'digital';
 export type DisplayMode = 'full' | 'top3' | 'fav9' | 'mini' | 'mini-full';
 export type RowAlignment = 'c' | 'l' | 'r';
@@ -35,7 +35,7 @@ export interface RibbonToken {
   decorations: Decoration[];
 }
 
-// ─── Ribbon reference (§7.1) ──────────────────────────────────────────────────
+// ─── Ribbon reference (SPEC.md §4) ──────────────────────────────────────────────────
 
 export type RibbonRef = SlugRef | InlineStripeRef;
 
@@ -58,7 +58,7 @@ export interface Stripe {
   width: number;
 }
 
-// ─── Decorations (§8) ─────────────────────────────────────────────────────────
+// ─── Decorations (SPEC.md §5) ─────────────────────────────────────────────────────────
 
 export type Decoration = FlagToken | DeviceToken;
 
@@ -77,7 +77,7 @@ export interface DeviceToken {
   pos?: 'c' | 'l' | 'r';
 }
 
-// ─── Registry (§13.4) ─────────────────────────────────────────────────────────
+// ─── Registry (SPEC.md §8) ─────────────────────────────────────────────────────────
 
 export interface RegistryStripe {
   color: string; // $palette-name or #RRGGBB

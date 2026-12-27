@@ -191,7 +191,7 @@ describe('parser — decorations', () => {
   });
 
   it('skips unknown flag keys with a warning', () => {
-    // Should not throw — unknown @z:foo is skipped (§16.18)
+    // Should not throw — unknown @z:foo is skipped (SPEC.md §5.1)
     const { leftRows } = parse('rack/v1;br:us-army;army-ndsm~@z:foo');
     expect(leftRows[0][0].decorations).toHaveLength(0);
   });

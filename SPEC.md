@@ -1,0 +1,245 @@
+# RackSpec v1
+
+RackSpec describes a military ribbon rack as one line of text. This document defines version 1.
+
+The original specification was lost. This one was rebuilt from the code and its tests, and
+`tests/docs.test.ts` keeps the two in step. Where the code does not show what was intended, the
+text carries a mark such as **[Q1]**. Those questions are listed in [section 10](#10-open-questions).
+
+## 1. Format
+
+A rack is a list of parts separated by `;`, in this order:
+
+```
+rack/v1 ; header fields ; main rows ; right-breast rows
+```
+
+```
+rack/v1;br:us-army;rw:3;army-msm|army-bsm~olcb1.vd,army-ph,army-arcom;army-puc
+```
+
+| Character | Separates |
+| --- | --- |
+| `;` | the version, header fields and row blocks |
+| `\|` | rows in a block |
+| `,` | ribbons in a row |
+| `~` | a ribbon from its decorations |
+| `.` | decorations on one ribbon |
+
+The version must come first and must be exactly `rack/v1`. Spaces around parts, ribbons and
+decorations are ignored. The header and the main rows are required; the right-breast rows are not.
+
+### 1.1 Base64url
+
+The whole string may be base64url-encoded, for use in links. Text that does not start with
+`rack/v` is decoded first, and used if the result does. Padding is optional.
+
+## 2. Header
+
+Each field is `key:value`, in lowercase. Fields can come in any order, before the first row.
+
+| Field | Meaning | Values | Default |
+| --- | --- | --- | --- |
+| `br` | Branch | see 2.1 | required |
+| `ut` | Uniform **[Q1]** | `service`, `dress`, `mess`, `parade`, `working`, `digital` | `service` |
+| `dm` | Display mode **[Q2]** | `full`, `top3`, `fav9`, `mini`, `mini-full` | `full` |
+| `rw` | Most ribbons in a row | `3`, `4` | `3` |
+| `ra` | Alignment of a short top row: center, left or right | `c`, `l`, `r` | `c` |
+| `sp` | Space between rows: none, 1/8 inch or 1/4 inch **[Q3]** | `0`, `1`, `2` | `0` |
+| `tx` | Texture: smooth or woven | `flat`, `grille` | `grille` |
+
+`ut` and `dm` are checked and kept, but do not change the picture. A value that is not listed
+gives a warning and the default is used. An unknown field gives a warning and is ignored. If a
+field appears twice, the last one counts.
+
+### 2.1 Branch codes
+
+`br` accepts any value made of `a-z`, `0-9` and `-` **[Q4]**. It affects two things:
+
+- `us-navy`, `us-usmc` and `us-uscg` arrange devices in the naval style. All others use the Army
+  style (see 5.3).
+- A suggestion for a mistyped ribbon code prefers ribbons worn by that branch.
+
+## 3. Rows
+
+The first row is the top of the rack, and the first ribbon in a row is on the viewer's left.
+Ribbons are drawn in the order written. RackSpec does not sort them by precedence.
+
+If any row in a block is longer than `rw`, that whole block is wrapped again with a warning: full
+rows at the bottom, and the short row on top.
+
+The second block is the right breast, drawn to the right of the main block **[Q5]**. Further
+blocks are ignored with a warning.
+
+## 4. Ribbons
+
+A ribbon is either a code from the registry or a list of stripes. Either can carry decorations.
+
+### 4.1 Ribbon codes
+
+A code uses only `a-z`, `0-9` and `-`, such as `army-bsm`. The
+[code list](https://fossiltalk.github.io/RackSpec/ribbons.html) shows a picture of each one. Some awards have more than one code,
+which all draw the same ribbon.
+
+An unknown code is drawn as a gray bar, with a warning that suggests the closest known code.
+
+### 4.2 Inline stripes
+
+`[color=width_color=width]` describes a ribbon that is not in the registry, from the viewer's left
+to right:
+
+```
+rack/v1;br:us-army;[$imperial-blue=4_#FFFFFF=1_$old-glory-red=4_#FFFFFF=1_$imperial-blue=4]~stcb1
+```
+
+Widths are whole numbers above zero, and only their proportions matter. For a real ribbon, use
+64ths of an inch, adding up to 88 (1 3/8 inches).
+
+### 4.3 Colors
+
+A color is `#RRGGBB` in uppercase, or `$` and a palette name such as `$old-glory-red`. The
+[code list](https://fossiltalk.github.io/RackSpec/ribbons.html#colors) shows the palette. An unknown name is drawn as `#CCCCCC`,
+with a warning.
+
+## 5. Decorations
+
+Decorations follow `~` and are separated by `.`. They are either a frame or a device.
+
+### 5.1 Frames
+
+`@f:gold`, `@f:silver` or `@f:none` sets the frame around a ribbon. Without it, the ribbon gets the
+frame given in the registry, such as gold for an Army unit award. `@f:none` removes that frame.
+Any other `@` flag is skipped with a warning.
+
+### 5.2 Devices
+
+A device is written in one of these ways, and can end in a position (see 5.3):
+
+| Form | Example | Meaning |
+| --- | --- | --- |
+| type, material, count | `olcb2` | two bronze oak leaf clusters |
+| type | `vd` | a V device |
+| type, `:`, text | `num:3` | the numeral 3 |
+
+Materials are `b` bronze, `s` silver, `g` gold and `w` white. Material and count can be left out.
+A device is drawn once unless it has a count, up to 10 times (`mbr` has no limit).
+
+| Code | Device | Materials | Default | Count or text |
+| --- | --- | --- | --- | --- |
+| `st` | 5/16 inch star, for another award of a decoration | `b`, `s`, `g`, `w` | `g` | count |
+| `stc` | 3/16 inch star, for campaigns and service | `b`, `s`, `g`, `w` | `b` | count |
+| `olc` | Oak leaf cluster | `b`, `s`, `g`, `w` | `b` | count |
+| `hg` | Hourglass | `b`, `s`, `g`, `w` | `b` | count |
+| `knt` | Good Conduct knot | `b`, `s`, `g`, `w` | `b` | count |
+| `vd` | V, valor | | | |
+| `cd` | C, combat | | | |
+| `rd` | R, remote | | | |
+| `od` | O **[Q6]** | | | |
+| `md` | M, mobilized | | | |
+| `num` | Numeral | | | text, or a count such as `num3` |
+| `arr` | Arrowhead | | | |
+| `clsp` | Clasp with text | | | text |
+| `ros` | Rosette **[Q6]** | | | |
+| `mid` | Mention in despatches leaf **[Q6]** | | | |
+| `mbr` | Medal bars **[Q6]** | | | count |
+
+Text uses only letters, digits and `-`. A device that cannot be read, or whose code is unknown, is
+skipped with a warning. A device the registry does not list for that ribbon is still drawn, with a
+warning.
+
+### 5.3 Device positions
+
+RackSpec places devices by the branch's regulations, whatever order they are written in. Left and
+right here are the viewer's.
+
+- **Army style** (DA PAM 670-1, 22-11): one centered row, in the order arrowhead, hourglass, letter,
+  silver clusters and stars, other devices, numeral.
+- **Naval style** (Navy Uniform Regulations 5316, 5317 and 5319): a letter is centered, or a silver
+  star if there is no letter. The others alternate around it, starting on the left. Numerals go to
+  the far right.
+
+`@l`, `@c` or `@r` after a device, as in `vd@l`, places it at the left quarter, center or right
+quarter instead. Devices shrink when they do not fit.
+
+## 6. Drawing
+
+The result is one SVG. Sizes below are at the default scale of 96 pixels per inch.
+
+| Item | Pixels | Inches |
+| --- | --- | --- |
+| Ribbon | 132 × 36 | 1 3/8 × 3/8 |
+| Ribbon with a frame | 138 × 54 | 1 7/16 × 9/16 |
+| Frame band | 6 | 1/16 |
+| Star `st` | 30 | 5/16 |
+| Star `stc` | 18 | 3/16 |
+
+- Ribbons in a row are 2 pixels apart, and the two blocks 20 pixels apart.
+- One framed ribbon in a block widens all its columns, so that they stay aligned.
+- Each ribbon is a group labeled with its name, for screen readers.
+- The drawing uses no document-wide IDs, so several racks can share a page.
+
+`specifications/` holds the official ribbon designs and sizes that the drawing is tested against.
+
+## 7. Errors and warnings
+
+An error stops the rack from being drawn. It is a `RackSpecParseError` with one of these codes:
+
+| Code | Cause | Example |
+| --- | --- | --- |
+| `UNKNOWN_VERSION` | Does not start with `rack/v1` | `rack/v2;br:us-army;army-bsm` |
+| `MISSING_BR` | No `br` field | `rack/v1;army-bsm` |
+| `EMPTY_ROW_BLOCK` | No main rows | `rack/v1;br:us-army` |
+| `INVALID_SLUG_CHARS` | A character that ribbon codes cannot have | `rack/v1;br:us-army;Army_BSM` |
+| `INVALID_STRIPE_WIDTH` | A stripe width that is not above zero | `rack/v1;br:us-army;[$white=0]` |
+| `INVALID_HEX_COLOR` | A color that is not uppercase `#RRGGBB` | `rack/v1;br:us-army;[#ffffff=1]` |
+
+Every other problem is a warning. The rack is still drawn, and the message goes to the `onWarning`
+option, or to the console without one.
+
+## 8. Registry entries
+
+An application can add ribbons, or replace built-in ones with the same `id`, through the
+`registry` option:
+
+| Property | Meaning |
+| --- | --- |
+| `id`, `name`, `branch` | Code, award name and list of branch codes. Required |
+| `stripes` | List of `{ color, width }`, with colors as in 4.3. Required |
+| `orientation` | `vertical` (default) or `horizontal` stripes |
+| `stars` | Stars woven into the ribbon, as on the Medal of Honor |
+| `authorizedDevices` | Device codes that give no warning. Leave out to allow all |
+| `frame` | `none` (default), `gold` or `silver` |
+
+## 9. Examples
+
+Army, with a unit award on the right breast:
+
+```
+rack/v1;br:us-army;ut:service;rw:3;tx:grille;army-msm|army-bsm~olcb1.vd,army-ph,army-arcom~olcb2|army-gcm~kntb2,army-ndsm,army-gwots;army-puc~@f:gold
+```
+
+Navy, with a V centered and a gold star beside it:
+
+```
+rack/v1;br:us-navy;ut:service;navy-achievement~stg1.vd
+```
+
+Armed Forces Reserve Medal, with bronze and silver hourglasses and an M:
+
+```
+rack/v1;br:us-army;ut:service;army-afrm~hgb.hgs.md
+```
+
+## 10. Open questions
+
+These points are described as the code behaves today. The intent behind them needs confirming.
+
+- **Q1.** What should `ut` change? Today it is only a label.
+- **Q2.** What should `dm` change? The names suggest showing the three highest awards, nine
+  favorites, or miniature medals. Today every ribbon given is drawn, in full size.
+- **Q3.** Are 1/8 and 1/4 inch the intended row spacings for `sp:1` and `sp:2`?
+- **Q4.** Should `br` be limited to a fixed list? Today a typo such as `us-nvy` gives no warning and
+  uses the Army device style.
+- **Q5.** Is the second block meant only for the right breast?
+- **Q6.** What are `od`, `ros`, `mid` and `mbr` for? No built-in ribbon lists them.
+  Three or more medal bars run off the ribbon, so `mbr` also needs a design.

@@ -382,6 +382,7 @@
   <h1>RackSpec</h1>
   <span>military ribbon rack renderer</span>
   <div style="flex:1"></div>
+  <a href="ribbons.html" style="color:var(--accent);font-size:12px;text-decoration:none">Code list</a>
   <a href="designer.html" id="open-designer" style="color:var(--accent);font-size:12px;text-decoration:none;border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;transition:border-color 0.1s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">Open Designer →</a>
 </header>
 
@@ -401,7 +402,7 @@
       <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;army-bsm~olcb1,army-ph~olcb1,army-arcom|army-ndsm,army-gwots,army-gcm~knt1">With devices</button>
       <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;ra:c;army-bsm,army-ph|army-ndsm,army-gwots,army-arcom|army-gcm">Short top row (centered)</button>
       <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;army-puc~@f:gold,army-ph,army-bsm|army-arcom,army-ndsm,army-gcm">Unit citation with frame</button>
-      <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;tx:grille;army-msm|army-arcom~olcb1,army-osr,army-gcm~kntb2|army-mfo~num:3,army-asr,army-swasm~stcb1|army-arcam~olcb1,army-aam,army-ndsm|army-afrm~hgg.md">Henry (§18.11)</button>
+      <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;tx:grille;army-msm|army-arcom~olcb1,army-osr,army-gcm~kntb2|army-mfo~num:3,army-asr,army-swasm~stcb1|army-arcam~olcb1,army-aam,army-ndsm|army-afrm~hgg.md">Army rack with many devices</button>
     </div>
 
     <textarea
@@ -435,22 +436,22 @@
 
 <!-- ── Reference Racks tab ── -->
 <div id="tab-reference" class="tab-content">
-  <p class="ref-section-title">Known-good ribbon racks — rendered output vs. reference photo</p>
+  <p class="ref-section-title">Racks of real people, drawn by RackSpec</p>
 
   <!-- McChrystal -->
   <div class="ref-card">
     <div class="ref-card-header">
       <h2>GEN Stanley A. McChrystal — US Army (2010)</h2>
       <div class="ref-meta">
-        <span>22 decorations · rw:4</span>
+        <span>20 of 22 ribbons · rw:4</span>
         <a href="https://en.wikipedia.org/wiki/Stanley_A._McChrystal" target="_blank" rel="noopener">Wikipedia</a>
-        <span>Note: Kuwait Liberation Medals not yet in registry</span>
+        <span>The two Kuwait Liberation Medals have no code yet</span>
       </div>
     </div>
     <div class="ref-card-body">
       <div class="ref-compare no-photo">
         <div class="ref-col">
-          <div class="ref-col-label">Rendered (20 of 22 ribbons)</div>
+          <div class="ref-col-label">Drawn by RackSpec</div>
           <div class="ref-svg-wrap" id="mcchystal-svg"></div>
         </div>
       </div>
@@ -474,7 +475,7 @@
     <div class="ref-card-body">
       <div class="ref-compare" id="marcinko-compare">
         <div class="ref-col">
-          <div class="ref-col-label">Reference photo</div>
+          <div class="ref-col-label">Reference image</div>
           <div class="ref-photo">
             <img
               src="https://upload.wikimedia.org/wikipedia/commons/0/09/Dick_Marcinko%27s_ribbon_rack.png"
@@ -484,12 +485,12 @@
           </div>
         </div>
         <div class="ref-col">
-          <div class="ref-col-label">Rendered (12 of 12 ribbons)</div>
+          <div class="ref-col-label">Drawn by RackSpec</div>
           <div class="ref-svg-wrap" id="marcinko-svg"></div>
         </div>
       </div>
       <div class="ref-footer">
-        <span class="ref-note">Rows match the reference photo. The devices on the Gallantry Cross and the RVN Campaign Medal date bar are not drawn yet.</span>
+        <span class="ref-note">Rows match the reference image. The devices on the Gallantry Cross and the RVN Campaign Medal date bar are not drawn yet.</span>
         <button class="load-btn" data-spec="rack/v1;br:us-navy;ut:service;rw:3;silver-star,navy-lom,navy-bsm~vd|navy-commendation~vd,rvn-cross-gallantry,defense-meritorious-service|navy-puc~stcb1,navy-gcm~stcb1,national-defense-service|armed-forces-expeditionary,vietnam-service~stcb4,rvn-campaign">Load in editor</button>
       </div>
     </div>

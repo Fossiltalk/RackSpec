@@ -27,11 +27,11 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-dsc',
     name: 'Distinguished Service Cross',
     branch: ['us-army'],
-    // Source: 32 CFR 578.10
+    // Source: MIL-DTL-11589/50, 32 CFR 578.10
     stripes: [
       { color: '$old-glory-red', width: 8 },
       { color: '$white', width: 4 },
-      { color: '$ultramarine-blue', width: 64 },
+      { color: '$imperial-blue', width: 64 },
       { color: '$white', width: 4 },
       { color: '$old-glory-red', width: 8 },
     ],
@@ -83,7 +83,7 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-sm',
     name: "Soldier's Medal",
     branch: ['us-army'],
-    // Source: 32 CFR 578.15, MIL-DTL-11589/137
+    // Source: MIL-DTL-11589/137
     stripes: [
       { color: '$ultramarine-blue', width: 24 },
       { color: '$white', width: 40 / 13 },
@@ -141,7 +141,7 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-arcom',
     name: 'Army Commendation Medal',
     branch: ['us-army'],
-    // Source: 32 CFR 578.19
+    // Source: MIL-DTL-11589/37, 32 CFR 578.20
     stripes: [
       { color: '$white', width: 6 },
       { color: '$myrtle-green', width: 25 },
@@ -165,7 +165,7 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-arcam',
     name: 'Army Reserve Components Achievement Medal',
     branch: ['us-army'],
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.38
     stripes: [
       { color: '$old-gold', width: 20 },
       { color: '$ultramarine-blue', width: 8 },
@@ -183,19 +183,19 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-aam',
     name: 'Army Achievement Medal',
     branch: ['us-army'],
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.21
     stripes: [
-      { color: '$myrtle-green', width: 8 },
+      { color: '$green', width: 8 },
       { color: '$white', width: 4 },
-      { color: '$myrtle-green', width: 8 },
-      { color: '$white', width: 4 },
-      { color: '$ultramarine-blue', width: 18 },
+      { color: '$green', width: 8 },
       { color: '$white', width: 4 },
       { color: '$ultramarine-blue', width: 18 },
       { color: '$white', width: 4 },
-      { color: '$myrtle-green', width: 8 },
+      { color: '$ultramarine-blue', width: 18 },
       { color: '$white', width: 4 },
-      { color: '$myrtle-green', width: 8 },
+      { color: '$green', width: 8 },
+      { color: '$white', width: 4 },
+      { color: '$green', width: 8 },
     ],
     authorizedDevices: ['olc'],
     frame: 'none',
@@ -207,7 +207,7 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-gcm',
     name: 'Army Good Conduct Medal',
     branch: ['us-army'],
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.37
     stripes: [
       { color: '$soldier-red', width: 4 },
       { color: '$white', width: 4 },
@@ -231,16 +231,16 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-ncopdr',
     name: 'NCO Professional Development Ribbon',
     branch: ['us-army'],
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.42
     stripes: [
       { color: '$green', width: 12 },
-      { color: '$golden-yellow', width: 8 },
+      { color: '$yellow', width: 8 },
       { color: '$green', width: 12 },
-      { color: '$golden-yellow', width: 4 },
+      { color: '$yellow', width: 4 },
       { color: '$flag-blue', width: 16 },
-      { color: '$golden-yellow', width: 4 },
+      { color: '$yellow', width: 4 },
       { color: '$green', width: 12 },
-      { color: '$golden-yellow', width: 8 },
+      { color: '$yellow', width: 8 },
       { color: '$green', width: 12 },
     ],
     authorizedDevices: ['num'],
@@ -251,7 +251,7 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-asr',
     name: 'Army Service Ribbon',
     branch: ['us-army'],
-    // Source: 32 CFR 578
+    // Source: MIL-DTL-11589/281, 32 CFR 578
     stripes: [
       { color: '$scarlet', width: 14 },
       { color: '$orange', width: 10 },
@@ -271,7 +271,7 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-osr',
     name: 'Overseas Service Ribbon',
     branch: ['us-army'],
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.40
     stripes: [
       { color: '$flag-blue', width: 12 },
       { color: '$grotto-blue', width: 20 },
@@ -339,7 +339,7 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-puc',
     name: 'Presidential Unit Citation (Army)',
     branch: ['us-army'],
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578 (2007)
     stripes: [
       { color: '$ultramarine-blue', width: 88 },
     ],
@@ -373,7 +373,7 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     id: 'army-muc',
     name: 'Army Meritorious Unit Commendation',
     branch: ['us-army'],
-    // Source: 32 CFR 578
+    // Source: MIL-DTL-11589/92
     stripes: [
       { color: '$scarlet', width: 88 },
     ],

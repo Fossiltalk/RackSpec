@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderSpec } from '../src/index.js';
+import { ALL_RIBBONS, renderSpec } from '../src/index.js';
 
 /**
  * Whole racks compared with approved SVG files in tests/gallery/.
@@ -14,7 +14,15 @@ const GALLERY: Record<string, string> = {
   'flat': 'rack/v1;br:us-army;tx:flat;army-bsm,army-ph,army-ndsm',
 };
 
+/** Every ribbon with its own artwork, so that no design can change without a visible diff */
+const EVERY_RIBBON = 'rack/v1;br:us-army;rw:4;tx:flat;' +
+  ALL_RIBBONS.filter(r => !r.aliasOf).map(r => r.id).join(',').replace(/((?:[^,]+,){3}[^,]+),/g, '$1|');
+
 describe('gallery', () => {
+  it('every ribbon', async () => {
+    await expect(renderSpec(EVERY_RIBBON)).toMatchFileSnapshot('./gallery/every-ribbon.svg');
+  });
+
   it.each(Object.entries(GALLERY))('%s', async (name, spec) => {
     await expect(renderSpec(spec)).toMatchFileSnapshot(`./gallery/${name}.svg`);
   });

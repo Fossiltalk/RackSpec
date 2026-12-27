@@ -215,11 +215,11 @@ export const NAVY_RIBBONS: RibbonDefinition[] = [
     branch: ['us-navy'],
     // Source: MIL-DTL-11589/227
     stripes: [
-      { color: '$old-gold', width: 4 },
+      { color: '$gold', width: 4 },
       { color: '$white', width: 8 },
       { color: '$navy-blue', width: 64 },
       { color: '$white', width: 8 },
-      { color: '$old-gold', width: 4 },
+      { color: '$gold', width: 4 },
     ],
     authorizedDevices: [],
     frame: 'none',

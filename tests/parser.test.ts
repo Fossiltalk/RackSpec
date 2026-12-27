@@ -97,11 +97,11 @@ describe('parser — ribbon references', () => {
     expect(ref.kind).toBe('inline');
     if (ref.kind === 'inline') {
       expect(ref.stripes).toHaveLength(3);
-      expect(ref.stripes[0].color).toBe('#004B8D'); // imperial-blue
+      expect(ref.stripes[0].color).toBe('#003DA5'); // imperial-blue
       expect(ref.stripes[0].width).toBe(5);
       expect(ref.stripes[1].color).toBe('#FFFFFF');
       expect(ref.stripes[1].width).toBe(2);
-      expect(ref.stripes[2].color).toBe('#BF0A30'); // old-glory-red
+      expect(ref.stripes[2].color).toBe('#BA0C2F'); // old-glory-red
     }
   });
 

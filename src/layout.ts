@@ -12,11 +12,11 @@ import { warn } from './warnings.js';
 
 // ─── Physical constants (at 96 dpi) ───────────────────────────────────────────
 
-export const RIBBON_W = 133;  // 1-3/8 in
+export const RIBBON_W = 132;  // 1-3/8 in
 export const RIBBON_H = 36;   // 3/8 in
-export const FRAME_W  = 140;  // unit-award frame width
-export const FRAME_H  = 48;   // unit-award frame height
-export const FRAME_BAND = 4;   // visible thickness of the frame on each side
+export const FRAME_W  = 138;  // unit-award emblem: 1-7/16 in
+export const FRAME_H  = 54;   // unit-award emblem: 9/16 in
+export const FRAME_BAND = 6;  // width of the frame on each side: 1/16 in
 export const RIBBON_GAP = 2;  // px between ribbons in a row
 
 const ROW_SPACING: Record<0 | 1 | 2, number> = { 0: 0, 1: 12, 2: 24 };

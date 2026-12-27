@@ -146,7 +146,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'purple-heart',
     name: 'Purple Heart',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: MIL-DTL-11589/126, 32 CFR 578.17
     stripes: [
       { color: '$white',                width: 8 },
       { color: '$purple-heart-purple',  width: 72 },
@@ -160,7 +160,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'silver-star',
     name: 'Silver Star',
     branch: ALL_US,
-    // Source: 32 CFR 578.12
+    // Source: MIL-DTL-11589/136, 32 CFR 578.12
     stripes: [
       { color: '$ultramarine-blue', width: 6 },
       { color: '$white', width: 3 },
@@ -194,7 +194,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'distinguished-flying-cross',
     name: 'Distinguished Flying Cross',
     branch: ALL_US,
-    // Source: 32 CFR 578.14
+    // Source: MIL-DTL-11589/47, 32 CFR 578.14
     stripes: [
       { color: '$ultramarine-blue', width: 7 },
       { color: '$white', width: 9 },
@@ -214,7 +214,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'bronze-star',
     name: 'Bronze Star Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578.16
+    // Source: MIL-DTL-11589/18, 32 CFR 578.16
     stripes: [
       { color: '$white', width: 2 },
       { color: '$scarlet', width: 36 },
@@ -232,7 +232,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'meritorious-service',
     name: 'Meritorious Service Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578.18
+    // Source: MIL-DTL-11589/172, 32 CFR 578.18
     stripes: [
       { color: '$crimson', width: 8 },
       { color: '$white', width: 16 },
@@ -248,7 +248,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'air-medal',
     name: 'Air Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: MIL-DTL-11589/7, 32 CFR 578.19
     stripes: [
       { color: '$ultramarine-blue', width:  8 },
       { color: '$golden-orange',    width: 16 },
@@ -264,7 +264,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'humanitarian-service',
     name: 'Humanitarian Service Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.35
     stripes: [
       { color: '$imperial-purple', width: 12 },
       { color: '$white', width: 4 },
@@ -318,7 +318,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'armed-forces-service',
     name: 'Armed Forces Service Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.34
     stripes: [
       { color: '$goldenlight', width: 4 },
       { color: '$jungle-green', width: 8 },
@@ -340,7 +340,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'armed-forces-reserve',
     name: 'Armed Forces Reserve Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: MIL-DTL-11589/13
     stripes: [
       { color: '$bluebird', width: 4 },
       { color: '$chamois',  width: 2 },
@@ -366,7 +366,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'national-defense-service',
     name: 'National Defense Service Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.23
     stripes: [
       { color: '$scarlet', width: 28 },
       { color: '$white', width: 2 },
@@ -388,7 +388,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'armed-forces-expeditionary',
     name: 'Armed Forces Expeditionary Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.25
     stripes: [
       { color: '$green', width: 6 },
       { color: '$golden-yellow', width: 6 },
@@ -460,17 +460,17 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'iraq-campaign',
     name: 'Iraq Campaign Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.30
     stripes: [
       { color: '$scarlet',         width: 10 },
       { color: '$white',           width:  4 },
-      { color: '$myrtle-green',    width:  2 },
+      { color: '$green',    width:  2 },
       { color: '$white',           width:  4 },
       { color: '$black',           width: 10 },
       { color: '$chamois',         width: 28 },
       { color: '$black',           width: 10 },
       { color: '$white',           width:  4 },
-      { color: '$myrtle-green',    width:  2 },
+      { color: '$green',    width:  2 },
       { color: '$white',           width:  4 },
       { color: '$scarlet',         width: 10 },
     ],
@@ -482,7 +482,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'afghanistan-campaign',
     name: 'Afghanistan Campaign Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.29
     stripes: [
       { color: '$emerald', width: 5 },
       { color: '$scarlet', width: 12 },
@@ -524,7 +524,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'korean-service',
     name: 'Korean Service Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.44
     stripes: [
       { color: '$white',    width:  2 },
       { color: '$bluebird', width: 38 },
@@ -562,7 +562,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'vietnam-service',
     name: 'Vietnam Service Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578.26
     stripes: [
       { color: '$primitive-green', width:  8 },
       { color: '$air-force-yellow', width: 20 },
@@ -614,7 +614,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'american-campaign',
     name: 'American Campaign Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578 (2007)
     stripes: [
       { color: '$oriental-blue', width: 12 },
       { color: '$white', width: 4 },
@@ -640,7 +640,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'eame-campaign',
     name: 'European-African-Middle Eastern Campaign Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: MIL-DTL-11589/57
     stripes: [
       { color: '$earth-brown', width: 12 },
       { color: '$irish-green', width: 4 },
@@ -664,21 +664,21 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'asiatic-pacific-campaign',
     name: 'Asiatic-Pacific Campaign Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: MIL-DTL-11589/17
     stripes: [
-      { color: '$air-force-yellow', width: 12 },
+      { color: '$yellow', width: 12 },
       { color: '$white', width: 4 },
       { color: '$scarlet', width: 4 },
       { color: '$white', width: 4 },
-      { color: '$air-force-yellow', width: 16 },
+      { color: '$yellow', width: 16 },
       { color: '$old-glory-blue', width: 8 / 3 },
       { color: '$white', width: 8 / 3 },
       { color: '$scarlet', width: 8 / 3 },
-      { color: '$air-force-yellow', width: 16 },
+      { color: '$yellow', width: 16 },
       { color: '$white', width: 4 },
       { color: '$scarlet', width: 4 },
       { color: '$white', width: 4 },
-      { color: '$air-force-yellow', width: 12 },
+      { color: '$yellow', width: 12 },
     ],
     authorizedDevices: ['stc'],
     frame: 'none',
@@ -724,7 +724,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'southwest-asia-service',
     name: 'Southwest Asia Service Medal',
     branch: ALL_US,
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578 (2007)
     stripes: [
       { color: '$black',          width:  4 },
       { color: '$chamois',        width:  8 },
@@ -750,7 +750,7 @@ export const US_JOINT_RIBBONS: RibbonDefinition[] = [
     id: 'nato-medal',
     name: 'NATO Medal',
     branch: [...ALL_US, 'nato'],
-    // Source: 32 CFR 578
+    // Source: 32 CFR 578 (2007)
     stripes: [
       { color: '$yale-blue', width: 10 },
       { color: '$white', width: 8 },

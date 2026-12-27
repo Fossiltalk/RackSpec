@@ -48,9 +48,21 @@ Each field is `key:value`, in lowercase. Fields can come in any order, before th
 | `sp` | Space between rows: none, 1/8 inch or 1/4 inch **[Q3]** | `0`, `1`, `2` | `0` |
 | `tx` | Texture: smooth or woven | `flat`, `grille` | `grille` |
 
-`ut` and `dm` are checked and kept, but do not change the picture. A value that is not listed
+A value that is not listed
 gives a warning and the default is used. An unknown field gives a warning and is ignored. If a
 field appears twice, the last one counts.
+
+`ut` and `dm` are checked and kept, but do not change the picture yet. The display modes match
+choices that uniform regulations give:
+
+| Mode | Meaning |
+| --- | --- |
+| `full` | Every ribbon |
+| `top3` | The three senior ribbons, a choice in the Navy and Coast Guard |
+| `fav9` | Up to nine ribbons of the wearer's choice, a Coast Guard option |
+| `mini`, `mini-full` | Miniature medals, which hang from their ribbons and replace ribbon bars on mess and dinner dress |
+
+There is no mode for full-size medals, which some dress uniforms use.
 
 ### 2.1 Branch codes
 
@@ -234,9 +246,10 @@ rack/v1;br:us-army;ut:service;army-afrm~hgb.hgs.md
 
 These points are described as the code behaves today. The intent behind them needs confirming.
 
-- **Q1.** What should `ut` change? Today it is only a label.
-- **Q2.** What should `dm` change? The names suggest showing the three highest awards, nine
-  favorites, or miniature medals. Today every ribbon given is drawn, in full size.
+- **Q1.** Should `ut` warn when a rack does not suit the uniform, such as ribbon bars on mess
+  dress? Uniform rules differ in whether ribbons or medals are worn.
+- **Q2.** How do `mini` and `mini-full` differ? The Navy lets the wearer choose the five senior
+  medals or all of them, which may be the difference.
 - **Q3.** Are 1/8 and 1/4 inch the intended row spacings for `sp:1` and `sp:2`?
 - **Q4.** Should `br` be limited to a fixed list? Today a typo such as `us-nvy` gives no warning and
   uses the Army device style.

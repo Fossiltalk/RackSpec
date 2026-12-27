@@ -27,18 +27,18 @@ export { RackSpecParseError } from './types.js';
 // Convenience: parse + render in one call
 import { parse } from './parser.js';
 import { renderLayout } from './renderer.js';
+import { withWarnings } from './warnings.js';
 import type { RenderOptions } from './types.js';
 
 /**
  * Parse a RackSpec DSL v1 string and return an SVG string.
  *
  * @param spec  RackSpec DSL string (raw or base64url-encoded)
- * @param options  Optional registry overrides and scale factor
+ * @param options  Optional registry overrides, scale factor and warning handler
  * @returns  Complete `<svg>…</svg>` string
  */
 export function renderSpec(spec: string, options?: RenderOptions): string {
-  const rack = parse(spec);
-  return renderLayout(rack, options);
+  return withWarnings(options?.onWarning, () => renderLayout(parse(spec), options));
 }
 
 /** Primary entry point: parse a RackSpec DSL string and return SVG. */

@@ -89,7 +89,17 @@ export interface RegistryEntry {
   stripes: RegistryStripe[];
   authorizedDevices?: string[];
   frame?: 'none' | 'gold' | 'silver';
+  /** Set when this code is another name for the ribbon with this ID */
+  aliasOf?: string;
 }
+
+/** A second code for a ribbon defined elsewhere. Anything it omits comes from that ribbon. */
+export type RibbonAlias = Pick<RegistryEntry, 'id' | 'name' | 'branch' | 'authorizedDevices'> & {
+  aliasOf: string;
+};
+
+/** How ribbons are written in src/data/ribbons */
+export type RibbonDefinition = Omit<RegistryEntry, 'aliasOf'> | RibbonAlias;
 
 // ─── Render options ───────────────────────────────────────────────────────────
 
@@ -98,6 +108,8 @@ export interface RenderOptions {
   registry?: RegistryEntry[];
   /** Pixels per inch; default 96 */
   scale?: number;
+  /** Receives each problem that does not stop rendering. Default: console.warn */
+  onWarning?: (message: string) => void;
 }
 
 // ─── Parse errors ─────────────────────────────────────────────────────────────

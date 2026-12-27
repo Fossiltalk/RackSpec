@@ -2,6 +2,7 @@ import type { RackSpec, RenderOptions } from './types.js';
 import { type RackLayout, type LayoutBlock, type LayoutRibbon, FRAME_BAND } from './layout.js';
 import { resolveLayout } from './layout.js';
 import { getDefaultRegistry, mergeRegistry } from './registry.js';
+import { withWarnings } from './warnings.js';
 import { renderDevice, renderFrame } from './devices.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -17,8 +18,9 @@ export function renderLayout(rack: RackSpec, options: RenderOptions = {}): strin
     registry = mergeRegistry(registry, options.registry);
   }
 
-  const layout = resolveLayout(rack, registry, scale);
-  return emitSVG(layout, scaleFactor, rack.header.tx === 'grille');
+  return withWarnings(options.onWarning, () =>
+    emitSVG(resolveLayout(rack, registry, scale), scaleFactor, rack.header.tx === 'grille'),
+  );
 }
 
 // ─── SVG emitter ──────────────────────────────────────────────────────────────

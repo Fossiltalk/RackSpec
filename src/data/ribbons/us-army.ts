@@ -4,9 +4,9 @@
  * Proportional widths are in 64ths of an inch (total = 88/64" = 1-3/8").
  * Colors marked † are close approximations.
  */
-import type { RegistryEntry } from '../../types.js';
+import type { RibbonDefinition } from '../../types.js';
 
-export const ARMY_RIBBONS: RegistryEntry[] = [
+export const ARMY_RIBBONS: RibbonDefinition[] = [
 
   // ─── PERSONAL DECORATIONS ─────────────────────────────────────────────────
 
@@ -66,51 +66,24 @@ export const ARMY_RIBBONS: RegistryEntry[] = [
     id: 'army-ss',
     name: 'Silver Star (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$ultramarine-blue', width:  6 },
-      { color: '$white',            width:  3 },
-      { color: '$ultramarine-blue', width: 14 },
-      { color: '$white',            width: 14 },
-      { color: '$old-glory-red',    width:  4 },
-      { color: '$white',            width: 14 },
-      { color: '$ultramarine-blue', width: 14 },
-      { color: '$white',            width:  3 },
-      { color: '$ultramarine-blue', width:  6 },
-    ],
+    aliasOf: 'silver-star',
     authorizedDevices: ['olc', 'vd'],
-    frame: 'none',
   },
 
   {
     id: 'army-lom',
     name: 'Legion of Merit (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$white',   width: 1 },
-      { color: '$crimson', width: 20 },
-      { color: '$white',   width: 1 },
-    ],
+    aliasOf: 'legion-of-merit',
     authorizedDevices: ['olc'],
-    frame: 'none',
   },
 
   {
     id: 'army-dfc',
     name: 'Distinguished Flying Cross (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$ultramarine-blue', width:  6 },
-      { color: '$white',            width:  9 },
-      { color: '$ultramarine-blue', width: 11 },
-      { color: '$white',            width:  3 },
-      { color: '$old-glory-red',    width:  6 },
-      { color: '$white',            width:  3 },
-      { color: '$ultramarine-blue', width: 11 },
-      { color: '$white',            width:  9 },
-      { color: '$ultramarine-blue', width:  6 },
-    ],
+    aliasOf: 'distinguished-flying-cross',
     authorizedDevices: ['olc', 'vd'],
-    frame: 'none',
   },
 
   {
@@ -141,68 +114,32 @@ export const ARMY_RIBBONS: RegistryEntry[] = [
     id: 'army-bsm',
     name: 'Bronze Star Medal (Army)',
     branch: ['us-army'],
-    // MIL-DTL-11589: white(1/32) | scarlet(9/16) | white(1/32) | ub(1/8) | white(1/32) | scarlet(9/16) | white(1/32)
-    stripes: [
-      { color: '$white',            width:  2 },
-      { color: '$scarlet',          width: 18 },
-      { color: '$white',            width:  2 },
-      { color: '$ultramarine-blue', width:  8 },
-      { color: '$white',            width:  2 },
-      { color: '$scarlet',          width: 18 },
-      { color: '$white',            width:  2 },
-    ],
+    aliasOf: 'bronze-star',
     authorizedDevices: ['olc', 'vd'],
-    frame: 'none',
   },
 
   {
     id: 'army-ph',
     name: 'Purple Heart',
     branch: ['us-army'],
-    stripes: [
-      { color: '$white',               width: 8 },
-      { color: '$purple-heart-purple', width: 72 },
-      { color: '$white',               width: 8 },
-    ],
+    aliasOf: 'purple-heart',
     authorizedDevices: ['olc'],
-    frame: 'none',
   },
 
   {
     id: 'army-msm',
     name: 'Meritorious Service Medal (Army)',
     branch: ['us-army'],
-    // Crimson with 5 narrow white pinstripes evenly spaced (MIL-DTL-11589)
-    stripes: [
-      { color: '$crimson', width: 8 },
-      { color: '$white',   width: 1 },
-      { color: '$crimson', width: 12 },
-      { color: '$white',   width: 1 },
-      { color: '$crimson', width: 12 },
-      { color: '$white',   width: 1 },
-      { color: '$crimson', width: 12 },
-      { color: '$white',   width: 1 },
-      { color: '$crimson', width: 12 },
-      { color: '$white',   width: 1 },
-      { color: '$crimson', width: 8 },
-    ],
+    aliasOf: 'meritorious-service',
     authorizedDevices: ['olc'],
-    frame: 'none',
   },
 
   {
     id: 'army-am',
     name: 'Air Medal (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$ultramarine-blue', width:  8 },
-      { color: '$golden-orange',    width: 16 },
-      { color: '$ultramarine-blue', width: 40 },
-      { color: '$golden-orange',    width: 16 },
-      { color: '$ultramarine-blue', width:  8 },
-    ],
+    aliasOf: 'air-medal',
     authorizedDevices: ['olc', 'num'],
-    frame: 'none',
   },
 
   {
@@ -353,125 +290,48 @@ export const ARMY_RIBBONS: RegistryEntry[] = [
     id: 'army-afrm',
     name: 'Armed Forces Reserve Medal (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$old-glory-red',  width: 2 },
-      { color: '$white',          width: 1 },
-      { color: '$imperial-blue',  width: 1 },
-      { color: '$white',          width: 1 },
-      { color: '$old-glory-red',  width: 1 },
-      { color: '$imperial-blue',  width: 1 },
-      { color: '$white',          width: 1 },
-      { color: '$old-glory-red',  width: 1 },
-      { color: '$imperial-blue',  width: 1 },
-      { color: '$white',          width: 1 },
-      { color: '$old-glory-red',  width: 2 },
-    ],
-    authorizedDevices: ['hg', 'md'],
-    frame: 'none',
+    aliasOf: 'armed-forces-reserve',
+    authorizedDevices: ['hg', 'md', 'num'],
   },
 
   {
     id: 'army-ndsm',
     name: 'National Defense Service Medal (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$scarlet',        width: 14 },
-      { color: '$white',          width:  1 },
-      { color: '$old-glory-blue', width:  1 },
-      { color: '$white',          width:  1 },
-      { color: '$scarlet',        width:  1 },
-      { color: '$golden-yellow',  width:  8 },
-      { color: '$scarlet',        width:  1 },
-      { color: '$white',          width:  1 },
-      { color: '$old-glory-blue', width:  1 },
-      { color: '$white',          width:  1 },
-      { color: '$scarlet',        width: 14 },
-    ],
+    aliasOf: 'national-defense-service',
     authorizedDevices: ['stc'],
-    frame: 'none',
   },
 
   {
     id: 'army-gwots',
     name: 'Global War on Terrorism Service Medal (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$old-glory-blue',  width: 10 },
-      { color: '$golden-yellow',   width:  8 },
-      { color: '$scarlet',         width:  8 },
-      { color: '$old-glory-blue',  width:  4 },
-      { color: '$white',           width:  4 },
-      { color: '$old-glory-blue',  width: 20 },
-      { color: '$white',           width:  4 },
-      { color: '$old-glory-blue',  width:  4 },
-      { color: '$scarlet',         width:  8 },
-      { color: '$golden-yellow',   width:  8 },
-      { color: '$old-glory-blue',  width: 10 },
-    ],
+    aliasOf: 'gwot-service',
     authorizedDevices: [],
-    frame: 'none',
   },
 
   {
     id: 'army-icm',
     name: 'Iraq Campaign Medal (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$scarlet',       width: 10 },
-      { color: '$white',         width:  4 },
-      { color: '$myrtle-green',  width:  2 },
-      { color: '$white',         width:  4 },
-      { color: '$black',         width: 10 },
-      { color: '$chamois',       width: 28 },
-      { color: '$black',         width: 10 },
-      { color: '$white',         width:  4 },
-      { color: '$myrtle-green',  width:  2 },
-      { color: '$white',         width:  4 },
-      { color: '$scarlet',       width: 10 },
-    ],
+    aliasOf: 'iraq-campaign',
     authorizedDevices: ['stc'],
-    frame: 'none',
   },
 
   {
     id: 'army-swasm',
     name: 'Southwest Asia Service Medal (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$black',          width:  4 },
-      { color: '$chamois',        width:  8 },
-      { color: '$old-glory-blue', width:  4 },
-      { color: '$white',          width:  4 },
-      { color: '$old-glory-red',  width:  4 },
-      { color: '$chamois',        width: 12 },
-      { color: '$myrtle-green',   width:  6 },
-      { color: '$black',          width:  4 },
-      { color: '$myrtle-green',   width:  6 },
-      { color: '$chamois',        width: 12 },
-      { color: '$old-glory-red',  width:  4 },
-      { color: '$white',          width:  4 },
-      { color: '$old-glory-blue', width:  4 },
-      { color: '$chamois',        width:  8 },
-      { color: '$black',          width:  4 },
-    ],
+    aliasOf: 'southwest-asia-service',
     authorizedDevices: ['stc'],
-    frame: 'none',
   },
 
   {
     id: 'army-mfo',
     name: 'Multinational Force and Observers Medal (Army)',
     branch: ['us-army'],
-    // Orange dominant flanks | narrow olive green | narrow white center
-    stripes: [
-      { color: '$persian-orange',  width: 36 },
-      { color: '$primitive-green', width:  4 },
-      { color: '$white',           width:  8 },
-      { color: '$primitive-green', width:  4 },
-      { color: '$persian-orange',  width: 36 },
-    ],
+    aliasOf: 'mfo-medal',
     authorizedDevices: ['num'],
-    frame: 'none',
   },
 
   // ─── UNIT AWARDS ──────────────────────────────────────────────────────────
@@ -522,18 +382,7 @@ export const ARMY_RIBBONS: RegistryEntry[] = [
     id: 'army-jmua',
     name: 'Joint Meritorious Unit Award (Army)',
     branch: ['us-army'],
-    stripes: [
-      { color: '$bluebird',      width: 12 },
-      { color: '$golden-yellow', width:  8 },
-      { color: '$bluebird',      width: 12 },
-      { color: '$white',         width:  8 },
-      { color: '$crimson',       width:  8 },
-      { color: '$white',         width:  8 },
-      { color: '$bluebird',      width: 12 },
-      { color: '$golden-yellow', width:  8 },
-      { color: '$bluebird',      width: 12 },
-    ],
+    aliasOf: 'joint-meritorious-unit',
     authorizedDevices: ['olc'],
-    frame: 'gold',
   },
 ];

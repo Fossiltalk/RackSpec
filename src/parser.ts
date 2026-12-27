@@ -16,6 +16,7 @@ import type {
 } from './types.js';
 import { RackSpecParseError } from './types.js';
 import { PALETTE } from './data/palette.js';
+import { warn } from './warnings.js';
 
 // ─── Header field regex (§5.3) ────────────────────────────────────────────────
 
@@ -29,7 +30,7 @@ export function parse(input: string): RackSpec {
   // Support base64url-encoded input (§14.2)
   const raw = maybeDecodeBase64url(input);
 
-  const tokens = raw.split(';');
+  const tokens = raw.split(';').map(t => t.trim());
 
   // §16.1 — version must be first token
   if (tokens[0] !== 'rack/v1') {
@@ -70,6 +71,11 @@ export function parse(input: string): RackSpec {
   }
 
   const leftRows = parseRowBlock(leftBlockRaw);
+  const extraBlocks = tokens.slice(i + 2).filter(t => t.length > 0);
+  if (extraBlocks.length > 0) {
+    warn(`Only two row blocks are supported (left and right breast), so these were ignored: "${extraBlocks.join(';')}".`);
+  }
+
   const rightRows = rightBlockRaw.trim() ? parseRowBlock(rightBlockRaw) : undefined;
 
   return { version: 'rack/v1', header, leftRows, rightRows };
@@ -77,7 +83,26 @@ export function parse(input: string): RackSpec {
 
 // ─── Header builder ───────────────────────────────────────────────────────────
 
+/** Accepted values per field; null means anything goes. */
+const HEADER_VALUES: Record<string, string[] | null> = {
+  br: null,
+  ut: ['service', 'dress', 'mess', 'parade', 'working', 'digital'],
+  dm: ['full', 'top3', 'fav9', 'mini', 'mini-full'],
+  rw: ['3', '4'],
+  ra: ['c', 'l', 'r'],
+  sp: ['0', '1', '2'],
+  tx: ['flat', 'grille'],
+};
+
 function buildHeader(raw: Record<string, string>): Header {
+  for (const [key, value] of Object.entries(raw)) {
+    const accepted = HEADER_VALUES[key];
+    if (accepted === undefined) {
+      warn(`Unknown header field "${key}:${value}" was ignored.`);
+    } else if (accepted && !accepted.includes(value)) {
+      warn(`"${key}:${value}" is not valid, so the default is used. Accepted: ${accepted.join(', ')}.`);
+    }
+  }
   return {
     br: raw['br'] as string,
     ut: parseUniformType(raw['ut']),
@@ -161,7 +186,7 @@ function parseInlineStripeSpec(spec: string): { kind: 'inline'; stripes: Stripe[
     const eqIdx = s.indexOf('=');
     if (eqIdx === -1) {
       // Malformed — skip with warning
-      console.warn(`[rackspec] Skipping malformed stripe token "${s}" in inline spec.`);
+      warn(`Skipping malformed stripe token "${s}" in inline spec.`);
       continue;
     }
     const colorRef = s.slice(0, eqIdx);
@@ -187,7 +212,7 @@ function resolveColorRef(ref: string, context: string): string {
     const name = ref.slice(1);
     const entry = PALETTE[name];
     if (!entry) {
-      console.warn(`[rackspec] Unknown palette color "${name}" in "${context}". Falling back to #CCCCCC.`);
+      warn(`Unknown palette color "${name}" in "${context}". Falling back to #CCCCCC.`);
       return '#CCCCCC';
     }
     return entry;
@@ -201,7 +226,7 @@ function resolveColorRef(ref: string, context: string): string {
     }
     return ref;
   }
-  console.warn(`[rackspec] Unrecognized color reference "${ref}" in "${context}". Falling back to #CCCCCC.`);
+  warn(`Unrecognized color reference "${ref}" in "${context}". Falling back to #CCCCCC.`);
   return '#CCCCCC';
 }
 
@@ -211,7 +236,7 @@ function parseDecorationList(decorStr: string): Decoration[] {
   const parts = decorStr.split('.');
   return parts
     .filter(p => p.trim().length > 0)
-    .map(parseDecorationToken)
+    .map(p => parseDecorationToken(p.trim()))
     .filter((d): d is Decoration => d !== null);
 }
 
@@ -226,7 +251,7 @@ function parseFlagToken(token: string): FlagToken | null {
   // Format: @key:value
   const colonIdx = token.indexOf(':');
   if (colonIdx === -1) {
-    console.warn(`[rackspec] Malformed flag token "${token}" — skipping.`);
+    warn(`Malformed flag token "${token}" — skipping.`);
     return null;
   }
   const key = token.slice(1, colonIdx);
@@ -234,12 +259,12 @@ function parseFlagToken(token: string): FlagToken | null {
 
   if (key !== 'f') {
     // §16.18 — unknown flag keys are skipped with a warning
-    console.warn(`[rackspec] Unknown flag key "@${key}" — skipping.`);
+    warn(`Unknown flag key "@${key}" — skipping.`);
     return null;
   }
 
   if (value !== 'gold' && value !== 'silver' && value !== 'none') {
-    console.warn(`[rackspec] Unknown @f value "${value}" — skipping.`);
+    warn(`Unknown @f value "${value}" — skipping.`);
     return null;
   }
 
@@ -278,7 +303,7 @@ function parseDeviceToken(token: string): DeviceToken | null {
         if (countStr.length > 0 && !/^\d+$/.test(countStr)) break; // digits only after material
         const count = countStr ? parseInt(countStr, 10) : undefined;
         if (count !== undefined && (count < 1 || !Number.isInteger(count))) {
-          console.warn(`[rackspec] Invalid device count "${countStr}" in "${token}" — skipping.`);
+          warn(`Invalid device count "${countStr}" in "${token}" — skipping.`);
           return null;
         }
         return { kind: 'device', typeCode: prefix, material: material as 'b'|'s'|'g'|'w'|undefined, count, pos };
@@ -292,13 +317,13 @@ function parseDeviceToken(token: string): DeviceToken | null {
     const [, typeCode, countStr, posInner] = simpleMatch;
     const count = countStr ? parseInt(countStr, 10) : undefined;
     if (count !== undefined && (count < 1 || !Number.isInteger(count))) {
-      console.warn(`[rackspec] Invalid device count "${countStr}" in "${token}" — skipping.`);
+      warn(`Invalid device count "${countStr}" in "${token}" — skipping.`);
       return null;
     }
     return { kind: 'device', typeCode, count, pos: (pos ?? posInner ?? undefined) as 'c'|'l'|'r'|undefined };
   }
 
-  console.warn(`[rackspec] Could not parse device token "${token}" — skipping.`);
+  warn(`Could not parse device token "${token}" — skipping.`);
   return null;
 }
 

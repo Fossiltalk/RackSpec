@@ -1,0 +1,33 @@
+import type { RegistryEntry } from './types.js';
+
+/** Number of typos between two strings: added, missing, wrong or swapped characters. */
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) =>
+    Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i][j - 1] + 1, d[i - 1][j] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return d[a.length][b.length];
+}
+
+const slugify = (name: string) =>
+  name.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** Find the ribbon code most likely meant by an unknown one, or null if nothing is close. */
+export function suggestRibbon(id: string, entries: Iterable<RegistryEntry>, branch: string): string | null {
+  let best: { id: string; score: number } | null = null;
+  for (const entry of entries) {
+    // Compare with the code, the code without its branch ("bsm"), and the award's name
+    const forms = [entry.id, entry.id.replace(/^(army|navy)-/, ''), slugify(entry.name)];
+    const distance = Math.min(...forms.map(f => editDistance(id, f) / Math.max(id.length, f.length)));
+    // On a tie, prefer a ribbon worn by this branch
+    const score = distance + (entry.branch.includes(branch) ? 0 : 0.05);
+    if (distance <= 0.34 && (!best || score < best.score)) best = { id: entry.id, score };
+  }
+  return best?.id ?? null;
+}

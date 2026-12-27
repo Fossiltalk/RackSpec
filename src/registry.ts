@@ -1,6 +1,7 @@
 import type { RegistryEntry } from './types.js';
 import { ALL_RIBBONS } from './data/ribbons/index.js';
 import { PALETTE } from './data/palette.js';
+import { warn } from './warnings.js';
 
 export interface Registry {
   entries: Map<string, RegistryEntry>;
@@ -12,7 +13,7 @@ export function loadRegistry(entries: RegistryEntry[]): Registry {
   const map = new Map<string, RegistryEntry>();
   for (const entry of entries) {
     if (!entry.id || !entry.name || !entry.branch || !entry.stripes) {
-      console.warn(`[rackspec] Registry entry missing required fields — skipping.`, entry);
+      warn(`Registry entry missing required fields — skipping: ${JSON.stringify(entry)}`);
       continue;
     }
     if (map.has(entry.id)) {
@@ -27,7 +28,7 @@ export function mergeRegistry(base: Registry, overrides: RegistryEntry[]): Regis
   const merged = new Map(base.entries);
   for (const entry of overrides) {
     if (!entry.id || !entry.name || !entry.branch || !entry.stripes) {
-      console.warn(`[rackspec] Override registry entry missing required fields — skipping.`, entry);
+      warn(`Override registry entry missing required fields — skipping: ${JSON.stringify(entry)}`);
       continue;
     }
     merged.set(entry.id, entry);
@@ -49,7 +50,7 @@ export function resolveStripeColor(color: string): string {
     const name = color.slice(1);
     const hex = PALETTE[name];
     if (!hex) {
-      console.warn(`[rackspec] Unknown palette color "${name}" in registry — using #CCCCCC.`);
+      warn(`Unknown palette color "${name}" in registry — using #CCCCCC.`);
       return '#CCCCCC';
     }
     return hex;

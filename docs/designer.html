@@ -527,6 +527,8 @@
     .de-btn:hover { border-color: var(--muted); color: var(--text); }
     .de-btn.danger:hover { border-color: var(--error); color: var(--error); }
 
+    .preview-warnings { color: #e3b341; font-size: 11px; margin-left: 16px; max-width: 280px; white-space: pre-line; }
+
     /* Scrollbar styling */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -723,8 +725,15 @@ function renderPreview() {
 
   empty.style.display = 'none';
   try {
-    const svg = render(dsl);
-    area.innerHTML = svg;
+    const warnings = new Set();
+    area.innerHTML = render(dsl, { onWarning: w => warnings.add(w) });
+    if (warnings.size > 0) {
+      const box = document.createElement('div');
+      box.className = 'preview-warnings';
+      box.setAttribute('role', 'status');
+      box.textContent = [...warnings].join('\n');
+      area.appendChild(box);
+    }
   } catch (err) {
     area.innerHTML = `<span style="color:var(--error);font-size:11px">${err.message ?? err}</span>`;
   }

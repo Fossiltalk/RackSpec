@@ -4,9 +4,9 @@
  * Proportional widths in 64ths of an inch (total = 88/64" = 1-3/8").
  * Colors marked † are close approximations.
  */
-import type { RegistryEntry } from '../../types.js';
+import type { RibbonDefinition } from '../../types.js';
 
-export const NAVY_RIBBONS: RegistryEntry[] = [
+export const NAVY_RIBBONS: RibbonDefinition[] = [
 
   // ─── PERSONAL DECORATIONS ─────────────────────────────────────────────────
 
@@ -54,51 +54,24 @@ export const NAVY_RIBBONS: RegistryEntry[] = [
     id: 'navy-ss',
     name: 'Silver Star (Navy/USMC)',
     branch: ['us-navy', 'us-usmc'],
-    stripes: [
-      { color: '$ultramarine-blue', width:  6 },
-      { color: '$white',            width:  3 },
-      { color: '$ultramarine-blue', width: 14 },
-      { color: '$white',            width: 14 },
-      { color: '$old-glory-red',    width:  4 },
-      { color: '$white',            width: 14 },
-      { color: '$ultramarine-blue', width: 14 },
-      { color: '$white',            width:  3 },
-      { color: '$ultramarine-blue', width:  6 },
-    ],
+    aliasOf: 'silver-star',
     authorizedDevices: ['st', 'vd'],
-    frame: 'none',
   },
 
   {
     id: 'navy-lom',
     name: 'Legion of Merit (Navy/USMC)',
     branch: ['us-navy', 'us-usmc'],
-    stripes: [
-      { color: '$white',   width: 1 },
-      { color: '$crimson', width: 20 },
-      { color: '$white',   width: 1 },
-    ],
+    aliasOf: 'legion-of-merit',
     authorizedDevices: ['st', 'vd'],
-    frame: 'none',
   },
 
   {
     id: 'navy-dfc',
     name: 'Distinguished Flying Cross (Navy/USMC)',
     branch: ['us-navy', 'us-usmc'],
-    stripes: [
-      { color: '$ultramarine-blue', width:  6 },
-      { color: '$white',            width:  9 },
-      { color: '$ultramarine-blue', width: 11 },
-      { color: '$white',            width:  3 },
-      { color: '$old-glory-red',    width:  6 },
-      { color: '$white',            width:  3 },
-      { color: '$ultramarine-blue', width: 11 },
-      { color: '$white',            width:  9 },
-      { color: '$ultramarine-blue', width:  6 },
-    ],
+    aliasOf: 'distinguished-flying-cross',
     authorizedDevices: ['st', 'vd'],
-    frame: 'none',
   },
 
   {
@@ -119,60 +92,32 @@ export const NAVY_RIBBONS: RegistryEntry[] = [
     id: 'navy-bsm',
     name: 'Bronze Star Medal (Navy/USMC)',
     branch: ['us-navy', 'us-usmc'],
-    stripes: [
-      { color: '$white',            width:  2 },
-      { color: '$scarlet',          width: 18 },
-      { color: '$white',            width:  2 },
-      { color: '$ultramarine-blue', width:  8 },
-      { color: '$white',            width:  2 },
-      { color: '$scarlet',          width: 18 },
-      { color: '$white',            width:  2 },
-    ],
+    aliasOf: 'bronze-star',
     authorizedDevices: ['st', 'vd'],
-    frame: 'none',
   },
 
   {
     id: 'navy-ph',
     name: 'Purple Heart (Navy/USMC)',
     branch: ['us-navy', 'us-usmc'],
-    stripes: [
-      { color: '$white',               width: 8 },
-      { color: '$purple-heart-purple', width: 72 },
-      { color: '$white',               width: 8 },
-    ],
+    aliasOf: 'purple-heart',
     authorizedDevices: ['st'],
-    frame: 'none',
   },
 
   {
     id: 'navy-msm',
     name: 'Meritorious Service Medal (Navy/USMC)',
     branch: ['us-navy', 'us-usmc'],
-    stripes: [
-      { color: '$crimson', width: 1 },
-      { color: '$white',   width: 2 },
-      { color: '$crimson', width: 5 },
-      { color: '$white',   width: 2 },
-      { color: '$crimson', width: 1 },
-    ],
+    aliasOf: 'meritorious-service',
     authorizedDevices: ['st'],
-    frame: 'none',
   },
 
   {
     id: 'navy-am',
     name: 'Air Medal (Navy/USMC)',
     branch: ['us-navy', 'us-usmc'],
-    stripes: [
-      { color: '$ultramarine-blue', width:  8 },
-      { color: '$golden-orange',    width: 16 },
-      { color: '$ultramarine-blue', width: 40 },
-      { color: '$golden-orange',    width: 16 },
-      { color: '$ultramarine-blue', width:  8 },
-    ],
+    aliasOf: 'air-medal',
     authorizedDevices: ['st', 'num', 'vd'],
-    frame: 'none',
   },
 
   {
@@ -203,7 +148,7 @@ export const NAVY_RIBBONS: RegistryEntry[] = [
       { color: '$golden-orange', width:  4 },
       { color: '$myrtle-green',  width:  8 },
     ],
-    authorizedDevices: ['st'],
+    authorizedDevices: ['st', 'vd'],
     frame: 'none',
   },
 
@@ -220,7 +165,7 @@ export const NAVY_RIBBONS: RegistryEntry[] = [
       { color: '$golden-yellow',  width: 30 },
       { color: '$navy-blue',      width: 29 },
     ],
-    authorizedDevices: ['st'],
+    authorizedDevices: ['stc', 'st'],
     frame: 'gold',
   },
 
@@ -238,7 +183,7 @@ export const NAVY_RIBBONS: RegistryEntry[] = [
       { color: '$golden-yellow', width:  8 },
       { color: '$navy-blue',     width: 12 },
     ],
-    authorizedDevices: ['st'],
+    authorizedDevices: ['stc', 'st'],
     frame: 'gold',
   },
 
@@ -256,7 +201,7 @@ export const NAVY_RIBBONS: RegistryEntry[] = [
       { color: '$navy-blue',     width:  8 },
       { color: '$myrtle-green',  width: 16 },
     ],
-    authorizedDevices: ['st'],
+    authorizedDevices: ['stc', 'st'],
     frame: 'gold',
   },
 
@@ -374,20 +319,7 @@ export const NAVY_RIBBONS: RegistryEntry[] = [
     id: 'navy-ndsm',
     name: 'National Defense Service Medal (Navy)',
     branch: ['us-navy'],
-    stripes: [
-      { color: '$scarlet',        width: 14 },
-      { color: '$white',          width:  1 },
-      { color: '$old-glory-blue', width:  1 },
-      { color: '$white',          width:  1 },
-      { color: '$scarlet',        width:  1 },
-      { color: '$golden-yellow',  width:  8 },
-      { color: '$scarlet',        width:  1 },
-      { color: '$white',          width:  1 },
-      { color: '$old-glory-blue', width:  1 },
-      { color: '$white',          width:  1 },
-      { color: '$scarlet',        width: 14 },
-    ],
+    aliasOf: 'national-defense-service',
     authorizedDevices: ['stc'],
-    frame: 'none',
   },
 ];

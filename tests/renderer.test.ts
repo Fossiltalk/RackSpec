@@ -24,7 +24,7 @@ describe('layout — stripe proportional widths', () => {
 describe('layout — device positions', () => {
   // Devices always come from the parser, so these tests cannot use codes it never produces.
   function place(decorations: string, branch = 'us-army') {
-    const rack = parse(`rack/v1;br:${branch};army-bsm~${decorations}`);
+    const rack = parse(`rack/v1;br:${branch};[$white=1]~${decorations}`);
     return resolveLayout(rack, registry).left.ribbons[0].devices;
   }
   /** Device codes from the viewer's left to right */

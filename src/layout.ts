@@ -7,6 +7,8 @@ import type {
   RegistryEntry,
 } from './types.js';
 import { type Registry, resolveSlug, resolveStripeColor } from './registry.js';
+import { suggestRibbon } from './suggest.js';
+import { warn } from './warnings.js';
 
 // ─── Physical constants (at 96 dpi) ───────────────────────────────────────────
 
@@ -104,7 +106,7 @@ export function resolveLayout(
  */
 export function wrapRows(rows: Row[], maxPerRow: number): Row[] {
   if (rows.every(row => row.length <= maxPerRow)) return rows;
-  console.warn(`[rackspec] A row has more than ${maxPerRow} ribbons (rw:${maxPerRow}) — re-wrapping the rack.`);
+  warn(`A row has more than ${maxPerRow} ribbons (rw:${maxPerRow}) — re-wrapping the rack.`);
   const tokens = rows.flat();
   const wrapped: Row[] = [];
   const topCount = tokens.length % maxPerRow;
@@ -133,7 +135,7 @@ function layoutBlock(
   const maxPerRow = header.rw;
 
   const rows = wrapRows(inputRows, maxPerRow).map(row =>
-    row.map(token => ({ token, visuals: resolveRibbonVisuals(token, registry) })),
+    row.map(token => ({ token, visuals: resolveRibbonVisuals(token, registry, header.br) })),
   );
 
   // One framed ribbon widens every column, so that columns stay aligned.
@@ -185,6 +187,7 @@ interface RibbonVisuals {
 function resolveRibbonVisuals(
   token: RibbonToken,
   registry: Registry,
+  branch: string,
 ): RibbonVisuals {
   let stripes: ResolvedStripe[];
   let registryFrame: 'gold' | 'silver' | 'none' | undefined;
@@ -193,12 +196,15 @@ function resolveRibbonVisuals(
   if (token.ref.kind === 'slug') {
     const entry = resolveSlug(registry, token.ref.id);
     if (!entry) {
-      console.warn(`[rackspec] Unknown ribbon ID "${token.ref.id}" — rendering placeholder.`);
+      const suggestion = suggestRibbon(token.ref.id, registry.entries.values(), branch);
+      warn(`Unknown ribbon "${token.ref.id}", drawn as a gray bar.${suggestion ? ` Did you mean "${suggestion}"?` : ''}`);
+      name = `Unknown ribbon: ${token.ref.id}`;
       stripes = [{ color: '#CCCCCC', width: 1 }];
     } else {
       stripes = entry.stripes.map(s => ({ color: resolveStripeColor(s.color), width: s.width }));
       registryFrame = entry.frame as 'gold' | 'silver' | 'none' | undefined;
       name = entry.name;
+      warnUnauthorizedDevices(token, entry);
     }
   } else {
     // Inline stripes are already color-resolved during parsing
@@ -223,6 +229,18 @@ function resolveRibbonVisuals(
   }
 
   return { stripes, frame, name };
+}
+
+function warnUnauthorizedDevices(token: RibbonToken, entry: RegistryEntry): void {
+  const { authorizedDevices } = entry;
+  if (!authorizedDevices) return;
+  const types = token.decorations.flatMap(d => (d.kind === 'device' ? [d.typeCode] : []));
+  for (const type of new Set(types)) {
+    if (!authorizedDevices.includes(type)) {
+      const allowed = authorizedDevices.length > 0 ? authorizedDevices.join(', ') : 'none';
+      warn(`Device "${type}" is not listed for ${entry.id} (listed: ${allowed}).`);
+    }
+  }
 }
 
 // ─── Device position computation (§8.2.3) ────────────────────────────────────
@@ -294,7 +312,7 @@ function expandCount(d: DeviceToken): DeviceToken[] {
   if (!REPEATED_TYPES.has(d.typeCode)) return [d];
   let n = d.count ?? 1;
   if (n > MAX_REPEAT) {
-    console.warn(`[rackspec] Device count ${n} is too large — drawing ${MAX_REPEAT}.`);
+    warn(`Device count ${n} is too large — drawing ${MAX_REPEAT}.`);
     n = MAX_REPEAT;
   }
   return Array.from({ length: n }, () => ({ ...d, count: 1 }));

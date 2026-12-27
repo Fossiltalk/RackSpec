@@ -1,5 +1,6 @@
 import type { LayoutDevice } from './layout.js';
 import { STAR_PERSONAL_D, STAR_CAMPAIGN_D, OLC_SIZE, KNOT_W, KNOT_H } from './layout.js';
+import { warn } from './warnings.js';
 
 // ─── Material colors ───────────────────────────────────────────────────────────
 
@@ -296,7 +297,7 @@ export function renderDevice(
 
     default:
       // §16.6 — unknown device type codes are skipped with a warning
-      console.warn(`[rackspec] Unknown device type code "${d.typeCode}" — skipping.`);
+      warn(`Unknown device type code "${d.typeCode}" — skipping.`);
       return '';
   }
 }

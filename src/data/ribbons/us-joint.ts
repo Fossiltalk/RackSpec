@@ -4,11 +4,11 @@
  * Proportional widths are in 64ths of an inch (total ribbon = 88/64" = 1-3/8").
  * Colors marked † are close approximations; physical chips are authoritative.
  */
-import type { RegistryEntry } from '../../types.js';
+import type { RibbonDefinition } from '../../types.js';
 
 const ALL_US = ['us-army', 'us-navy', 'us-usmc', 'us-af', 'us-ssf', 'us-uscg'];
 
-export const US_JOINT_RIBBONS: RegistryEntry[] = [
+export const US_JOINT_RIBBONS: RibbonDefinition[] = [
 
   // ─── DEFENSE-WIDE DECORATIONS ─────────────────────────────────────────────
 

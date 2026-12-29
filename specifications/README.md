@@ -90,3 +90,16 @@ US sources: [32 CFR 578](https://www.govinfo.gov/content/pkg/CFR-2007-title32-vo
 [yarn colors](https://generalstaff.org/BBOW/Colors/US_Military_Heraldic_Colors.htm).
 Yarn numbers with no `hex` are metallic golds, whose published match looks brown on a screen. Colors under
 "no yarn" are in the palette for custom ribbons, and match no yarn number.
+
+Polish sources, in the [Journal of Laws](https://isap.sejm.gov.pl/) (Dz.U.):
+
+- State awards: Dz.U. 1992 no. 90 item 452, changed by 2006 no. 196 item 1445, 2007 no. 151 item 1075, 2010 no. 221
+  item 1448, 2012 item 590, 2018 item 2076 and 2022 item 1376.
+- Stars: 2007 no. 151 item 1074, 2010 no. 32 item 170 and 2012 item 625.
+- Ministry of National Defence medals: 2023 items 2158, 2177 and 2181. How soldiers wear ribbons: 2021 item 1436.
+
+The regulations name colors without a code, so `yarns.json` uses the Polish names. The screen colors are
+sampled from the official drawings where there is one, and the notes in the collection say which. The regulations rank the stars
+together, and do not say where the Polish Army Medal goes among the ministry's medals. It is placed last. Upper rows shift to the
+viewer's left, because the 2021 rules have each row stand out 2 mm further, parallel to the sleeve seam.
+Stripes "on the sides" (*po bokach*) are read as lying at the very edge, which the drawings of the Military, Naval and Air Force Crosses of Merit show.

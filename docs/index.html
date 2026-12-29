@@ -607,7 +607,7 @@
       try {
         container.innerHTML = render(spec);
       } catch (err) {
-        container.innerHTML = `<span style="color:var(--error);font-size:12px">${err.message ?? err}</span>`;
+        container.textContent = err.message ?? String(err);
       }
     }
   }

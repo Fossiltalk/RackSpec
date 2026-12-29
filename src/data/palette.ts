@@ -72,3 +72,8 @@ export const PALETTE: Record<string, string> = {
   'white':                '#FFFFFF',  // 67101
   'silver':               '#A8A9AD',  // Metallic silver
 };
+
+/** The hex value of a palette color, or undefined if there is no color with that name */
+export function paletteColor(name: string): string | undefined {
+  return Object.prototype.hasOwnProperty.call(PALETTE, name) ? PALETTE[name] : undefined;
+}

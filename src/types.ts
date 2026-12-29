@@ -133,6 +133,7 @@ export interface RenderOptions {
 // ─── Parse errors ─────────────────────────────────────────────────────────────
 
 export type ParseErrorCode =
+  | 'TOO_LONG'
   | 'UNKNOWN_VERSION'
   | 'MISSING_BR'
   | 'INVALID_SLUG_CHARS'

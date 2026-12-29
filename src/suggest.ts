@@ -1,5 +1,8 @@
 import type { RegistryEntry } from './types.js';
 
+/** Most typos in a suggestion, as a share of the longer code's length */
+const MAX_DISTANCE = 0.34;
+
 /** Number of typos between two strings: added, missing, wrong or swapped characters. */
 function editDistance(a: string, b: string): number {
   const d = Array.from({ length: a.length + 1 }, (_, i) =>
@@ -24,10 +27,15 @@ export function suggestRibbon(id: string, entries: Iterable<RegistryEntry>, bran
   for (const entry of entries) {
     // Compare with the code, the code without its branch ("bsm"), and the award's name
     const forms = [entry.id, entry.id.replace(/^(army|navy)-/, ''), slugify(entry.name)];
-    const distance = Math.min(...forms.map(f => editDistance(id, f) / Math.max(id.length, f.length)));
+    const distance = Math.min(...forms.map(f => {
+      const longest = Math.max(id.length, f.length);
+      // Each missing character is a typo, so very different lengths need no comparison
+      const tooFar = Math.abs(id.length - f.length) / longest > MAX_DISTANCE;
+      return tooFar ? Infinity : editDistance(id, f) / longest;
+    }));
     // On a tie, prefer a ribbon worn by this branch
     const score = distance + (entry.branch.includes(branch) ? 0 : 0.05);
-    if (distance <= 0.34 && (!best || score < best.score)) best = { id: entry.id, score };
+    if (distance <= MAX_DISTANCE && (!best || score < best.score)) best = { id: entry.id, score };
   }
   return best?.id ?? null;
 }

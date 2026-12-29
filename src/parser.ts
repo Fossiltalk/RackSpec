@@ -15,7 +15,7 @@ import type {
   TextureCode,
 } from './types.js';
 import { RackSpecParseError } from './types.js';
-import { PALETTE } from './data/palette.js';
+import { paletteColor } from './data/palette.js';
 import { type WarningHandler, warn, withWarnings } from './warnings.js';
 
 // ─── Header field regex (SPEC.md §2) ────────────────────────────────────────────────
@@ -23,6 +23,9 @@ import { type WarningHandler, warn, withWarnings } from './warnings.js';
 const HEADER_FIELD_RE = /^[a-z0-9]{1,8}:[a-z0-9-]+$/;
 const SLUG_CHARS_RE = /^[a-z0-9-]+$/;
 const HEX_COLOR_RE = /^#[0-9A-F]{6}$/;
+
+/** Far longer than any real rack. Keeps a rack from a link from freezing the page (SPEC.md §7.1). */
+const MAX_LENGTH = 10_000;
 
 // ─── Public entry point ───────────────────────────────────────────────────────
 
@@ -33,6 +36,12 @@ export function parse(input: string, options: { onWarning?: WarningHandler } = {
 function parseSpec(input: string): RackSpec {
   // Support base64url-encoded input (SPEC.md §1.1)
   const raw = maybeDecodeBase64url(input);
+  if (raw.length > MAX_LENGTH) {
+    throw new RackSpecParseError(
+      'TOO_LONG',
+      `The rack is ${raw.length} characters long. The most allowed is ${MAX_LENGTH}.`,
+    );
+  }
 
   const tokens = raw.split(';').map(t => t.trim());
 
@@ -206,7 +215,7 @@ function parseInlineStripeSpec(spec: string): { kind: 'inline'; stripes: Stripe[
 
     const color = resolveColorRef(colorRef, spec);
     const palette = colorRef.startsWith('$') ? colorRef.slice(1) : '';
-    stripes.push(PALETTE[palette] ? { color, palette, width } : { color, width });
+    stripes.push(paletteColor(palette) ? { color, palette, width } : { color, width });
   }
 
   return { kind: 'inline', stripes };
@@ -215,7 +224,7 @@ function parseInlineStripeSpec(spec: string): { kind: 'inline'; stripes: Stripe[
 function resolveColorRef(ref: string, context: string): string {
   if (ref.startsWith('$')) {
     const name = ref.slice(1);
-    const entry = PALETTE[name];
+    const entry = paletteColor(name);
     if (!entry) {
       warn(`Unknown palette color "${name}" in "${context}". Falling back to #CCCCCC.`);
       return '#CCCCCC';

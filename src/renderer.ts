@@ -5,6 +5,7 @@ import { getDefaultRegistry, mergeRegistry } from './registry.js';
 import { withWarnings } from './warnings.js';
 import { drawArtwork } from './artwork.js';
 import { renderDevice, renderFrame } from './devices.js';
+import { escapeXml } from './escape.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -98,14 +99,4 @@ function emitStripes(
   parts.push(`<line x1="${x.toFixed(2)}" y1="${y + totalH}" x2="${(x + totalW).toFixed(2)}" y2="${y + totalH}" stroke="rgba(0,0,0,0.30)" stroke-width="0.75"/>`);
 
   return parts.join('');
-}
-
-// ─── Utility ──────────────────────────────────────────────────────────────────
-
-function escapeXml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }

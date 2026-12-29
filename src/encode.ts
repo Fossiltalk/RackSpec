@@ -1,6 +1,6 @@
 import type { Header, RibbonToken } from './types.js';
 import { RackSpecParseError } from './types.js';
-import { type ArrangeOptions, arrangeWith, registryFor } from './arrange.js';
+import { type ArrangeOptions, arrangeWith, registryFor, warnGroupLimits } from './arrange.js';
 import { MAX_LENGTH, parse } from './parser.js';
 import type { Registry } from './registry.js';
 import { serialize } from './serialize.js';
@@ -37,7 +37,9 @@ export function encode(list: AwardList, options: ArrangeOptions = {}): string {
 
     const awards = list.awards.map(award => readAward(award, options));
     reportAwards(awards, list.branch, registry);
-    const text = serialize(arrangeWith({ ...rack, leftRows: [awards] }, registry, true));
+    const unsorted = { ...rack, leftRows: [awards] };
+    warnGroupLimits(unsorted, registry);
+    const text = serialize(arrangeWith(unsorted, registry, true));
     if (text.length > MAX_LENGTH) {
       throw new RackSpecParseError(
         'TOO_LONG',

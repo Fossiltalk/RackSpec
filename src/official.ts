@@ -1,4 +1,4 @@
-import type { Collection } from './types.js';
+import type { AwardGroup, Collection } from './types.js';
 import { loadCollection } from './collections.js';
 import { paletteColor } from './palette.js';
 import { readLength } from './lengths.js';
@@ -19,7 +19,7 @@ export interface OfficialDesigns {
   ribbons: Record<string, OfficialRibbon>;
   /** Every device that the collection adds */
   devices?: Record<string, OfficialDevice>;
-  /** Every branch with rows or a ribbon size of its own */
+  /** Every branch with rows, groups or a ribbon size of its own */
   branches?: Record<string, OfficialBranch>;
   /** Each branch's order of precedence, written as in its collection */
   precedence?: Record<string, { source: string; order: (string | string[])[]; rightBreast?: string[] }>;
@@ -43,13 +43,17 @@ export interface OfficialDevice {
   width?: string;
 }
 
-/** How a branch wears its rows. What is left out has the usual value. */
+/** How a branch wears its awards. What is left out has the usual value. */
 export interface OfficialBranch {
   source: string;
   rowLength?: number;
   shortRow?: 'top' | 'bottom';
   /** How far each row sits to the viewer's right of the one below it, or to the left with a minus sign */
   rowShift?: string;
+  /** Most ribbons in each upper row that stays clear of the lapel, from the top */
+  lapel?: number[];
+  /** Awards that are not all worn together, highest first */
+  groups?: AwardGroup[];
   ribbonWidth?: string;
   ribbonHeight?: string;
 }
@@ -139,13 +143,19 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
   for (const code of Object.keys(official.branches ?? {})) if (!collection.branches.has(code)) problems.push(`${code}: the collection has no such branch.`);
   for (const [code, branch] of collection.branches) {
     const record = official.branches?.[code];
-    if (record && !record.source) problems.push(`${code}: the record of its rows has no source.`);
+    if (record && !record.source) problems.push(`${code}: the record of its rows and groups has no source.`);
     const inUnit = (inches: number) => Number((inches * (dimensions.unit === 'mm' ? 25.4 : 1)).toFixed(4));
     const back = record?.rowShift?.startsWith('-');
     const shift = record?.rowShift ? length(record.rowShift.replace(/^-/, ''), code) * (back ? -1 : 1) : 0;
     if (branch.rowLength !== (record?.rowLength ?? 3)) problems.push(`${code}: a row has ${branch.rowLength} ribbons, not ${record?.rowLength ?? 3}.`);
     if (branch.shortRow !== (record?.shortRow ?? 'top')) problems.push(`${code}: the short row is at the ${branch.shortRow}, not the ${record?.shortRow ?? 'top'}.`);
     if (differs(branch.rowShift, shift)) problems.push(`${code}: rows are shifted ${inUnit(branch.rowShift)}, not ${record?.rowShift ?? 0}.`);
+    const lapel = (rows: number[] = []) => rows.join(', ') || 'left out';
+    if (lapel(branch.lapel) !== lapel(record?.lapel)) problems.push(`${code}: the rows beside the lapel are ${lapel(branch.lapel)}, not ${lapel(record?.lapel)}.`);
+    const groups = (list: AwardGroup[] = []) => list.map(({ awards, most = 1 }) => `${most} of ${awards.join(', ')}`).sort();
+    const [own, wanted] = [groups(branch.groups), groups(record?.groups)];
+    for (const group of own) if (!wanted.includes(group)) problems.push(`${code}: there is no official record of the group ${group}.`);
+    for (const group of wanted) if (!own.includes(group)) problems.push(`${code}: the collection has no group ${group}.`);
     for (const [side, text, usual] of [['width', record?.ribbonWidth, width], ['height', record?.ribbonHeight, height]] as const) {
       const wanted = text ? length(text, code) : usual;
       if (differs(branch.size[side], wanted)) problems.push(`${code}: the ribbon ${side} is ${inUnit(branch.size[side])}, not ${inUnit(wanted)}.`);

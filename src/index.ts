@@ -47,7 +47,7 @@ export { RackSpecParseError } from './types.js';
 import { parse } from './parser.js';
 import { renderLayout } from './renderer.js';
 import { type AwardList, encode } from './encode.js';
-import { warn, withWarnings } from './warnings.js';
+import { type WarningCode, warn, withWarnings } from './warnings.js';
 import type { RenderOptions } from './types.js';
 
 /**
@@ -60,8 +60,9 @@ import type { RenderOptions } from './types.js';
 export function renderSpec(spec: string | AwardList, options?: RenderOptions): string {
   return withWarnings(options?.onWarning, () => {
     if (typeof spec === 'string') return renderLayout(parse(spec, { collections: options?.collections }), options);
-    // The awards are in order once they are encoded. Drawing reports unknown ribbons again.
-    const text = encode(spec, { ...options, onWarning: (message, code) => { if (code !== 'UNKNOWN_RIBBON') warn(code, message); } });
+    // The awards are in order once they are encoded. Drawing reports these again.
+    const drawn = new Set<WarningCode>(['UNKNOWN_RIBBON', 'GROUP_LIMIT']);
+    const text = encode(spec, { ...options, onWarning: (message, code) => { if (!drawn.has(code)) warn(code, message); } });
     return renderLayout(parse(text, { collections: options?.collections }), { ...options, arrange: false });
   });
 }

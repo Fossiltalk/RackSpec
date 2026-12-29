@@ -55,12 +55,12 @@ export function arrangeWith(rack: RackSpec, registry: Registry, refill = false):
 
   // Unlisted awards come last if the list does not say where they go
   const last = ranks?.get(OTHER_AWARDS) ?? ranks?.size ?? 0;
-  const block = (tokens: Row): Row[] => {
+  const block = (tokens: Row, upper?: number[]): Row[] => {
     const ribbons = tokens.map(token => ({ token, rank: (ranks && rankOf(token, ranks, registry)) ?? last }));
     ribbons.sort((a, b) => a.rank - b.rank);
-    return fillRows(ribbons.map(r => r.token), rw, branch?.shortRow);
+    return fillRows(ribbons.map(r => r.token), rw, branch?.shortRow, upper);
   };
-  return { ...rack, leftRows: block(main), rightRows: right.length > 0 ? block(right) : undefined };
+  return { ...rack, leftRows: block(main, lapelRows(rack.header, branch)), rightRows: right.length > 0 ? block(right) : undefined };
 }
 
 /** A ribbon's code, and the one of the ribbon that it is a second code for */
@@ -94,12 +94,42 @@ export function warnOutOfOrder(rack: RackSpec, registry: Registry): void {
   }
 }
 
-/** Puts ribbons in full rows, and what is left over in a short one */
-export function fillRows(ribbons: Row, perRow: number, shortRow: 'top' | 'bottom' = 'top'): Row[] {
-  const rows: Row[] = [];
-  const over = ribbons.length % perRow;
-  const start = shortRow === 'top' ? over : 0;
-  if (start > 0) rows.push(ribbons.slice(0, start));
-  for (let i = start; i < ribbons.length; i += perRow) rows.push(ribbons.slice(i, i + perRow));
-  return rows;
+/** Reports awards that are worn beside higher ones of their group, although the branch wears only the highest */
+export function warnGroupLimits(rack: RackSpec, registry: Registry): void {
+  const { br } = rack.header;
+  const worn = [...rack.leftRows, ...(rack.rightRows ?? [])].flat().flatMap(({ ref }) => (ref.kind === 'slug' ? [ref.id] : []));
+  for (const { name, awards, most } of registry.branches.get(br)?.groups ?? []) {
+    const members = new Set(worn.map(id => codesOf(id, registry).find(code => awards.includes(code))));
+    const extra = awards.filter(award => members.has(award)).slice(most);
+    if (extra.length === 0) continue;
+    warn('GROUP_LIMIT', `Only the ${most === 1 ? 'highest award' : `${most} highest awards`} of "${name}" ${most === 1 ? 'is' : 'are'} worn for "br:${br}", so ${extra.map(id => `"${id}"`).join(', ')} should be left out.`);
+  }
+}
+
+/** The most ribbons in each upper row of the main block, or none if the rack need not stay clear of the lapel */
+export const lapelRows = ({ ra }: RackSpec['header'], branch?: { lapel: number[] }): number[] => (ra === 'tr' && branch?.lapel) || [];
+
+/**
+ * Puts ribbons in as few rows as will hold them. All are full but one, which is at the top or the bottom.
+ * `upper` has the most ribbons for each of the first rows, where that is less than `perRow`.
+ */
+export function fillRows(ribbons: Row, perRow: number, shortRow: 'top' | 'bottom' = 'top', upper: number[] = []): Row[] {
+  const lengths: number[] = [];
+  let room = 0;
+  while (room < ribbons.length) {
+    const most = Math.min(perRow, upper[lengths.length] ?? perRow);
+    lengths.push(most);
+    room += most;
+  }
+
+  // There is this much too much room. Every row keeps at least one ribbon.
+  let spare = room - ribbons.length;
+  const order = lengths.map((_, i) => (shortRow === 'top' ? i : lengths.length - 1 - i));
+  for (const i of order) {
+    const less = Math.min(spare, lengths[i]! - 1);
+    lengths[i]! -= less;
+    spare -= less;
+  }
+  let start = 0;
+  return lengths.map(n => ribbons.slice(start, (start += n)));
 }

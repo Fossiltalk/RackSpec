@@ -28,7 +28,7 @@ export function run(list: AwardList, collections: Collection[]) {
 /** What every branch of every country must do, whatever is in its file */
 export function testBranch(file: Collection, branch: string): void {
   const collections = file.id === US.id ? [] : [file];
-  const { precedence, rightBreast = [], rows: { length = 3, short = 'top' } = {} } = file.branches![branch]!;
+  const { precedence, rightBreast = [], groups = [], rows: { length = 3, short = 'top', lapel = [] } = {} } = file.branches![branch]!;
   const awards = file.ribbons.filter(r => r.branch.includes(branch));
   const ids = awards.map(r => r.id);
   const aliasOf = new Map(file.ribbons.map(r => [r.id, r.aliasOf]));
@@ -83,6 +83,26 @@ export function testBranch(file: Collection, branch: string): void {
     for (const rw of [1, 4, 10]) checkRows(encodeAll(main, { rw }).main, rw);
   });
 
+  it('keeps clear of the lapel in as few rows as it can', () => {
+    const main = ids.filter(id => !goesRight(id));
+    for (let n = 1; n <= main.length; n++) {
+      const rows = encodeAll(main.slice(0, n), { ra: 'tr' }).main.map(row => row.length);
+      const most = (i: number) => Math.min(length, lapel[i] ?? length);
+      const room = (count: number) => Array.from({ length: count }, (_, i) => most(i)).reduce((a, b) => a + b, 0);
+      expect(rows.reduce((a, b) => a + b, 0)).toBe(n);
+      expect(rows.every((count, i) => count >= 1 && count <= most(i)), rows.join()).toBe(true);
+      expect(room(rows.length - 1)).toBeLessThan(n);
+    }
+  });
+
+  it('warns about a group only when more of it are worn than allowed', () => {
+    for (const { awards, most = 1 } of groups) {
+      const warned = (list: string[]) => encodeAll(list).warnings.filter(w => w === 'GROUP_LIMIT').length > 0;
+      expect(warned(shuffled(awards, 5))).toBe(true);
+      if (groups.length === 1) expect(warned(awards.slice(-most))).toBe(false);
+    }
+  });
+
   it('wears the right awards on the right breast', () => {
     const { main, right } = encodeAll(ids);
     expect(right.flat().every(goesRight)).toBe(true);
@@ -91,8 +111,8 @@ export function testBranch(file: Collection, branch: string): void {
 
   it('gives a rack that draws every award, in order, without warnings', () => {
     const warnings: string[] = [];
-    const svg = render(encodeAll(shuffled(ids, 7)).text, { collections, onWarning: message => warnings.push(message) });
-    expect(warnings).toEqual([]);
+    const svg = render(encodeAll(shuffled(ids, 7)).text, { collections, onWarning: (_, code) => warnings.push(code) });
+    expect(warnings.filter(code => code !== 'GROUP_LIMIT')).toEqual([]);
     expect(svg.match(/<g aria-label=/g)).toHaveLength(ids.length);
   });
 

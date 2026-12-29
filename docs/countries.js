@@ -78,6 +78,14 @@ export function groupRibbons(countries, country, ribbons = countries.ribbonsOf(c
   return [...groups].map(([label, list]) => ({ label, ribbons: list }));
 }
 
+/** For searching: small letters without accents, so that "zaslugi" finds "Zasługi" */
+export function plain(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[łđøħıßæœðþ]/g, letter => PLAIN[letter]);
+}
+
+/** Letters that are not made of a plain one and an accent */
+const PLAIN = { ł: 'l', đ: 'd', ø: 'o', ħ: 'h', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe', ð: 'd', þ: 'th' };
+
 const MATERIAL_NAMES = { b: 'Bronze', s: 'Silver', g: 'Gold', w: 'White' };
 
 /** Controls for the devices that a country adds, like DEVICE_CONTROLS in designer-model.js */

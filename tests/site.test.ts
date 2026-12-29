@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it, expect } from 'vitest';
-import { countriesFrom, deviceControls, groupRibbons, loadCountries, missingBranch } from '../docs/countries.js';
+import { countriesFrom, deviceControls, groupRibbons, loadCountries, missingBranch, plain } from '../docs/countries.js';
 import { buildSite } from '../scripts/build-site.mjs';
 import { render } from '../src/index.js';
 import { exampleCountry } from './countries.js';
@@ -86,6 +86,11 @@ describe('choosing by country and branch', () => {
     expect(missingBranch(countries, 'ex-army')).toBeNull();
     expect(missingBranch(countries, 'ex-space')).toContain('Example has no branch “ex-space”');
     expect(missingBranch(countries, 'zz-army')).toContain('no country file for “zz-army”');
+  });
+
+  it('finds names without their accents', () => {
+    expect(plain('Krzyż Zasługi Łódź')).toBe('krzyz zaslugi lodz');
+    expect(plain('Ærø, Đà Nẵng, Größe')).toBe('aero, da nang, grosse');
   });
 
   it('offers the devices a country adds, with codes that draw', () => {

@@ -153,9 +153,7 @@
       font-size: 11px;
       color: var(--text);
       line-height: 1.3;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
 
     /* ── Center: Builder ── */
@@ -337,10 +335,9 @@
     .ribbon-chip .chip-name {
       font-size: 10px;
       color: var(--text);
-      max-width: 90px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      line-height: 1.2;
+      max-width: 130px;
+      overflow-wrap: anywhere;
     }
 
     .row-del {
@@ -707,7 +704,7 @@ import { arrange, drawArtwork, render, parse, serialize, serializeDecoration } f
 import {
   DEVICE_CONTROLS, MAX_COUNT, getDevice, setDevice, getFrame, setFrame, getPosition, setPosition, unlistedDevices,
 } from './designer-model.js';
-import { deviceControls, groupRibbons, loadCountries, missingBranch } from './countries.js';
+import { deviceControls, groupRibbons, loadCountries, missingBranch, plain } from './countries.js';
 import { EXAMPLES, REFERENCE_RACKS } from './samples.js';
 
 const countries = await loadCountries();
@@ -827,13 +824,13 @@ function renderPreview() {
 // ── Ribbon browser ───────────────────────────────────────────────────────────
 
 function listRibbons(query, filter) {
-  const q = query.toLowerCase();
+  const q = plain(query.trim());
   const { br } = state.header;
   const own = countries.countryOf(br);
   const shown = countries.all.filter(c => filter === 'all' || (filter === 'others' ? c !== own : c === own));
   return shown.flatMap(country => {
     const ribbons = countries.ribbonsOf(country).filter(r =>
-      (!q || r.name.toLowerCase().includes(q) || r.id.includes(q)) && (filter !== 'branch' || r.branch.includes(br)));
+      (!q || plain(r.name).includes(q) || r.id.includes(q)) && (filter !== 'branch' || r.branch.includes(br)));
     return groupRibbons(countries, country, ribbons).map(group =>
       ({ ...group, label: country === own ? group.label : `${country.name}: ${group.label}` }));
   });

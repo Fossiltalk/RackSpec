@@ -108,7 +108,7 @@
 <script type="module">
   import { PALETTE, render } from './rackspec.js';
   import { DEVICE_CONTROLS } from './designer-model.js';
-  import { deviceControls, groupRibbons, loadCountries } from './countries.js';
+  import { deviceControls, groupRibbons, loadCountries, plain } from './countries.js';
 
   const countries = await loadCountries();
   const { collections } = countries;
@@ -148,7 +148,7 @@
       node.append(line);
     }
     for (const detail of details) node.append(el('div', 'detail', detail));
-    node.dataset.search = node.textContent.toLowerCase();
+    node.dataset.search = plain(node.textContent);
     return node;
   }
 
@@ -176,7 +176,8 @@
     const { authorizedDevices: devices, aliasOf } = ribbon;
     const details = [];
     if (aliasOf) details.push(`Same ribbon as ${aliasOf}`);
-    if (devices) details.push(devices.length ? `Devices: ${devices.join(', ')}` : 'No devices');
+    const others = ribbon.devices?.length ? 'other devices' : 'devices';
+    if (devices) details.push(devices.length ? `Can carry: ${devices.join(', ')}` : `No ${others} can be added`);
     return card(drawing(ribbon.id, ribbon.branch[0]), ribbon.name, [ribbon.id], details);
   }
 
@@ -222,7 +223,7 @@
 
   const filter = document.getElementById('filter');
   function applyFilter() {
-    const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = plain(filter.value).split(/\s+/).filter(Boolean);
     let shown = 0;
     for (const group of sections.children) {
       let inGroup = 0;

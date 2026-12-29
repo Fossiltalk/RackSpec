@@ -9,13 +9,18 @@ applications can read the same files.
 - `yarns.json`: every color of the collection, by the source's own number or name. Each has a `name`, the
   `palette` key that shows it, and `hex`, its published screen color. If none is published, `hex` is `null` and
   `accepted` is the screen color that was chosen. The tests hold a color to either one, but only `hex` is official.
-- `dimensions.json`: `unit`, which is `in` or `mm`, then `ribbonWidth` and `ribbonHeight`. The US file also has the
-  sizes of the built-in devices.
-- `devices.json`, if the collection adds devices: each one's `status` and `source` as for ribbons, `height`, and
-  `width` if the source gives it.
-- `branches.json`, if a branch has rows, groups or a ribbon size of its own: for each one its `source`, and any of
-  `rowLength`, `shortRow` (`top` or `bottom`), `rowShift` (with a minus sign if the upper rows sit to the left),
-  `lapel` and `groups` as in the collection, `ribbonWidth` and `ribbonHeight`. What a record leaves out must have the usual value.
+- `dimensions.json`: `unit`, which is `in` or `mm`, then `ribbonWidth` and `ribbonHeight`, and
+  `ribbonGap` if the collection sets a `gap`. If the source forbids a gap, write `"0"` here and `"0 mm"` there. The
+  US file also has the sizes of the built-in devices.
+- `devices.json`, if the collection adds devices: each one's `status` and `source` as for ribbons, `height`,
+  `width` if the source gives it, `materials` as in the collection, and `colors`, the color numbers of the parts that
+  have a `fill`.
+- `branches.json`, if a branch has rows, groups, a device style or a ribbon size of its own: for each one its
+  `source`, or the `status` `unsourced` and a `reason`, and any of `deviceStyle`, `rowLength`, `shortRow` (`top` or
+  `bottom`), `rowShift` (with a minus sign if the upper rows sit to the left), `lapel` and `groups` as in the
+  collection, `ribbonWidth`, `ribbonHeight` and `ribbonGap`. What a record leaves out must have the usual value.
+- `unrecorded.json`, if something in the collection has not been compared with a source yet: `authorizedDevices` with the
+  reason. It is then not checked, so a new country should not need it.
 - `precedence.json`, if the collection has any order of precedence: for each branch its `source`, and `order` as
   in the collection.
 
@@ -31,13 +36,21 @@ A record in `ribbons.json` can also have these. What it leaves out, the ribbon m
 | `width` | This ribbon's width, if it is not `ribbonWidth` |
 | `frame` | `gold` or `silver` |
 | `devices` | Devices that are part of the award, as in the collection |
+| `authorizedDevices` | Devices that can be added to it, as in the collection, in any order |
 | `stars` | Woven stars: `count`, `diameter` and `yarn` |
 
 Without a `repeat`, stripes must add up to the width of the ribbon. Horizontal ones add up to
 `horizontalWeaveWidth`, or the height if there is none, and slanted ones to any total.
 
-A second code for a ribbon needs a record only if it sets its own `devices`: a `status`, `source` and `devices`,
-without stripes.
+A second code for a ribbon needs a record only if it sets its own `devices` or `authorizedDevices`: a `status`, a
+`source` and those, without stripes.
+
+## What the records do not cover
+
+The shape of a device, the design of an `unsourced` ribbon and the names of awards and devices have nothing to be compared
+with here. The first two are guarded by pictures in `tests/country-<id>/gallery/`. The first run on your computer makes
+them. Compare them with the source yourself and commit them, because after that the tests only notice a change.
+Names are not checked at all.
 
 ## Status
 
@@ -45,7 +58,7 @@ without stripes.
   MIL-DTL-11589 sheet.
 - `secondary`: transcribed from a source that is not official.
 - `unsourced`: no reliable widths found. The `reason` is given, and the stripes are left out. For the US, only
-  the picture in `tests/gallery` guards these designs.
+  the picture in `tests/country-us/gallery` guards these designs.
 
 ## Adding a country
 
@@ -56,8 +69,8 @@ without stripes.
    Tests that only this country needs go in `tests/country-<id>/`.
 
 An application with its own collection can compare the two with `checkDesigns(collection, official)`, where
-`official` has the content of each file under its name: `dimensions`, `yarns`, `ribbons`, `devices`, `branches`
-and `precedence`.
+`official` has the content of each file under its name: `dimensions`, `yarns`, `ribbons`, `devices`, `branches`,
+`precedence` and `unrecorded`.
 
 ## Changing a file here
 

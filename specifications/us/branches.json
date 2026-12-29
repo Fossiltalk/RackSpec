@@ -1,0 +1,5 @@
+{
+  "us-navy": {"status": "official", "source": "Navy Uniform Regulations 5316, 5317 and 5319", "deviceStyle": "centered"},
+  "us-usmc": {"status": "unsourced", "reason": "Follows the Navy. Not compared with the Marine Corps's own regulation yet.", "deviceStyle": "centered"},
+  "us-uscg": {"status": "unsourced", "reason": "Follows the Navy. Not compared with the Coast Guard's own regulation yet.", "deviceStyle": "centered"}
+}

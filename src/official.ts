@@ -10,6 +10,8 @@ export interface OfficialDesigns {
     unit: 'in' | 'mm';
     ribbonWidth: string;
     ribbonHeight: string;
+    /** Space between ribbons in a row. A collection that sets its own needs it. */
+    ribbonGap?: string;
     /** Width of ribbon that is woven with horizontal stripes, if it differs */
     horizontalWeaveWidth?: string;
     [name: string]: string | undefined;
@@ -19,10 +21,12 @@ export interface OfficialDesigns {
   ribbons: Record<string, OfficialRibbon>;
   /** Every device that the collection adds */
   devices?: Record<string, OfficialDevice>;
-  /** Every branch with rows, groups or a ribbon size of its own */
+  /** Every branch with rows, groups, a device style or a ribbon size of its own */
   branches?: Record<string, OfficialBranch>;
   /** Each branch's order of precedence, written as in its collection */
   precedence?: Record<string, { source: string; order: (string | string[])[]; rightBreast?: string[] }>;
+  /** Parts that nobody has compared with a source yet, each with the reason. They are not checked. */
+  unrecorded?: { authorizedDevices?: string };
 }
 
 export interface OfficialColor {
@@ -41,12 +45,20 @@ export interface OfficialDevice {
   reason?: string;
   height?: string;
   width?: string;
+  /** Materials it comes in, the usual one first */
+  materials?: string[];
+  /** Color numbers of the parts that are the same in every material */
+  colors?: string[];
 }
 
 /** How a branch wears its awards. What is left out has the usual value. */
 export interface OfficialBranch {
-  source: string;
-  rowLength?: number;
+  /** Required, unless `status` is `unsourced` and there is a `reason` */
+  source?: string;
+  status?: 'official' | 'secondary' | 'unsourced';
+  reason?: string;
+  deviceStyle?: 'row' | 'centered';
+  rowLength?: number | string;
   shortRow?: 'top' | 'bottom';
   /** How far each row sits to the viewer's right of the one below it, or to the left with a minus sign */
   rowShift?: string;
@@ -56,6 +68,7 @@ export interface OfficialBranch {
   groups?: AwardGroup[];
   ribbonWidth?: string;
   ribbonHeight?: string;
+  ribbonGap?: string;
 }
 
 export interface OfficialRibbon {
@@ -71,6 +84,8 @@ export interface OfficialRibbon {
   frame?: 'gold' | 'silver';
   /** Devices that are part of the award, as in a rack */
   devices?: string;
+  /** Device codes that may be added, in any order */
+  authorizedDevices?: string[];
   stars?: { count: number; diameter: string; yarn: string };
   /** [width, color number], in the order of the collection's stripes */
   stripes?: [width: string, yarn: string][];
@@ -98,11 +113,20 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
   };
   const differs = (a: number, b: number) => Math.abs(a - b) > TOLERANCE;
 
+  const inUnit = (inches: number) => Number((inches * (dimensions.unit === 'mm' ? 25.4 : 1)).toFixed(4));
+
   const width = length(dimensions.ribbonWidth, 'ribbonWidth');
   const height = length(dimensions.ribbonHeight, 'ribbonHeight');
   const weave = dimensions.horizontalWeaveWidth ? length(dimensions.horizontalWeaveWidth, 'horizontalWeaveWidth') : height;
   if (differs(collection.size.width, width)) problems.push(`Ribbons are ${collection.size.width} in wide, not ${width} in.`);
   if (differs(collection.size.height, height)) problems.push(`Ribbons are ${collection.size.height} in high, not ${height} in.`);
+
+  /** A collection's own gap needs a record. One that has none, and no record, keeps the usual gap. */
+  const checkGap = (where: string, drawn: number, isOwn: boolean, text?: string) => {
+    if (text === undefined && isOwn) problems.push(`${where}there is no official record of the gap between ribbons ("ribbonGap").`);
+    if (text !== undefined && differs(drawn, length(text, `${where}ribbonGap`))) problems.push(`${where}the gap between ribbons is ${inUnit(drawn)}, not ${text}.`);
+  };
+  checkGap('', collection.size.gap, file.ribbon?.gap !== undefined, dimensions.ribbonGap);
 
   for (const [number, yarn] of Object.entries(yarns)) {
     const hex = colorOf(yarn.palette);
@@ -132,10 +156,16 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
       if (!record.source) problems.push(`${type}: the record has no source.`);
       if (!record.height) problems.push(`${type}: the record has no height.`);
     }
+    const list = (materials: string[] = []) => materials.join(', ') || 'none';
+    if (list(device.materials) !== list(record.materials)) problems.push(`${type}: the materials are ${list(device.materials)}, not ${list(record.materials)}.`);
+    const fills = [...new Set(device.layers.flatMap(({ fill }) => fill ?? []))];
+    const colors = record.colors ?? [];
+    for (const fill of fills) if (!colors.some(number => sameColor(fill, number))) problems.push(`${type}: a part is ${fill}, which is not one of its official colors.`);
+    for (const number of colors) if (!fills.some(fill => sameColor(fill, number))) problems.push(`${type}: no part has the color ${number}.`);
     for (const side of ['height', 'width'] as const) {
       const text = record[side];
       if (text && differs(device[side], length(text, type))) {
-        problems.push(`${type}: the ${side} is ${Number((device[side] * (dimensions.unit === 'mm' ? 25.4 : 1)).toFixed(4))}, not ${text}.`);
+        problems.push(`${type}: the ${side} is ${inUnit(device[side])}, not ${text}.`);
       }
     }
   }
@@ -143,11 +173,15 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
   for (const code of Object.keys(official.branches ?? {})) if (!collection.branches.has(code)) problems.push(`${code}: the collection has no such branch.`);
   for (const [code, branch] of collection.branches) {
     const record = official.branches?.[code];
-    if (record && !record.source) problems.push(`${code}: the record of its rows and groups has no source.`);
-    const inUnit = (inches: number) => Number((inches * (dimensions.unit === 'mm' ? 25.4 : 1)).toFixed(4));
+    if (record?.status === 'unsourced') {
+      if (!record.reason) problems.push(`${code}: an unsourced record needs a reason.`);
+    } else if (record && !record.source) problems.push(`${code}: the record has no source.`);
+    const style = record?.deviceStyle ?? 'row';
+    if (branch.deviceStyle !== style) problems.push(`${code}: the device style is "${branch.deviceStyle}", not "${style}".`);
+    const rowLength = Number(record?.rowLength ?? 3);
     const back = record?.rowShift?.startsWith('-');
     const shift = record?.rowShift ? length(record.rowShift.replace(/^-/, ''), code) * (back ? -1 : 1) : 0;
-    if (branch.rowLength !== (record?.rowLength ?? 3)) problems.push(`${code}: a row has ${branch.rowLength} ribbons, not ${record?.rowLength ?? 3}.`);
+    if (branch.rowLength !== rowLength) problems.push(`${code}: a row has ${branch.rowLength} ribbons, not ${rowLength}.`);
     if (branch.shortRow !== (record?.shortRow ?? 'top')) problems.push(`${code}: the short row is at the ${branch.shortRow}, not the ${record?.shortRow ?? 'top'}.`);
     if (differs(branch.rowShift, shift)) problems.push(`${code}: rows are shifted ${inUnit(branch.rowShift)}, not ${record?.rowShift ?? 0}.`);
     const lapel = (rows: number[] = []) => rows.join(', ') || 'left out';
@@ -156,6 +190,7 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
     const [own, wanted] = [groups(branch.groups), groups(record?.groups)];
     for (const group of own) if (!wanted.includes(group)) problems.push(`${code}: there is no official record of the group ${group}.`);
     for (const group of wanted) if (!own.includes(group)) problems.push(`${code}: the collection has no group ${group}.`);
+    checkGap(`${code}: `, branch.size.gap, file.branches?.[code]?.ribbon?.gap !== undefined, record?.ribbonGap);
     for (const [side, text, usual] of [['width', record?.ribbonWidth, width], ['height', record?.ribbonHeight, height]] as const) {
       const wanted = text ? length(text, code) : usual;
       if (differs(branch.size[side], wanted)) problems.push(`${code}: the ribbon ${side} is ${inUnit(branch.size[side])}, not ${inUnit(wanted)}.`);
@@ -189,11 +224,17 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
 
   // A second code needs a record of its own only when its devices differ from the first one's
   const devicesOf = new Map(file.ribbons.map(r => [r.id, r.devices]));
+  const checkAuthorized = !official.unrecorded?.authorizedDevices;
+  const authorizedOf = new Map(file.ribbons.map(r => [r.id, checkAuthorized ? r.authorizedDevices : undefined]));
   const checkDevices = (id: string, record: OfficialRibbon) => {
     const devices = devicesOf.get(id) ?? '';
     if (devices !== (record.devices ?? '')) problems.push(`${id}: the devices are "${devices}", not "${record.devices ?? ''}".`);
+    if (!checkAuthorized) return;
+    const list = (codes?: string[]) => (codes ? [...codes].sort().join(', ') || 'none' : 'left out');
+    const [may, wanted] = [list(authorizedOf.get(id)), list(record.authorizedDevices)];
+    if (may !== wanted) problems.push(`${id}: the devices it may carry are ${may}, not ${wanted}.`);
   };
-  const aliases = new Set(collection.ribbons.filter(r => r.aliasOf && devicesOf.get(r.id) !== undefined).map(r => r.id));
+  const aliases = new Set(collection.ribbons.filter(r => r.aliasOf && (devicesOf.get(r.id) !== undefined || authorizedOf.get(r.id) !== undefined)).map(r => r.id));
   for (const id of aliases) if (!recorded.has(id)) problems.push(`${id}: there is no official record of its devices.`);
 
   for (const [id, record] of Object.entries(ribbons)) {

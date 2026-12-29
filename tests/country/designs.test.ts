@@ -12,7 +12,7 @@ import { checkDrawing } from '../drawing.js';
  */
 
 const id = inject('country');
-const PARTS = ['dimensions', 'yarns', 'ribbons', 'devices', 'branches', 'precedence'];
+const PARTS = ['dimensions', 'yarns', 'ribbons', 'devices', 'branches', 'precedence', 'unrecorded'];
 
 describe.skipIf(isSkipped(id))(`${id}: official designs`, () => {
   const file = readCountry(id);
@@ -30,7 +30,7 @@ describe.skipIf(isSkipped(id))(`${id}: official designs`, () => {
     expect(checkCollection(file)).toEqual([]);
   });
 
-  it('has the official stripes, colors, sizes, devices, rows and order of precedence', () => {
+  it('has the official stripes, colors, sizes, devices, rows, groups and order of precedence', () => {
     expect(checkDesigns(file, official)).toEqual([]);
   });
 

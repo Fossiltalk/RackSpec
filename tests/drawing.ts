@@ -100,6 +100,11 @@ export function checkDrawing(file: Collection, official: OfficialDesigns): strin
     if (Math.abs(upper - lower - shift) > 1.01) problems.push(`${code}: the upper row is drawn ${upper - lower} pixels to the side, not ${shift.toFixed(2)}.`);
     const short = rowsOf(`rw:2;${blank},${blank},${blank}`).map(xs => xs.length);
     const expected = record?.shortRow === 'bottom' ? [2, 1] : [1, 2];
+    const gap = record?.ribbonGap ?? dimensions.ribbonGap;
+    if (gap !== undefined) {
+      const [first, second] = rowsOf(`rw:2;${blank},${blank}`)[0] as [number, number];
+      if (Math.abs(second - first - width - length(gap)) > 1.01) problems.push(`${code}: the gap is drawn ${(second - first - width).toFixed(1)} pixels wide, not ${length(gap).toFixed(1)}.`);
+    }
     const { lapel } = record ?? {};
     if (lapel) {
       const perRow = Math.max(4, ...lapel);

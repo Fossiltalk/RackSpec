@@ -223,3 +223,30 @@ describe('oak leaf cluster', () => {
     expect(left(stem)).toBeLessThan(Math.min(...paths.filter(p => p.closed).map(left)));
   });
 });
+
+// Heights from DA PAM 670-1, 22-11
+describe('hourglass and Good Conduct clasp', () => {
+  /** Height of the first shape in the device, outline included */
+  function height(spec: string, shape: RegExp): number {
+    const svg = renderSpec(`rack/v1;br:us-army;tx:flat;${spec}`);
+    const [, scale, y] = svg.match(new RegExp(`scale\\(([\\d.]+)\\)">${shape.source}`))!;
+    return (2 * Math.abs(Number(y)) + 1) * Number(scale);
+  }
+
+  it('hourglass is the specified height', () => {
+    const drawn = height('army-afrm~hgb', /<rect x="[-\d.]+" y="([-\d.]+)"/);
+    expect(Math.abs(drawn - px(dimensions.hourglassHeight!))).toBeLessThan(0.05);
+  });
+
+  it('clasp bar fits the specified height', () => {
+    const bar = height('army-gcm~kntb1', /<path d="M[-\d.]+,([-\d.]+)H/);
+    const specified = px(dimensions.goodConductClaspHeight!);
+    expect(bar).toBeLessThanOrEqual(specified);
+    expect(bar).toBeGreaterThan(specified * 0.75);
+  });
+
+  it.each([1, 3, 5])('clasp has %i loops', count => {
+    const strands = (n: number) => renderSpec(`rack/v1;br:us-army;army-gcm~kntb${n}`).match(/stroke-width="3.6"/g)!.length;
+    expect(strands(count)).toBe(count);
+  });
+});

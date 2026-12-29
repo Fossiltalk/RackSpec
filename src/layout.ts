@@ -26,8 +26,10 @@ const ROW_SPACING: Record<0 | 1 | 2, number> = { 0: 0, 1: 12, 2: 24 };
 export const STAR_PERSONAL_D = 30;   // 5/16 in
 export const STAR_CAMPAIGN_D = 18;   // 3/16 in
 export const OLC_SIZE = 30;          // oak leaf cluster across: 5/16 in
-export const KNOT_W = 18;            // knot clasp width
-export const KNOT_H = 10;            // knot clasp height
+export const HOURGLASS_W = 20;
+export const HOURGLASS_H = 30;       // 5/16 in
+export const CLASP_W = 116;          // Good Conduct clasp as worn; the official 1-3/8 in would span the ribbon
+export const CLASP_H = 12;           // 1/8 in
 
 // ─── Layout types ─────────────────────────────────────────────────────────────
 
@@ -254,7 +256,7 @@ function warnUnauthorizedDevices(token: RibbonToken, entry: RegistryEntry): void
 const NAVAL_BRANCHES = new Set(['us-navy', 'us-usmc', 'us-uscg']);
 
 /** Devices where a count means "draw this many". */
-const REPEATED_TYPES = new Set(['st', 'stc', 'olc', 'hg', 'knt']);
+const REPEATED_TYPES = new Set(['st', 'stc', 'olc', 'hg']);
 const MAX_REPEAT = 10;
 
 const LETTER_ORDER = ['vd', 'cd', 'rd', 'od', 'md'];
@@ -304,12 +306,14 @@ interface DeviceSpace {
 }
 
 function expandCount(d: DeviceToken): DeviceToken[] {
-  if (!REPEATED_TYPES.has(d.typeCode)) return [d];
+  if (!REPEATED_TYPES.has(d.typeCode) && d.typeCode !== 'knt') return [d];
   let n = d.count ?? 1;
   if (n > MAX_REPEAT) {
     warn(`Device count ${n} is too large — drawing ${MAX_REPEAT}.`);
     n = MAX_REPEAT;
   }
+  // Good Conduct loops share one bar
+  if (d.typeCode === 'knt') return [{ ...d, count: n }];
   return Array.from({ length: n }, () => ({ ...d, count: 1 }));
 }
 
@@ -319,8 +323,8 @@ function deviceWidth(d: DeviceToken, ribbonW: number, ribbonH: number, scaleFact
     case 'stc':  return STAR_CAMPAIGN_D * scaleFactor;
     case 'olc':  return OLC_SIZE * scaleFactor;
     case 'mid':  return OLC_SIZE * 0.8 * scaleFactor;
-    case 'knt':  return KNOT_W * scaleFactor;
-    case 'hg':   return 14 * scaleFactor;
+    case 'knt':  return CLASP_W * scaleFactor;
+    case 'hg':   return HOURGLASS_W * scaleFactor;
     case 'arr':  return 12 * scaleFactor;
     case 'ros':  return 20 * scaleFactor;
     case 'md':   return ribbonH * 0.65 * 0.95;

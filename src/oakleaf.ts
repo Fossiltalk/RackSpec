@@ -61,14 +61,15 @@ const place = (cx: number, cy: number, scale: number, drawing: string) =>
 /** An oak leaf cluster centered on cx,cy */
 export function drawOakLeafCluster(cx: number, cy: number, width: number, metal: Metal): string {
   return place(cx, cy, width / CLUSTER_WIDTH, [
-    `<path d="M-14.25,1.2Q-9,0.8 -4,0" fill="none" stroke="${metal.stroke}" stroke-width="1.5" stroke-linecap="round"/>`,
-    drawLeaf(-5, -0.5, -62, 12, metal),
-    drawLeaf(-5, 0.5, 62, 12, metal),
-    drawLeaf(-1.2, -0.6, -24, 16.6, metal),
-    drawLeaf(-1.2, 0.6, 24, 16.6, metal),
-    drawAcorn(-9.5, -3, 215, metal),
-    drawAcorn(-9.5, 4, 145, metal),
-    drawAcorn(-6, 0, 180, metal),
+    `<path d="M-14.25,2.4Q-10,1.4 -5,0.2" fill="none" stroke="${metal.stroke}" stroke-width="1.5" stroke-linecap="round"/>`,
+    // Three leaves show from behind the largest one
+    drawLeaf(-6, -0.4, -34, 14.5, metal),
+    drawLeaf(-6, 0.6, 38, 13.5, metal),
+    drawLeaf(-3, -1, -17, 17, metal),
+    drawLeaf(-7, 0, 5, 21.5, metal),
+    drawAcorn(-11.2, -2.2, 235, metal),
+    drawAcorn(-7.9, -3, 255, metal),
+    drawAcorn(-8.6, 3.6, 130, metal),
   ].join(''));
 }
 

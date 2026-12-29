@@ -1,5 +1,5 @@
 import type { LayoutDevice } from './layout.js';
-import { STAR_PERSONAL_D, STAR_CAMPAIGN_D, OLC_SIZE, KNOT_W, KNOT_H } from './layout.js';
+import { STAR_PERSONAL_D, STAR_CAMPAIGN_D, OLC_SIZE, HOURGLASS_W, HOURGLASS_H, CLASP_W, CLASP_H } from './layout.js';
 import { drawOakLeaf, drawOakLeafCluster } from './oakleaf.js';
 import { starPoints } from './star.js';
 import { warn } from './warnings.js';
@@ -33,19 +33,14 @@ function renderStar(d: LayoutDevice, diameter: number, defaultMat: string): stri
 
 // ─── Hourglass ────────────────────────────────────────────────────────────────
 
+/** A framed hourglass: the solid plate worn on the Armed Forces Reserve Medal */
 function renderHourglass(d: LayoutDevice, scaleFactor: number): string {
-  const { fill, stroke } = matColor(d.material, 'b');
-  const w = Math.round(14 * scaleFactor);
-  const h = Math.round(18 * scaleFactor);
-  const x = d.cx - w / 2;
-  const y = d.cy - h / 2;
-  const mx = d.cx;
-  const my = d.cy;
-  // Top triangle: top-left, top-right, middle-center
-  const top = `M ${x.toFixed(1)},${y.toFixed(1)} L ${(x + w).toFixed(1)},${y.toFixed(1)} L ${mx.toFixed(1)},${my.toFixed(1)} Z`;
-  // Bottom triangle: bottom-left, bottom-right, middle-center
-  const bot = `M ${x.toFixed(1)},${(y + h).toFixed(1)} L ${(x + w).toFixed(1)},${(y + h).toFixed(1)} L ${mx.toFixed(1)},${my.toFixed(1)} Z`;
-  return `<path d="${top} ${bot}" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
+  const { fill, stroke, highlight } = matColor(d.material, 'b');
+  const w = HOURGLASS_W, h = HOURGLASS_H;
+  return `<g transform="translate(${d.cx.toFixed(2)} ${d.cy.toFixed(2)}) scale(${scaleFactor.toFixed(4)})">` +
+    `<rect x="${-w / 2 + 0.5}" y="${-h / 2 + 0.5}" width="${w - 1}" height="${h - 1}" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="1"/>` +
+    `<rect x="${-w / 2 + 3}" y="${-h / 2 + 3.5}" width="${w - 6}" height="${h - 7}" fill="${stroke}"/>` +
+    `<path d="M${-w / 2 + 3.5},${-h / 2 + 4}H${w / 2 - 3.5}L1,0L${w / 2 - 3.5},${h / 2 - 4}H${-w / 2 + 3.5}L-1,0Z" fill="${fill}" stroke="${highlight}" stroke-width="0.8" stroke-linejoin="round"/></g>`;
 }
 
 // ─── Arrowhead ────────────────────────────────────────────────────────────────
@@ -73,7 +68,8 @@ const LETTER_MAP: Record<string, string> = {
 function renderLetterDevice(d: LayoutDevice, ribbonH: number, scaleFactor: number): string {
   const letter = LETTER_MAP[d.typeCode] ?? d.typeCode.toUpperCase();
   const fontSize = Math.round(ribbonH * 0.65);
-  return `<text x="${d.cx.toFixed(2)}" y="${(d.cy + fontSize * 0.35).toFixed(2)}" font-family="serif" font-size="${fontSize}" font-weight="bold" fill="#C5A028" stroke="#8B6914" stroke-width="0.5" text-anchor="middle">${letter}</text>`;
+  const { fill, stroke } = matColor(undefined, d.typeCode === 'md' ? 'b' : 'g');
+  return `<text x="${d.cx.toFixed(2)}" y="${(d.cy + fontSize * 0.35).toFixed(2)}" font-family="serif" font-size="${fontSize}" font-weight="bold" fill="${fill}" stroke="${stroke}" stroke-width="0.5" text-anchor="middle">${letter}</text>`;
 }
 
 // ─── Numeral device ───────────────────────────────────────────────────────────
@@ -81,42 +77,28 @@ function renderLetterDevice(d: LayoutDevice, ribbonH: number, scaleFactor: numbe
 function renderNumeral(d: LayoutDevice, ribbonH: number, scaleFactor: number): string {
   const n = d.param ?? String(d.count ?? '?');
   const fontSize = Math.round(ribbonH * 0.7);
-  return `<text x="${d.cx.toFixed(2)}" y="${(d.cy + fontSize * 0.35).toFixed(2)}" font-family="sans-serif" font-size="${fontSize}" font-weight="bold" fill="#C5A028" stroke="#8B6914" stroke-width="0.5" text-anchor="middle">${n}</text>`;
+  const { fill, stroke } = matColor(undefined, 'b');
+  return `<text x="${d.cx.toFixed(2)}" y="${(d.cy + fontSize * 0.35).toFixed(2)}" font-family="sans-serif" font-size="${fontSize}" font-weight="bold" fill="${fill}" stroke="${stroke}" stroke-width="0.5" text-anchor="middle">${n}</text>`;
 }
 
-// ─── Knot clasp ───────────────────────────────────────────────────────────────
+// ─── Good Conduct clasp ───────────────────────────────────────────────────────
 
-function renderKnot(d: LayoutDevice, scaleFactor: number): string {
-  const { fill, stroke } = matColor(d.material, 'b');
-  const W = (KNOT_W * scaleFactor) / 2;   // half-width
-  const H = (KNOT_H * scaleFactor) / 2;   // half-height
-  const cx = d.cx, cy = d.cy;
-  const nw = W * 0.20;   // half-width of center neck
-  const nh = H * 0.38;   // half-height of center neck
-  const f = (n: number) => n.toFixed(2);
-
-  // Two oval lobes pinched at center — classic square-knot silhouette
-  const pathData = [
-    `M ${f(cx - nw)},${f(cy - nh)}`,
-    // left lobe top arc
-    `C ${f(cx - W * 0.3)},${f(cy - H)} ${f(cx - W)},${f(cy - H * 0.85)} ${f(cx - W)},${f(cy)}`,
-    // left lobe bottom arc
-    `C ${f(cx - W)},${f(cy + H * 0.85)} ${f(cx - W * 0.3)},${f(cy + H)} ${f(cx - nw)},${f(cy + nh)}`,
-    // center bottom bump (knot crossover)
-    `Q ${f(cx)},${f(cy + nh * 1.6)} ${f(cx + nw)},${f(cy + nh)}`,
-    // right lobe bottom arc
-    `C ${f(cx + W * 0.3)},${f(cy + H)} ${f(cx + W)},${f(cy + H * 0.85)} ${f(cx + W)},${f(cy)}`,
-    // right lobe top arc
-    `C ${f(cx + W)},${f(cy - H * 0.85)} ${f(cx + W * 0.3)},${f(cy - H)} ${f(cx + nw)},${f(cy - nh)}`,
-    // center top bump (knot crossover)
-    `Q ${f(cx)},${f(cy - nh * 1.6)} ${f(cx - nw)},${f(cy - nh)}`,
-    'Z',
-  ].join(' ');
-
-  // Small filled ellipse at center suggests the knot crossing
-  const center = `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(nw * 1.4)}" ry="${f(nh * 1.6)}" fill="${stroke}" stroke="none"/>`;
-
-  return `<path d="${pathData}" fill="${fill}" stroke="${stroke}" stroke-width="0.75"/>${center}`;
+/** One bar, with a loop for each period of service */
+function renderKnotClasp(d: LayoutDevice, scaleFactor: number): string {
+  const { fill, stroke, highlight } = matColor(d.material, 'b');
+  const w = CLASP_W, h = CLASP_H;
+  const bar = `M${-w / 2 + 3},${-h / 2 + 1.5}H${w / 2 - 3}L${w / 2 - 0.5},0L${w / 2 - 3},${h / 2 - 1.5}H${-w / 2 + 3}L${-w / 2 + 0.5},0Z`;
+  const loops = d.count ?? 1;
+  const loop = (i: number) => {
+    const x = Number((((i + 1) / (loops + 1) - 0.5) * w).toFixed(2));
+    const strand = `M${x - 2.5},${-h / 2 + 1.8}Q${x + 3},-1 ${x - 1},1.5Q${x - 1.5},3.5 ${x + 2.5},${h / 2 - 1.8}`;
+    return `<path d="${strand}" fill="none" stroke="${stroke}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<path d="${strand}" fill="none" stroke="${highlight}" stroke-width="1.8" stroke-linecap="round"/>`;
+  };
+  return `<g transform="translate(${d.cx.toFixed(2)} ${d.cy.toFixed(2)}) scale(${scaleFactor.toFixed(4)})">` +
+    `<path d="${bar}" fill="${fill}" stroke="${stroke}" stroke-width="1" stroke-linejoin="round"/>` +
+    `<path d="M${-w / 2 + 3},0H${w / 2 - 3}" stroke="${stroke}" stroke-width="0.8"/>` +
+    Array.from({ length: loops }, (_, i) => loop(i)).join('') + '</g>';
 }
 
 // ─── Clasp device ─────────────────────────────────────────────────────────────
@@ -208,9 +190,9 @@ export function renderDevice(
     case 'num':
       return renderNumeral(d, ribbonH, scaleFactor);
 
-    // Knot clasp — type code 'knt', material b (SPEC.md §5.2)
+    // Good Conduct clasp — type code 'knt', material b (SPEC.md §5.2)
     case 'knt':
-      return renderKnot(d, scaleFactor);
+      return renderKnotClasp(d, scaleFactor);
 
     // Named clasp
     case 'clsp':

@@ -154,7 +154,7 @@ A device is drawn once unless it has a count, up to 10 times (`mbr` has no limit
 | `stc` | 3/16 inch star, for campaigns and service | `b`, `s`, `g`, `w` | `b` | count |
 | `olc` | Oak leaf cluster | `b`, `s`, `g`, `w` | `b` | count |
 | `hg` | Hourglass | `b`, `s`, `g`, `w` | `b` | count |
-| `knt` | Good Conduct knot | `b`, `s`, `g`, `w` | `b` | count |
+| `knt` | Good Conduct clasp | `b`, `s`, `g`, `w` | `b` | count of loops on the one bar |
 | `vd` | V, valor | | | |
 | `cd` | C, combat | | | |
 | `rd` | R, remote | | | |
@@ -197,11 +197,16 @@ The result is one SVG. Sizes below are at the default scale of 96 pixels per inc
 | Star `st` | 30 | 5/16 |
 | Star `stc` | 18 | 3/16 |
 | Oak leaf cluster `olc` | 30 | 5/16 |
+| Hourglass `hg`, height | 30 | 5/16 |
+| Good Conduct clasp `knt`, height | 12 | 1/8 |
 
 - Ribbons in a row are 2 pixels apart, and the two blocks 20 pixels apart.
 - One framed ribbon in a block widens all its columns, so that they stay aligned.
 - Each ribbon is a group labeled with its name, for screen readers.
 - The drawing uses no document-wide IDs, so several racks can share a page.
+
+The regulation length of the Good Conduct clasp is 1 3/8 inches, the full width of the ribbon. It is
+drawn a little shorter, as it is made.
 
 `specifications/` holds the official ribbon designs and sizes that the drawing is tested against.
 

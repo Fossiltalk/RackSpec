@@ -6,7 +6,7 @@ deploy. Other applications can read the same files.
 
 - `ribbons.json`: each ribbon's stripes in order, as width in inches and yarn number, with the source.
 - `yarns.json`: the Defense Department yarn numbers, with their name, palette key and screen color.
-- `dimensions.json`: ribbon, unit emblem, star and oak leaf cluster sizes in inches.
+- `dimensions.json`: ribbon, unit emblem and device sizes in inches.
 
 Fractions of an inch are written as text, such as `"1 3/8"`.
 

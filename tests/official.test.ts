@@ -29,6 +29,7 @@ describe('every collection', () => {
       dimensions: read(`${folder}/dimensions.json`),
       yarns: read(`${folder}/yarns.json`),
       ribbons: read(`${folder}/ribbons.json`),
+      ...(existsSync(new URL(`${folder}/precedence.json`, root)) && { precedence: read(`${folder}/precedence.json`) }),
     })).toEqual([]);
   });
 });
@@ -40,7 +41,7 @@ const collection = () => ({
   name: 'Example',
   ribbon: { width: '36 mm', height: '11 mm' },
   colors: { 'ex-sea': { hex: '#0B5563' } },
-  branches: { ex: { name: 'Example' } },
+  branches: { ex: { name: 'Example', precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
   ribbons: [
     { id: 'ex-a', name: 'A', branch: ['ex'], stripes: '[$ex-sea=125_$white=110_$ex-sea=125]', frame: 'gold' },
     { id: 'ex-b', name: 'B', branch: ['ex'], stripes: '[$white=1_$ex-sea=2]', angle: 45, repeat: '6 mm' },
@@ -49,6 +50,7 @@ const collection = () => ({
     { id: 'ex-e', name: 'E', branch: ['ex'], stripes: '[$white=1]' },
     { id: 'ex-f', name: 'F', branch: ['ex'], stripes: '[$white=1_$ex-sea=1]', angle: -30 },
     { id: 'ex-a2', name: 'A again', branch: ['ex'], aliasOf: 'ex-a' },
+    { id: 'ex-a3', name: 'A, first class', branch: ['ex'], aliasOf: 'ex-a', devices: 'ros' },
   ] as Record<string, any>[],
 });
 const official = () => ({
@@ -63,8 +65,10 @@ const official = () => ({
     'ex-c': { status: 'official', source: 'S', orientation: 'horizontal', stripes: [['5.5', 'white'], ['5.5', 'blue']] },
     'ex-d': { status: 'secondary', source: 'S', width: '20', stripes: [['20', 'white']], stars: { count: 1, diameter: '5', yarn: 'blue' } },
     'ex-e': { status: 'unsourced', reason: 'No source gives widths' },
+    'ex-a3': { status: 'official', source: 'S', devices: 'ros' },
     'ex-f': { status: 'official', source: 'S', angle: -30, stripes: [['7', 'white'], ['7', 'blue']] },
   } as Record<string, any>,
+  precedence: { ex: { source: 'S', order: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
 });
 
 const check = (c: unknown, o: unknown) => checkDesigns(c as Collection, o as OfficialDesigns);
@@ -102,6 +106,18 @@ describe('checkDesigns', () => {
     ['missing stars', c => { delete c.ribbons[3]!.stars; }, '0 woven stars, not 1'],
     ['larger stars', c => { c.ribbons[3]!.stars.diameter = 23; }, 'not 5 across'],
     ['stars of another color', c => { c.ribbons[3]!.stars.color = '$white'; }, 'woven stars are $white'],
+    ['other devices', c => { c.ribbons[7]!.devices = 'ros2'; }, 'the devices are "ros2", not "ros"'],
+    ['devices that are not official', c => { c.ribbons[0]!.devices = 'vd'; }, 'ex-a: the devices are "vd"'],
+    ['devices without a record', (_, o) => { delete o.ribbons['ex-a3']; }, 'no official record of its devices'],
+    ['a record of devices without a source', (_, o) => { delete o.ribbons['ex-a3'].source; }, 'ex-a3: the record has no source'],
+    ['two awards the wrong way round', c => { c.branches.ex.precedence = [['ex-b', 'ex-c'], 'ex-a', '*']; }, 'place 1 in the order of precedence is ["ex-b","ex-c"]'],
+    ['an award missing from the end', c => { c.branches.ex.precedence.pop(); }, 'place 3 in the order of precedence is undefined'],
+    ['an extra award at the end', c => { c.branches.ex.precedence.push('ex-d'); }, 'place 4'],
+    ['another award on the right breast', c => { c.branches.ex.rightBreast = ['ex-a']; }, 'right breast are not left out'],
+    ['an award missing from the right breast', (_, o) => { o.precedence.ex.rightBreast = ['ex-a']; }, 'right breast are not ex-a'],
+    ['an order without a record', (_, o) => { delete o.precedence.ex; }, 'no official record of its order'],
+    ['a missing order', c => { delete c.branches.ex.precedence; }, 'the collection has no order'],
+    ['an order without a source', (_, o) => { delete o.precedence.ex.source; }, 'has no source'],
   ])('finds %s', (_, edit, message) => {
     const [c, o] = [collection(), official()];
     edit(c, o);

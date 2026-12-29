@@ -56,7 +56,20 @@
     "silver": {"hex": "#A8A9AD", "note": "Metallic silver"}
   },
   "branches": {
-    "us-army": {"name": "US Army", "deviceStyle": "row"},
+    "us-army": {"name": "US Army", "deviceStyle": "row", "precedence": [
+      ["army-moh", "navy-moh"], "army-dsc", "navy-cross", "defense-distinguished-service", ["army-dsm", "navy-dsm"],
+      "silver-star", "defense-superior-service", "legion-of-merit", "distinguished-flying-cross", "army-sm",
+      "navy-marine-corps-medal", "bronze-star", "purple-heart", "defense-meritorious-service", "meritorious-service",
+      "air-medal", "joint-commendation", "army-arcom", "navy-commendation", "joint-achievement", "army-aam", "navy-achievement",
+      "army-puc", "navy-puc", "joint-meritorious-unit", "army-vua", "navy-nuc", "army-muc", "navy-muc", "navy-e", "pow-medal",
+      "army-gcm", "navy-gcm", "army-arcam", "american-campaign", "asiatic-pacific-campaign", "eame-campaign", "wwii-victory",
+      "national-defense-service", "korean-service", "armed-forces-expeditionary", "vietnam-service", "southwest-asia-service",
+      "afghanistan-campaign", "iraq-campaign", "inherent-resolve-campaign", "gwot-expeditionary", "gwot-service",
+      "korea-defense-service", "armed-forces-service", "humanitarian-service", "armed-forces-reserve", "army-ncopdr",
+      "army-asr", "army-osr",
+      ["navy-expeditionary", "navy-sea-service-deployment", "navy-arctic-service", "navy-overseas-service"],
+      ["*", "rvn-cross-gallantry"], "un-medal", "nato-medal", "mfo-medal", "rvn-campaign", "in-long-service"
+    ], "rightBreast": ["army-puc", "navy-puc", "joint-meritorious-unit", "army-vua", "navy-nuc", "army-muc", "navy-muc", "navy-e"]},
     "us-navy": {"name": "US Navy", "deviceStyle": "centered"},
     "us-usmc": {"name": "US Marine Corps", "deviceStyle": "centered"},
     "us-af": {"name": "US Air Force", "deviceStyle": "row"},

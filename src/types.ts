@@ -18,7 +18,8 @@ export interface RackSpec {
 export type BranchCode = string; // us-army, us-navy, uk, etc. (SPEC.md §2.1)
 export type UniformType = 'service' | 'dress' | 'mess' | 'parade' | 'working' | 'digital';
 export type DisplayMode = 'full' | 'top3' | 'fav9' | 'mini' | 'mini-full';
-export type RowAlignment = 'c' | 'l' | 'r';
+/** 'tr' puts the top row on the right and centers the others */
+export type RowAlignment = 'c' | 'l' | 'r' | 'tr';
 export type RowSpacing = 0 | 1 | 2;
 export type TextureCode = 'flat' | 'grille';
 
@@ -124,6 +125,8 @@ export interface RegistryEntry extends RibbonArtwork {
   frame?: 'none' | 'gold' | 'silver';
   /** Set when this code is another name for the ribbon with this ID */
   aliasOf?: string;
+  /** Devices that are part of the award, drawn before those that a rack adds */
+  devices?: DeviceToken[];
   /** Width in inches, if it is not the usual one of the branch that wears it */
   width?: number;
   /** The collection it comes from. Its width only applies on that collection's racks. */
@@ -152,6 +155,23 @@ export interface Branch {
   deviceStyle?: DeviceStyle;
   /** Where this branch differs from the collection's size */
   ribbon?: RibbonSize;
+  rows?: BranchRows;
+  /**
+   * Ribbon codes from the highest award to the lowest. A list inside it holds awards of equal rank, and
+   * "*" stands for all awards that are not listed. Only `arrange` uses it.
+   */
+  precedence?: (string | string[])[];
+  /** Codes of the awards worn on the right breast */
+  rightBreast?: string[];
+}
+
+export interface BranchRows {
+  /** Usual number of ribbons in a row, for a program that writes racks. Default: 3 */
+  length?: number;
+  /** Where a row with fewer ribbons goes when ribbons are put in rows. Default: 'top' */
+  short?: 'top' | 'bottom';
+  /** How far each main row sits to the viewer's right of the row below it, such as "2 mm" or "-2 mm" */
+  shift?: string;
 }
 
 /** Lengths such as "32 mm" or "1 3/8 in". The defaults are the US ones. */
@@ -183,13 +203,15 @@ export type Material = 'b' | 's' | 'g' | 'w';
 /** 'row' is one centered row, as in the US Army. 'centered' puts the senior device in the center, as in the US Navy. */
 export type DeviceStyle = 'row' | 'centered';
 
-export interface CollectionRibbon extends Omit<RegistryEntry, 'stripes' | 'aliasOf' | 'width' | 'repeat' | 'collection'> {
+export interface CollectionRibbon extends Omit<RegistryEntry, 'stripes' | 'aliasOf' | 'width' | 'repeat' | 'collection' | 'devices'> {
   /** As in a rack: "[$white=1_#003DA5=2]". Required unless this is an alias. */
   stripes?: string;
   /** How far one run of the stripes reaches before it repeats, such as "8 mm" */
   repeat?: string;
   /** This ribbon's width, if it is not the collection's usual one */
   width?: string;
+  /** Devices that are part of the award, as in a rack: "ros" or "ex-crowns2.vd" */
+  devices?: string;
   /** Another ribbon in this collection that this is a second code for */
   aliasOf?: string;
   /** Where the design comes from */
@@ -204,6 +226,11 @@ export interface RenderOptions {
   collections?: Collection[];
   /** Additional registry entries merged at render time (override built-ins by ID) */
   registry?: RegistryEntry[];
+  /**
+   * Put the rack in its branch's current order of precedence before it is drawn (see `arrange`). Default: false,
+   * which draws it as written.
+   */
+  arrange?: boolean;
   /** Pixels per inch; default 96 */
   scale?: number;
   /** Receives each problem that does not stop rendering, with its code. Default: console.warn */

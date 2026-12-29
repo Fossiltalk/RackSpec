@@ -1,4 +1,8 @@
 export { parse } from './parser.js';
+export { arrange } from './arrange.js';
+export type { ArrangeOptions } from './arrange.js';
+export { encode } from './encode.js';
+export type { Award, AwardList } from './encode.js';
 export { serialize, serializeDecoration } from './serialize.js';
 export { renderLayout } from './renderer.js';
 export { loadRegistry, mergeRegistry, addCollections, resolveSlug, getDefaultRegistry } from './registry.js';
@@ -21,6 +25,7 @@ export type {
   FlagToken,
   DeviceToken,
   Branch,
+  BranchRows,
   Collection,
   CollectionDevice,
   CollectionRibbon,
@@ -41,18 +46,24 @@ export { RackSpecParseError } from './types.js';
 // Convenience: parse + render in one call
 import { parse } from './parser.js';
 import { renderLayout } from './renderer.js';
-import { withWarnings } from './warnings.js';
+import { type AwardList, encode } from './encode.js';
+import { warn, withWarnings } from './warnings.js';
 import type { RenderOptions } from './types.js';
 
 /**
- * Parse a RackSpec DSL v1 string and return an SVG string.
+ * Read a RackSpec DSL v1 string, or a list of awards, and return an SVG string.
  *
- * @param spec  RackSpec DSL string (raw or base64url-encoded)
+ * @param spec  RackSpec DSL string (raw or base64url-encoded), or an unsorted list of awards (see `encode`)
  * @param options  Optional collections, registry overrides, scale factor and warning handler
  * @returns  Complete `<svg>…</svg>` string
  */
-export function renderSpec(spec: string, options?: RenderOptions): string {
-  return withWarnings(options?.onWarning, () => renderLayout(parse(spec, { collections: options?.collections }), options));
+export function renderSpec(spec: string | AwardList, options?: RenderOptions): string {
+  return withWarnings(options?.onWarning, () => {
+    if (typeof spec === 'string') return renderLayout(parse(spec, { collections: options?.collections }), options);
+    // The awards are in order once they are encoded. Drawing reports unknown ribbons again.
+    const text = encode(spec, { ...options, onWarning: (message, code) => { if (code !== 'UNKNOWN_RIBBON') warn(code, message); } });
+    return renderLayout(parse(text, { collections: options?.collections }), { ...options, arrange: false });
+  });
 }
 
 /** Primary entry point: parse a RackSpec DSL string and return SVG. */

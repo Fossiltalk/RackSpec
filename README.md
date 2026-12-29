@@ -3,11 +3,11 @@
 RackSpec describes a military ribbon rack as one line of text and draws it as an SVG.
 
 ```
-rack/v1;br:us-army;army-msm|army-bsm~olcb1.vd,army-ph,army-arcom
+rack/v1;br:us-army;army-bsm~olcb1.vd|army-ph,army-msm,army-arcom
 ```
 
-This is a US Army rack with the Meritorious Service Medal on top. The row below has a Bronze Star
-with one bronze oak leaf cluster and a V device, a Purple Heart and an Army Commendation Medal.
+This is a US Army rack with a Bronze Star Medal on top, with one bronze oak leaf cluster and a V device. The
+row below has a Purple Heart, a Meritorious Service Medal and an Army Commendation Medal.
 
 ## Try it
 
@@ -36,14 +36,33 @@ unknown ribbon code, go to `onWarning` and the rack is still drawn.
 
 | Export | Use |
 | --- | --- |
-| `render(text, options)` | Text to SVG. Options: `scale` (pixels per inch, default 96), `collections` (other countries' ribbons), `registry` (single extra ribbons), `onWarning` |
+| `render(text, options)` | Text, or a list of awards as for `encode`, to SVG. Options: `scale` (pixels per inch, default 96), `collections` (other countries' ribbons), `registry` (single extra ribbons), `arrange` (sort first, default off), `onWarning` |
 | `parse(text, options)` | Text to a rack object. Options: `collections`, `onWarning` |
 | `serialize(rack)` | A rack object back to text |
+| `encode({ branch, awards, header }, options)` | An unsorted list of awards to finished text, by the branch's rules. Options: `collections`, `registry`, `onWarning` |
+| `arrange(rack, options)` | The same rack in its branch's order of precedence, in full rows, to save or draw. Options: `collections`, `registry`, `onWarning` |
 | `renderLayout(rack, options)` | A rack object to SVG |
 | `drawArtwork(ribbon, x, y, width, height)` | One ribbon's stripes, as SVG elements |
 | `checkCollection(file)` | The mistakes in a collection file, as a list |
 | `checkDesigns(file, official)` | How a collection differs from its [official designs](specifications/README.md), as a list |
 | `US`, `ALL_RIBBONS`, `PALETTE` | The built-in collection, and its ribbons and colors |
+
+### From a list of awards
+
+Give `encode` a branch and what someone has earned, in any order. It sorts the awards, splits them into rows and
+puts unit awards on the right breast, as the branch wears them:
+
+```js
+import { encode, render } from 'rackspec';
+
+const text = encode({ branch: 'us-army', awards: ['army-ndsm', 'army-ph', 'army-bsm~olcb1.vd', 'army-puc'] });
+```
+
+No award is dropped: duplicates and unknown codes are kept, with a warning. [SPEC.md, section 9.5](SPEC.md#95-from-a-list-of-awards-to-a-rack)
+lists every case. `render` draws a rack as it is written, or sorts it first with `{ arrange: true }`.
+
+So far only the US Army has an order of precedence. Racks of other US branches stay as written, with a warning.
+Without sorting, an award that comes after a lower one gives a warning too.
 
 ## Add another country or branch
 

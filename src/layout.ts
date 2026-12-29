@@ -8,6 +8,7 @@ import type {
   RibbonArtwork,
 } from './types.js';
 import { type Registry, resolveSlug } from './registry.js';
+import { fillRows } from './arrange.js';
 import { applyDisplayMode } from './display.js';
 import { suggestRibbon } from './suggest.js';
 import { type LoadedDevice, US_SIZE } from './collections.js';
@@ -95,7 +96,7 @@ export function resolveLayout(
     warn('UNKNOWN_BRANCH', `Unknown branch "br:${rack.header.br}", so devices are arranged in one row. Known: ${[...branches].join(', ')}.`);
   }
 
-  const left = layoutBlock(applyDisplayMode(rack), rack.header, registry, 0, 0, scaleFactor);
+  const left = layoutBlock(applyDisplayMode(rack), rack.header, registry, 0, 0, scaleFactor, true);
   let right: LayoutBlock | undefined;
 
   if (rack.rightRows) {
@@ -113,19 +114,12 @@ export function resolveLayout(
 
 /**
  * Enforce the row width. If any row is too long the whole block is re-wrapped in
- * order, keeping full rows at the bottom and the short row on top.
+ * order, with the short row where the branch wears it.
  */
-export function wrapRows(rows: Row[], maxPerRow: number): Row[] {
+export function wrapRows(rows: Row[], maxPerRow: number, shortRow?: 'top' | 'bottom'): Row[] {
   if (rows.every(row => row.length <= maxPerRow)) return rows;
   warn('ROW_TOO_LONG', `A row has more than ${maxPerRow} ribbons (rw:${maxPerRow}) — re-wrapping the rack.`);
-  const tokens = rows.flat();
-  const wrapped: Row[] = [];
-  const topCount = tokens.length % maxPerRow;
-  if (topCount > 0) wrapped.push(tokens.slice(0, topCount));
-  for (let i = topCount; i < tokens.length; i += maxPerRow) {
-    wrapped.push(tokens.slice(i, i + maxPerRow));
-  }
-  return wrapped;
+  return fillRows(rows.flat(), maxPerRow, shortRow);
 }
 
 function layoutBlock(
@@ -135,6 +129,7 @@ function layoutBlock(
   offsetX: number,
   offsetY: number,
   scaleFactor: number,
+  shifted = false,
 ): LayoutBlock {
   const ribbons: LayoutRibbon[] = [];
   const branch = registry.branches.get(header.br);
@@ -148,7 +143,7 @@ function layoutBlock(
   // Devices shrink on ribbons that are lower than the US ones they are sized for
   const deviceScale = scaleFactor * Math.min(1, (size.height * 96) / RIBBON_H);
 
-  const rows = wrapRows(inputRows, maxPerRow).map(row =>
+  const rows = wrapRows(inputRows, maxPerRow, branch?.shortRow).map(row =>
     row.map(token => {
       const visuals = resolveRibbonVisuals(token, registry, header.br);
       const { entry } = visuals;
@@ -167,14 +162,19 @@ function layoutBlock(
   const rowWidth = (row: { width: number }[]) => row.reduce((sum, r) => sum + cell(r), 0) + (row.length - 1) * gap;
   const fullRowWidth = Math.max(maxPerRow * cellW + (maxPerRow - 1) * gap, ...rows.map(rowWidth));
 
+  // Each row is a step to the side of the one below it. The whole block stays right of offsetX.
+  const step = (branch?.rowShift ?? 0) * 96 * scaleFactor * (shifted ? 1 : 0);
+  const lift = (rowIdx: number) => Math.round(step >= 0 ? step * (rows.length - 1 - rowIdx) : -step * rowIdx);
+  const totalWidth = fullRowWidth + Math.max(lift(0), lift(rows.length - 1));
+
   let currentY = offsetY;
 
   // Rows are ordered top-to-bottom (row[0] = topmost displayed)
   rows.forEach((row, rowIdx) => {
     const spare = fullRowWidth - rowWidth(row);
-    let x = offsetX;
-    if (header.ra === 'c') x += Math.round(spare / 2);
-    else if (header.ra === 'r') x += spare;
+    let x = offsetX + lift(rowIdx);
+    if (header.ra === 'r' || (header.ra === 'tr' && rowIdx === 0)) x += spare;
+    else if (header.ra !== 'l') x += Math.round(spare / 2);
 
     const rowH = row.some(r => r.visuals.frame) ? frameH : rh;
 
@@ -189,7 +189,7 @@ function layoutBlock(
         height,
         ...visuals,
         deviceScale,
-        devices: computeDevicePositions(token.decorations, width, height, deviceScale, branch?.deviceStyle, registry.devices),
+        devices: computeDevicePositions([...(entry?.devices ?? []), ...token.decorations], width, height, deviceScale, branch?.deviceStyle, registry.devices),
       });
       x += cell(ribbon) + gap;
     });
@@ -197,7 +197,7 @@ function layoutBlock(
     currentY += rowH + (rowIdx < rows.length - 1 ? rowSpacingPx : 0);
   });
 
-  return { ribbons, totalWidth: fullRowWidth, totalHeight: currentY - offsetY };
+  return { ribbons, totalWidth, totalHeight: currentY - offsetY };
 }
 
 // ─── Visual resolution ────────────────────────────────────────────────────────

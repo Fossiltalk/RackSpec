@@ -8,6 +8,8 @@ same files.
 - `ribbons.json`: each ribbon's stripes in order, as width and color number, with the source.
 - `yarns.json`: the source's own color numbers or names, with their name, palette key and screen color.
 - `dimensions.json`: `unit`, which is `in` or `mm`, then ribbon and device sizes.
+- `precedence.json`, if the collection has any order of precedence: for each branch its `source`, and `order` as
+  in the collection.
 
 Every width and size is text without its unit, such as `"1 3/8"` or `"32"`.
 
@@ -20,10 +22,14 @@ A record in `ribbons.json` can also have these. What it leaves out, the ribbon m
 | `repeat` | Width of one run of the stripes, measured across them. The stripes must add up to it |
 | `width` | This ribbon's width, if it is not `ribbonWidth` |
 | `frame` | `gold` or `silver` |
+| `devices` | Devices that are part of the award, as in the collection |
 | `stars` | Woven stars: `count`, `diameter` and `yarn` |
 
 Without a `repeat`, stripes must add up to the width of the ribbon. Horizontal ones add up to
 `horizontalWeaveWidth`, or the height if there is none, and slanted ones to any total.
+
+A second code for a ribbon needs a record only if it sets its own `devices`: a `status`, `source` and `devices`,
+without stripes.
 
 ## Status
 

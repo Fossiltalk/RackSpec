@@ -1,9 +1,11 @@
 import us from '../collections/us.json';
-import type { Collection, CollectionRibbon, DeviceStyle, Material, RegistryEntry, RegistryStripe } from './types.js';
+import type { Collection, CollectionRibbon, DeviceStyle, DeviceToken, Material, RegistryEntry, RegistryStripe } from './types.js';
+import { materialDevicePattern, parseDecorationList } from './decorations.js';
 import { DEVICE_CODES } from './device-codes.js';
 import { readLength } from './lengths.js';
 import { paletteColor } from './palette.js';
 import { MAX_BANDS, parseStripes } from './stripes.js';
+import { withWarnings } from './warnings.js';
 
 /** The built-in collection. Its ribbon and color names came before collections, so they have no prefix. */
 export const US = us as Collection;
@@ -18,11 +20,12 @@ const KEYS = {
   collection: ['format', 'id', 'name', 'ribbon', 'colors', 'branches', 'devices', 'ribbons'],
   size: ['width', 'height', 'gap'],
   color: ['hex', 'note'],
-  branch: ['name', 'deviceStyle', 'ribbon'],
+  branch: ['name', 'deviceStyle', 'ribbon', 'rows', 'precedence', 'rightBreast'],
+  rows: ['length', 'short', 'shift'],
   device: ['name', 'height', 'box', 'layers', 'materials', 'count', 'source', 'note'],
   layer: ['path', 'fill'],
   ribbon: [
-    'id', 'name', 'branch', 'stripes', 'orientation', 'angle', 'repeat', 'width', 'stars', 'authorizedDevices', 'frame', 'aliasOf',
+    'id', 'name', 'branch', 'stripes', 'orientation', 'angle', 'repeat', 'width', 'stars', 'devices', 'authorizedDevices', 'frame', 'aliasOf',
     'source', 'note',
   ],
 };
@@ -37,11 +40,19 @@ export const US_SIZE: Size = { width: 11 / 8, height: 3 / 8, gap: 1 / 48 };
 /** Sizes outside these are taken for mistakes */
 const LIMITS: Record<keyof Size, [least: number, most: number]> = { width: [0.4, 3], height: [0.15, 1.5], gap: [0, 0.5] };
 const DEVICE_LIMITS: [number, number] = [0.05, 1.5];
+const MOST_SHIFT = 0.5;
 
 export interface LoadedBranch {
   name: string;
   deviceStyle: DeviceStyle;
   size: Size;
+  /** How far each main row sits to the right of the one below it, in inches */
+  rowShift: number;
+  shortRow: 'top' | 'bottom';
+  rowLength: number;
+  rightBreast: Set<string>;
+  /** Rank of each listed ribbon code, 0 for the highest */
+  precedence?: Map<string, number>;
   collection: string;
 }
 
@@ -133,6 +144,21 @@ function read(file: unknown): LoadedCollection {
     const read = (key: keyof Size) => (size[key] === undefined ? base[key] : checkLength(`${where}: "${key}"`, size[key], LIMITS[key]));
     return { width: read('width'), height: read('height'), gap: read('gap') };
   };
+  const readRows = (where: string, rows: unknown = {}): Pick<LoadedBranch, 'rowShift' | 'shortRow' | 'rowLength'> => {
+    if (!isObject(rows)) {
+      errors.push(`${where} must be an object.`);
+      return { rowShift: 0, shortRow: 'top', rowLength: 3 };
+    }
+    checkKeys(where, rows, KEYS.rows);
+    const { length = 3, short = 'top', shift = '0 in' } = rows;
+    if (!Number.isInteger(length) || (length as number) < 1 || (length as number) > 10) {
+      errors.push(`${where}: "length" must be a whole number from 1 to 10.`);
+    }
+    if (short !== 'top' && short !== 'bottom') unknown.push(`${where}: short "${short}" is not known, so "top" is used.`);
+    const back = isText(shift) && shift.startsWith('-');
+    const rowShift = checkLength(`${where}: "shift"`, back ? (shift as string).slice(1) : shift, [0, MOST_SHIFT]) * (back ? -1 : 1);
+    return { rowShift, shortRow: short === 'bottom' ? 'bottom' : 'top', rowLength: length as number };
+  };
   /** Standard colors stay as names. The collection's own become hex, so that a ribbon can be drawn on its own. */
   const resolveColor = (where: string) => (ref: string): string => {
     const name = ref.slice(1);
@@ -175,6 +201,8 @@ function read(file: unknown): LoadedCollection {
       name: branch.name,
       deviceStyle: deviceStyle === 'centered' ? 'centered' : 'row',
       size: readSize(`Branch "${code}": "ribbon"`, branch.ribbon, result.size),
+      rightBreast: new Set(),
+      ...readRows(`Branch "${code}": "rows"`, branch.rows),
       collection: id,
     });
   }
@@ -227,6 +255,28 @@ function read(file: unknown): LoadedCollection {
     if (clash) errors.push(`Device "${type}${clash}" reads the same as "${type}" with the material "${clash}".`);
   }
 
+  const materialDevice = materialDevicePattern([devices]);
+  /** Devices that are part of an award, written as in a rack */
+  const readDevices = (where: string, text: unknown): DeviceToken[] => {
+    if (typeof text !== 'string') {
+      errors.push(`${where}: "devices" must be text, such as "ros.vd".`);
+      return [];
+    }
+    const read = withWarnings(() => {}, () => parseDecorationList(text, materialDevice));
+    for (const part of read.unknown) errors.push(`${where}: device "${part}" cannot be read.`);
+    return read.decorations.flatMap(d => {
+      if (d.kind === 'flag') {
+        errors.push(`${where}: "devices" cannot hold a frame. Use "frame".`);
+        return [];
+      }
+      if (!DEVICE_CODES.has(d.typeCode) && !devices.has(d.typeCode)) {
+        unknown.push(`${where}: device "${d.typeCode}" is not known.`);
+        return [];
+      }
+      return [d];
+    });
+  };
+
   if (!Array.isArray(file.ribbons)) {
     errors.push('"ribbons" must be a list.');
     return result;
@@ -262,6 +312,7 @@ function read(file: unknown): LoadedCollection {
         if (ribbon[key] !== undefined) errors.push(`${where} is an alias, so "${key}" belongs in "${aliasOf}".`);
       }
     }
+    const ownDevices = ribbon.devices === undefined ? undefined : readDevices(where, ribbon.devices);
     if (errors.length > before) continue;
 
     const entry = {
@@ -270,6 +321,7 @@ function read(file: unknown): LoadedCollection {
       branch: ribbon.branch,
       collection: id,
       ...(ribbon.authorizedDevices !== undefined && { authorizedDevices: ribbon.authorizedDevices }),
+      ...(ownDevices && { devices: ownDevices }),
     } as RegistryEntry;
     for (const code of entry.authorizedDevices ?? []) {
       if (!DEVICE_CODES.has(code) && !devices.has(code)) unknown.push(`${where}: device "${code}" is not known.`);
@@ -288,6 +340,33 @@ function read(file: unknown): LoadedCollection {
     const original = own.get(target as string);
     if (original) Object.assign(alias, { ...original, ...alias, aliasOf: target });
     else errors.push(`Ribbon "${alias.id}" must be an alias of a ribbon with its own artwork, not "${target}".`);
+  }
+
+  const codes = new Set(result.ribbons.map(r => r.id)).add('*');
+  for (const [code, branch] of branches) {
+    const { precedence, rightBreast = [] } = (file.branches as Record<string, Record<string, unknown>>)[code]!;
+    if (!isTextList(rightBreast)) {
+      errors.push(`Branch "${code}": "rightBreast" must be a list of ribbon codes.`);
+    } else {
+      for (const award of rightBreast) {
+        if (!codes.has(award) || award === '*') errors.push(`Branch "${code}": "rightBreast": there is no ribbon "${award}".`);
+      }
+      branch.rightBreast = new Set(rightBreast);
+    }
+    if (precedence === undefined) continue;
+    const where = `Branch "${code}": "precedence"`;
+    if (!Array.isArray(precedence) || !precedence.every(rank => isText(rank) || isTextList(rank))) {
+      errors.push(`${where} must be a list of ribbon codes, or of lists of them.`);
+      continue;
+    }
+    branch.precedence = new Map();
+    for (const [rank, awards] of precedence.entries()) {
+      for (const award of [awards].flat()) {
+        if (!codes.has(award)) errors.push(`${where}: there is no ribbon "${award}".`);
+        if (branch.precedence.has(award)) errors.push(`${where} has "${award}" twice.`);
+        branch.precedence.set(award, rank);
+      }
+    }
   }
   return result;
 

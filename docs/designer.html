@@ -654,6 +654,10 @@
         <button class="seg-btn" data-ra="r">Right</button>
         <button class="seg-btn" data-ra="tr" title="The top row on the right, clear of the lapel, and the others centered">Top right</button>
       </label>
+      <label title="Puts ribbons in the branch's order of precedence, in full rows, and unit awards on the right breast where the branch wears them there. Moving a ribbon by hand turns this off.">
+        <input type="checkbox" id="auto-order" checked>
+        Sort by precedence
+      </label>
       <label>
         Row gap
         <select class="setting-select" id="dsl-spacing">
@@ -680,6 +684,8 @@
     </div>
     <div class="import-notes" id="import-notes" role="status"></div>
 
+    <div class="import-notes" id="order-notes" role="status"></div>
+
     <div class="preview-area" id="preview-area">
       <div class="preview-empty" id="preview-empty">Add ribbons to see a preview</div>
     </div>
@@ -705,7 +711,7 @@
 </div>
 
 <script type="module">
-import { ALL_RIBBONS, drawArtwork, render, parse, serialize, serializeDecoration } from './rackspec.js';
+import { ALL_RIBBONS, US, arrange, drawArtwork, render, parse, serialize, serializeDecoration } from './rackspec.js';
 import {
   DEVICE_CONTROLS, MAX_COUNT, getDevice, setDevice, getFrame, setFrame, getPosition, setPosition, unlistedDevices,
 } from './designer-model.js';
@@ -744,6 +750,7 @@ const state = {
   blocks: { left: [], right: [] },
   activeBlock: 'left',  // where clicked ribbons go
   selected: null,       // { block, rowIdx, colIdx }
+  sorted: true,         // whether changes put the ribbons in order of precedence
   unknown: {},          // parts of an imported rack that this version does not know, kept for export
 };
 
@@ -1069,15 +1076,51 @@ function refresh() {
   schedulePreview();
 }
 
+/** Puts the ribbons in order, if that is on, and keeps the same one selected */
+function applyOrder() {
+  const notes = document.getElementById('order-notes');
+  notes.textContent = '';
+  if (!state.sorted) return;
+  const chosen = selectedRibbon();
+  const { left, right } = state.blocks;
+  const { leftRows, rightRows } = arrange(
+    { version: 'rack/v1', header: state.header, leftRows: left, rightRows: right.flat().length > 0 ? right : undefined },
+    { onWarning: (message, code) => {
+      if (left.flat().length === 0) return; // reported by the preview
+      notes.textContent = code === 'NO_PRECEDENCE'
+        ? 'There is no order of precedence for this branch yet, so ribbons stay in the order you add them.'
+        : message;
+    } },
+  );
+  state.blocks = { left: leftRows, right: rightRows ?? [] };
+  if (!chosen) return;
+  for (const [block, rows] of Object.entries(state.blocks)) {
+    rows.forEach((row, rowIdx) => {
+      const colIdx = row.indexOf(chosen);
+      if (colIdx !== -1) state.selected = { block, rowIdx, colIdx };
+    });
+  }
+}
+
+function setSorted(on) {
+  state.sorted = on;
+  document.getElementById('auto-order').checked = on;
+  applyOrder();
+  refresh();
+}
+
 function addRibbon(id) {
   const rows = state.blocks[state.activeBlock];
   if (rows.length === 0 || rows.at(-1).length >= state.header.rw) rows.push([]);
   rows.at(-1).push({ ref: { kind: 'slug', id }, decorations: [] });
+  applyOrder();
   renderRows();
   schedulePreview();
 }
 
 function addEmptyRow(block) {
+  // Rows of one's own would be filled up again
+  setSorted(false);
   state.blocks[block].push([]);
   state.activeBlock = block;
   renderRows();
@@ -1090,6 +1133,7 @@ function deleteRow(block, rowIdx) {
     else if (s.rowIdx > rowIdx) s.rowIdx--;
   }
   state.blocks[block].splice(rowIdx, 1);
+  applyOrder();
   refresh();
 }
 
@@ -1111,13 +1155,14 @@ function moveRibbon(direction) {
   const [toRow, toCol] = target;
   [rows[rowIdx][colIdx], rows[toRow][toCol]] = [rows[toRow][toCol], rows[rowIdx][colIdx]];
   state.selected = { block, rowIdx: toRow, colIdx: toCol };
-  refresh();
+  setSorted(false);
 }
 
 function removeSelected() {
   const { block, rowIdx, colIdx } = state.selected;
   state.blocks[block][rowIdx].splice(colIdx, 1);
   state.selected = null;
+  applyOrder();
   refresh();
 }
 
@@ -1147,7 +1192,8 @@ function importDSL(dslString) {
   state.selected = null;
 
   syncSettings();
-  refresh();
+  // An imported rack stays as it was written
+  setSorted(false);
 }
 
 function syncSettings() {
@@ -1203,10 +1249,15 @@ samplePicker.addEventListener('change', () => {
 function setHeader(field, value) {
   state.header = { ...state.header, [field]: value };
   syncSettings();
-  schedulePreview();
+  applyOrder();
+  refresh();
 }
 
-document.getElementById('dsl-branch').addEventListener('change', e => setHeader('br', e.target.value));
+document.getElementById('dsl-branch').addEventListener('change', e => {
+  state.header.rw = US.branches[e.target.value]?.rows?.length ?? 3;
+  setHeader('br', e.target.value);
+});
+document.getElementById('auto-order').addEventListener('change', e => setSorted(e.target.checked));
 document.getElementById('dsl-uniform').addEventListener('change', e => setHeader('ut', e.target.value));
 document.getElementById('dsl-display').addEventListener('change', e => setHeader('dm', e.target.value));
 document.getElementById('dsl-spacing').addEventListener('change', e => setHeader('sp', Number(e.target.value)));

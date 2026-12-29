@@ -6,15 +6,15 @@ export const EXAMPLES = [
   },
   {
     name: 'With devices',
-    spec: 'rack/v1;br:us-army;ut:service;rw:3;army-bsm~olcb1,army-ph~olcb1,army-arcom|army-ndsm,army-gwots,army-gcm~knt1',
+    spec: 'rack/v1;br:us-army;ut:service;rw:3;army-bsm~olcb1,army-ph~olcb1,army-arcom|army-gcm~knt1,army-ndsm,army-gwots',
   },
   {
     name: 'Short top row (centered)',
-    spec: 'rack/v1;br:us-army;ut:service;rw:3;ra:c;army-bsm,army-ph|army-ndsm,army-gwots,army-arcom|army-gcm',
+    spec: 'rack/v1;br:us-army;ut:service;rw:3;ra:c;army-bsm|army-ph,army-arcom,army-gcm|army-ndsm,army-gwots,army-asr',
   },
   {
     name: 'Unit citation with frame',
-    spec: 'rack/v1;br:us-army;ut:service;rw:3;army-puc~@f:gold,army-ph,army-bsm|army-arcom,army-ndsm,army-gcm',
+    spec: 'rack/v1;br:us-army;ut:service;rw:3;army-bsm,army-ph,army-arcom|army-gcm,army-ndsm,army-gwots;army-puc',
   },
   {
     name: 'Henry',

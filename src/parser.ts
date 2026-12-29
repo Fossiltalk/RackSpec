@@ -26,7 +26,7 @@ const BRANCH_RE = /^[a-z0-9-]+$/;
 const SLUG_CHARS_RE = /^[a-z0-9-]+$/;
 
 /** Far longer than any real rack. Keeps a rack from a link from freezing the page (SPEC.md §7.1). */
-const MAX_LENGTH = 10_000;
+export const MAX_LENGTH = 10_000;
 
 // ─── Public entry point ───────────────────────────────────────────────────────
 

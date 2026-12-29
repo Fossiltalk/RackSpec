@@ -1,0 +1,20 @@
+{
+  "us-army": {
+    "source": "DA PAM 670-1, 22-4 (categories) and 22-5 (within each), as published at ar670.com. The list puts other services' service medals after the Army's and before foreign awards without ranking them, and foreign decorations by date of receipt. Unit awards on the right side: 22-10c.",
+    "order": [
+      ["army-moh", "navy-moh"], "army-dsc", "navy-cross", "defense-distinguished-service", ["army-dsm", "navy-dsm"],
+      "silver-star", "defense-superior-service", "legion-of-merit", "distinguished-flying-cross", "army-sm",
+      "navy-marine-corps-medal", "bronze-star", "purple-heart", "defense-meritorious-service", "meritorious-service",
+      "air-medal", "joint-commendation", "army-arcom", "navy-commendation", "joint-achievement", "army-aam", "navy-achievement",
+      "army-puc", "navy-puc", "joint-meritorious-unit", "army-vua", "navy-nuc", "army-muc", "navy-muc", "navy-e", "pow-medal",
+      "army-gcm", "navy-gcm", "army-arcam", "american-campaign", "asiatic-pacific-campaign", "eame-campaign", "wwii-victory",
+      "national-defense-service", "korean-service", "armed-forces-expeditionary", "vietnam-service", "southwest-asia-service",
+      "afghanistan-campaign", "iraq-campaign", "inherent-resolve-campaign", "gwot-expeditionary", "gwot-service",
+      "korea-defense-service", "armed-forces-service", "humanitarian-service", "armed-forces-reserve", "army-ncopdr",
+      "army-asr", "army-osr",
+      ["navy-expeditionary", "navy-sea-service-deployment", "navy-arctic-service", "navy-overseas-service"],
+      ["*", "rvn-cross-gallantry"], "un-medal", "nato-medal", "mfo-medal", "rvn-campaign", "in-long-service"
+    ],
+    "rightBreast": ["army-puc", "navy-puc", "joint-meritorious-unit", "army-vua", "navy-nuc", "army-muc", "navy-muc", "navy-e"]
+  }
+}

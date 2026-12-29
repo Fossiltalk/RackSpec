@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderSpec } from '../src/index.js';
 
-const NINE = 'army-msm,army-bsm,army-ph|army-arcom,army-aam,army-gcm|army-ndsm,army-gwots,army-asr';
+const NINE = 'army-bsm,army-ph,army-msm|army-arcom,army-aam,army-gcm|army-ndsm,army-gwots,army-asr';
 
 function draw(header: string, rows: string) {
   const warnings: string[] = [];
@@ -11,15 +11,15 @@ function draw(header: string, rows: string) {
 
 describe('display mode', () => {
   it('top3 draws only the first three main ribbons, in one row', () => {
-    expect(draw('dm:top3;', NINE)).toEqual(draw('', 'army-msm,army-bsm,army-ph'));
+    expect(draw('dm:top3;', NINE)).toEqual(draw('', 'army-bsm,army-ph,army-msm'));
   });
 
   it('top3 fills its row from the rows below', () => {
-    expect(draw('dm:top3;', 'army-msm|army-bsm,army-ph,army-arcom')).toEqual(draw('', 'army-msm,army-bsm,army-ph'));
+    expect(draw('dm:top3;', 'army-bsm|army-ph,army-msm,army-arcom')).toEqual(draw('', 'army-bsm,army-ph,army-msm'));
   });
 
   it('top3 ignores a long row that it does not draw in full', () => {
-    expect(draw('dm:top3;', 'army-msm,army-bsm,army-ph,army-arcom').warnings).toEqual([]);
+    expect(draw('dm:top3;', 'army-bsm,army-ph,army-msm,army-arcom').warnings).toEqual([]);
   });
 
   it('top3 keeps a rack of fewer than three, and the right breast', () => {

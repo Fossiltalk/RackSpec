@@ -17,6 +17,8 @@ export interface OfficialDesigns {
   /** The source's own color numbers or names, each with the palette or collection color that shows it */
   yarns: Record<string, { name: string; palette: string; hex: string | null }>;
   ribbons: Record<string, OfficialRibbon>;
+  /** Each branch's order of precedence, written as in its collection */
+  precedence?: Record<string, { source: string; order: (string | string[])[]; rightBreast?: string[] }>;
 }
 
 export interface OfficialRibbon {
@@ -69,6 +71,27 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
     const hex = colorOf(yarn.palette);
     if (!hex) problems.push(`Color ${number}: there is no color "${yarn.palette}".`);
     else if (yarn.hex && hex !== yarn.hex) problems.push(`Color ${number}: "${yarn.palette}" is ${hex}, not ${yarn.hex}.`);
+  }
+
+  const orders = official.precedence ?? {};
+  for (const code of new Set([...collection.branches.keys(), ...Object.keys(orders)])) {
+    const drawn = file.branches?.[code]?.precedence;
+    const record = orders[code];
+    if (!drawn && !record) continue;
+    const right = (codes: string[] = []) => [...codes].sort().join(', ');
+    if (record && right(record.rightBreast) !== right(file.branches?.[code]?.rightBreast)) {
+      problems.push(`${code}: the awards on the right breast are not ${right(record.rightBreast) || 'left out'}.`);
+    }
+    if (!record) problems.push(`${code}: there is no official record of its order of precedence.`);
+    else if (!record.source) problems.push(`${code}: the order of precedence has no source.`);
+    else if (!drawn) problems.push(`${code}: the collection has no order of precedence.`);
+    else {
+      const at = record.order.findIndex((rank, i) => JSON.stringify(rank) !== JSON.stringify(drawn[i]));
+      if (at !== -1 || drawn.length !== record.order.length) {
+        const place = at === -1 ? record.order.length : at;
+        problems.push(`${code}: place ${place + 1} in the order of precedence is ${JSON.stringify(drawn[place])}, not ${JSON.stringify(record.order[place])}.`);
+      }
+    }
   }
 
   const own = new Map(collection.ribbons.filter(r => !r.aliasOf).map(r => [r.id, r]));

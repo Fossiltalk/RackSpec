@@ -156,9 +156,20 @@ export interface Branch {
   /** Where this branch differs from the collection's size */
   ribbon?: RibbonSize;
   rows?: BranchRows;
+  /**
+   * Ribbon codes from the highest award to the lowest. A list inside it holds awards of equal rank, and
+   * "*" stands for all awards that are not listed. Only `arrange` uses it.
+   */
+  precedence?: (string | string[])[];
+  /** Codes of the awards worn on the right breast */
+  rightBreast?: string[];
 }
 
 export interface BranchRows {
+  /** Usual number of ribbons in a row, for a program that writes racks. Default: 3 */
+  length?: number;
+  /** Where a row with fewer ribbons goes when ribbons are put in rows. Default: 'top' */
+  short?: 'top' | 'bottom';
   /** How far each main row sits to the viewer's right of the row below it, such as "2 mm" or "-2 mm" */
   shift?: string;
 }
@@ -215,6 +226,11 @@ export interface RenderOptions {
   collections?: Collection[];
   /** Additional registry entries merged at render time (override built-ins by ID) */
   registry?: RegistryEntry[];
+  /**
+   * Put the rack in its branch's current order of precedence before it is drawn (see `arrange`). Default: false,
+   * which draws it as written.
+   */
+  arrange?: boolean;
   /** Pixels per inch; default 96 */
   scale?: number;
   /** Receives each problem that does not stop rendering, with its code. Default: console.warn */

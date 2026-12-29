@@ -13,7 +13,7 @@ applications can read the same files.
   `ribbonGap` if the collection sets a `gap`. If the source forbids a gap, write `"0"` here and `"0 mm"` there. The
   US file also has the sizes of the built-in devices.
 - `devices.json`, if the collection adds devices: each one's `status` and `source` as for ribbons, `height`,
-  `width` if the source gives it, `materials` as in the collection, and `colors`, the color numbers of the parts that
+  `width` if the source gives it, `materials` and `stack` as in the collection, and `colors`, the color numbers of the parts that
   have a `fill`.
 - `branches.json`, if a branch has rows, groups, a device style or a ribbon size of its own: for each one its
   `source`, or the `status` `unsourced` and a `reason`, and any of `deviceStyle`, `rowLength`, `shortRow` (`top` or

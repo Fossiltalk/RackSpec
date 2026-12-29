@@ -1,4 +1,4 @@
-import type { AwardGroup, Collection } from './types.js';
+import type { AwardGroup, Collection, DeviceStack } from './types.js';
 import { loadCollection } from './collections.js';
 import { paletteColor } from './palette.js';
 import { readLength } from './lengths.js';
@@ -47,6 +47,8 @@ export interface OfficialDevice {
   width?: string;
   /** Materials it comes in, the usual one first */
   materials?: string[];
+  /** Where it is worn beside another device, as in the collection */
+  stack?: DeviceStack;
   /** Color numbers of the parts that are the same in every material */
   colors?: string[];
 }
@@ -158,6 +160,7 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
     }
     const list = (materials: string[] = []) => materials.join(', ') || 'none';
     if (list(device.materials) !== list(record.materials)) problems.push(`${type}: the materials are ${list(device.materials)}, not ${list(record.materials)}.`);
+    if (device.stack !== record.stack) problems.push(`${type}: it is worn ${device.stack ?? 'beside'} other devices, not ${record.stack ?? 'beside'} them.`);
     const fills = [...new Set(device.layers.flatMap(({ fill }) => fill ?? []))];
     const colors = record.colors ?? [];
     for (const fill of fills) if (!colors.some(number => sameColor(fill, number))) problems.push(`${type}: a part is ${fill}, which is not one of its official colors.`);

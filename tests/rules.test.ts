@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '../src/index.js';
-import type { Branch, Collection } from '../src/index.js';
+import type { Branch, Collection, CollectionDevice, DeviceStack } from '../src/index.js';
 import { run } from './encoding.js';
 
 /**
@@ -110,5 +110,75 @@ describe('groups of awards', () => {
     const codes: string[] = [];
     render(list, { collections: [file], onWarning: (_, code) => codes.push(code) });
     expect(codes.filter(c => c === 'GROUP_LIMIT')).toHaveLength(1);
+  });
+});
+
+describe('devices that share a place', () => {
+  // Each is 10 wide in its box and has its own height in 1/96 inch, which is a pixel
+  const shape = (height: number, stack?: DeviceStack): CollectionDevice =>
+    ({ name: 'x', height: `${height / 96} in`, box: [height, height], layers: [{ path: `M0,0H${height}` }], materials: ['g'], count: true, ...(stack && { stack }) });
+  const file: Collection = {
+    ...country({ 'qq-x': {}, 'qq-y': { deviceStyle: 'centered' } }),
+    devices: {
+      'qq-main': shape(12), 'qq-top': shape(5, 'above'), 'qq-foot': shape(6, 'below'), 'qq-back': shape(16, 'behind'), 'qq-on': shape(8, 'front'),
+    },
+  };
+  file.ribbons.push({ id: 'qq-built', name: 'built', branch: ['qq-x'], stripes: '[$white=1]', devices: 'qq-main' });
+
+  /** What is drawn, from back to front, as size and center. The ribbon is 132 by 36, at 4, 4. */
+  const drawn = (devices: string, ribbon = '[$white=1]', branch = 'qq-x') => {
+    const svg = render(`rack/v1;br:${branch};rw:1;tx:flat;${ribbon}~${devices}`, { collections: [file], onWarning() {} });
+    return [...svg.matchAll(/translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\) translate\(-([\d.]+)/g)]
+      .map(m => ({ size: Math.round(Number(m[4]) * 2 * Number(m[3]) * 10) / 10, x: Number(m[1]) - 70, y: Number(m[2]) - 22 }));
+  };
+
+  it('go above and below the one written before them, as a column in the middle', () => {
+    // 5 + 1 + 12 + 1 + 6 = 25 high
+    expect(drawn('qq-main.qq-foot.qq-top')).toEqual([
+      { size: 12, x: 0, y: -0.5 }, { size: 5, x: 0, y: -10 }, { size: 6, x: 0, y: 9.5 },
+    ]);
+  });
+
+  it('can be three high above one device', () => {
+    const [main, ...bars] = drawn('qq-main1.qq-top3');
+    expect(bars.map(b => b.x)).toEqual([0, 0, 0]);
+    expect(new Set(bars.map(b => b.y)).size).toBe(3);
+    expect(bars.every((b, i) => b.y < (i === 0 ? main! : bars[i - 1]!).y)).toBe(true);
+  });
+
+  it('go behind or in front, without moving it', () => {
+    expect(drawn('qq-main.qq-on.qq-back')).toEqual([{ size: 16, x: 0, y: 0 }, { size: 12, x: 0, y: 0 }, { size: 8, x: 0, y: 0 }]);
+  });
+
+  it('join a device that is built into the award', () => {
+    expect(drawn('qq-foot', 'qq-built')).toEqual(drawn('qq-main.qq-foot'));
+  });
+
+  it('leave a row of others as it was', () => {
+    const plain = drawn('qq-main.qq-main.qq-main');
+    const stacked = drawn('qq-main.qq-main.qq-foot.qq-main');
+    expect(stacked.filter(d => d.size === 12).map(d => d.x)).toEqual(plain.map(d => d.x));
+    expect(stacked.find(d => d.size === 6)!.x).toBe(plain[1]!.x);
+  });
+
+  it('join the next device when they are written first, and one with the same position', () => {
+    expect(drawn('qq-foot.qq-main')).toEqual(drawn('qq-main.qq-foot'));
+    const [left, foot, right] = drawn('qq-main@l.qq-foot@l.qq-main@r');
+    expect(foot!.x).toBe(left!.x);
+    expect(right!.x).toBeGreaterThan(left!.x);
+    expect(drawn('qq-main@l.qq-main@r.qq-foot')[2]!.x).toBe(right!.x);
+  });
+
+  it('are drawn alone, or as a column, without a device to join', () => {
+    expect(drawn('qq-foot')).toEqual([{ size: 6, x: 0, y: 0 }]);
+    expect(drawn('qq-top3').map(d => [d.x, d.y])).toEqual([[0, 6], [0, 0], [0, -6]]);
+  });
+
+  it('shrink to stay on the ribbon, in both styles', () => {
+    for (const branch of ['qq-x', 'qq-y']) {
+      const column = drawn('qq-main.qq-top6.qq-foot2', undefined, branch);
+      expect(column).toHaveLength(9);
+      for (const { size, y } of column) expect(Math.abs(y) + size / 2).toBeLessThanOrEqual(17);
+    }
   });
 });

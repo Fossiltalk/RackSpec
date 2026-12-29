@@ -199,6 +199,8 @@ export interface RibbonSize {
 }
 
 /** A device that a collection adds (SPEC.md §9.2) */
+export type DeviceStack = 'above' | 'below' | 'behind' | 'front';
+
 export interface CollectionDevice {
   name: string;
   height: string;
@@ -210,6 +212,11 @@ export interface CollectionDevice {
   materials?: Material[];
   /** Whether a count draws that many */
   count?: boolean;
+  /**
+   * Where it goes on a ribbon that has another device: on top of that one in a column, or below it, or centered
+   * behind it or in front of it. Default: beside it
+   */
+  stack?: DeviceStack;
   source?: string;
   note?: string;
 }

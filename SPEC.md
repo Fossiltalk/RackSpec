@@ -503,7 +503,15 @@ devices in 5.2: `ex-crowns2@l` is two silver crowns at the left quarter.
 | `layers` | One to 10 paths, from back to front. Each has a `path`, in the commands of an SVG path, and can have a `fill` color. One without a `fill` is drawn in the material, with an outline. Required |
 | `materials` | List of the material letters it comes in. The first is the default. Without it, every layer needs a `fill` |
 | `count` | `true` if a count draws that many |
+| `stack` | Where it goes on a ribbon with another device: `above` or `below` it in a column, or centered `behind` it or in `front` of it. Without `stack` it goes beside it |
 | `source`, `note` | As for ribbons |
+
+A device with `stack` shares the place of the device written before it, or of the next one if it comes first. Devices
+that are built into an award come before those that the rack adds. Any number can share one place: with a bar that goes
+`above`, `num:3.ex-crown.ex-bar3` is a 3 and, next to it, a crown under three bars. The bars are in the order written,
+from the nearest to the farthest. If it has a position such as `@l`, it only joins a device with the same one. With no
+other device to join, it is drawn as any other, and more of them form a column on it. A column that is too high
+for the ribbon is drawn smaller.
 
 A code cannot equal another one with a material letter, such as `ex-crowns` beside a silver `ex-crown`.
 

@@ -1,5 +1,5 @@
 import us from '../collections/us.json';
-import type { AwardGroup, Collection, CollectionRibbon, DeviceStyle, DeviceToken, Material, RegistryEntry, RegistryStripe } from './types.js';
+import type { AwardGroup, Collection, CollectionRibbon, DeviceStack, DeviceStyle, DeviceToken, Material, RegistryEntry, RegistryStripe } from './types.js';
 import { materialDevicePattern, parseDecorationList } from './decorations.js';
 import { DEVICE_CODES } from './device-codes.js';
 import { readLength } from './lengths.js';
@@ -23,7 +23,7 @@ const KEYS = {
   branch: ['name', 'deviceStyle', 'ribbon', 'rows', 'precedence', 'rightBreast', 'groups'],
   group: ['name', 'awards', 'most'],
   rows: ['length', 'short', 'shift', 'lapel'],
-  device: ['name', 'height', 'box', 'layers', 'materials', 'count', 'source', 'note'],
+  device: ['name', 'height', 'box', 'layers', 'materials', 'count', 'stack', 'source', 'note'],
   layer: ['path', 'fill'],
   ribbon: [
     'id', 'name', 'branch', 'stripes', 'orientation', 'angle', 'repeat', 'width', 'stars', 'devices', 'authorizedDevices', 'frame', 'aliasOf',
@@ -68,6 +68,7 @@ export interface LoadedDevice {
   layers: { path: string; fill?: string }[];
   materials: Material[];
   count: boolean;
+  stack?: DeviceStack;
 }
 
 const DEVICE_TYPE_RE = /^[a-z0-9]+-[a-z]+$/;
@@ -75,6 +76,7 @@ const DEVICE_TYPE_RE = /^[a-z0-9]+-[a-z]+$/;
 const PATH_RE = /^[Mm][MLHVCSQTAZmlhvcsqtaz0-9eE\s,.+-]*$/;
 const MAX_PATH = 5000;
 const MAX_LAYERS = 10;
+const STACKS: DeviceStack[] = ['above', 'below', 'behind', 'front'];
 const MATERIALS: Material[] = ['b', 's', 'g', 'w'];
 
 /** A collection that has been checked and is ready to draw from */
@@ -231,6 +233,9 @@ function read(file: unknown): LoadedCollection {
       errors.push(`${where} needs a "box", the width and height that its paths are drawn in.`);
       continue;
     }
+    if (device.stack !== undefined && !STACKS.includes(device.stack as DeviceStack)) {
+      unknown.push(`${where}: stack "${device.stack}" is not known, so it goes beside other devices.`);
+    }
     if (!Array.isArray(materials) || !materials.every(m => MATERIALS.includes(m))) {
       errors.push(`${where}: "materials" must be a list of ${MATERIALS.join(', ')}.`);
       continue;
@@ -248,6 +253,7 @@ function read(file: unknown): LoadedCollection {
       box: [box[0], box[1]],
       materials,
       count: device.count === true,
+      ...(STACKS.includes(device.stack as DeviceStack) && { stack: device.stack as DeviceStack }),
       layers: layers.map((layer: unknown) => {
         if (!isObject(layer) || !isText(layer.path) || layer.path.length > MAX_PATH || !PATH_RE.test(layer.path)) {
           errors.push(`${where}: each layer needs a "path" of SVG path commands, up to ${MAX_PATH} characters.`);

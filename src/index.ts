@@ -28,6 +28,7 @@ export type {
   BranchRows,
   Collection,
   CollectionDevice,
+  DeviceStack,
   CollectionRibbon,
   Material,
   RibbonSize,

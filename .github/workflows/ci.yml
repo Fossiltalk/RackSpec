@@ -30,3 +30,8 @@ jobs:
 
       - name: Build library
         run: npm run build
+
+      - name: Check that the package can be imported
+        run: |
+          echo "import { render } from 'rackspec'; render('rack/v1;br:us-army;army-bsm');" | node --input-type=module
+          node -e "require('rackspec').render('rack/v1;br:us-army;army-bsm')"

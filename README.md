@@ -17,15 +17,12 @@ with one bronze oak leaf cluster and a V device, a Purple Heart and an Army Comm
 
 ## Use it in code
 
-The package is not ready to install from npm. Build it and import the file:
-
 ```sh
-npm ci
-npm run build   # writes dist/index.js (ES module) and dist/index.cjs
+npm install github:Fossiltalk/RackSpec
 ```
 
 ```js
-import { render } from './dist/index.js';
+import { render } from 'rackspec';
 
 const svg = render('rack/v1;br:us-army;army-bsm~olcb1,army-ph', {
   onWarning: message => console.log(message),
@@ -52,12 +49,13 @@ unknown ribbon code, go to `onWarning` and the rack is still drawn.
 ## Development
 
 ```sh
+npm ci              # installs and builds
 npm test            # includes the official ribbon designs
 npm run typecheck
 npx vitest run -u   # accept an intended change to the pictures in tests/gallery
 ```
 
-To run the site locally, build, then copy `dist/index.js` to `docs/rackspec.js` and serve `docs/`.
+To run the site locally, run `npm run build`, then copy `dist/index.js` to `docs/rackspec.js` and serve `docs/`.
 Pull requests must pass the tests before they can merge, and `main` deploys to the site.
 
 To add a ribbon, follow [specifications/README.md](specifications/README.md#changing-a-file-here).

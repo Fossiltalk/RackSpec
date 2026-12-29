@@ -19,11 +19,11 @@ const HEX_COLOR_RE = /^#[0-9A-F]{6}$/;
 const KEYS = {
   collection: ['format', 'id', 'name', 'ribbon', 'colors', 'branches', 'everyBranch', 'devices', 'ribbons', 'samples'],
   sample: ['name', 'rack', 'note'],
-  size: ['width', 'height', 'gap'],
+  size: ['width', 'height', 'gap', 'evenWidth'],
   color: ['hex', 'note'],
   branch: ['name', 'deviceStyle', 'ribbon', 'rows', 'precedence', 'rightBreast', 'groups'],
   group: ['name', 'awards', 'most'],
-  rows: ['length', 'short', 'shift', 'lapel'],
+  rows: ['length', 'short', 'shift', 'edge', 'lapel'],
   device: ['name', 'height', 'box', 'layers', 'materials', 'count', 'stack', 'source', 'note'],
   layer: ['path', 'fill'],
   ribbon: [
@@ -37,10 +37,12 @@ export interface Size {
   width: number;
   height: number;
   gap: number;
+  /** Width of every ribbon in a rack that asks for one width */
+  evenWidth?: number;
 }
 export const US_SIZE: Size = { width: 11 / 8, height: 3 / 8, gap: 1 / 48 };
 /** Sizes outside these are taken for mistakes */
-const LIMITS: Record<keyof Size, [least: number, most: number]> = { width: [0.4, 3], height: [0.15, 1.5], gap: [0, 0.5] };
+const LIMITS: Record<keyof Size, [least: number, most: number]> = { width: [0.4, 3], height: [0.15, 1.5], gap: [0, 0.5], evenWidth: [0.4, 3] };
 const DEVICE_LIMITS: [number, number] = [0.05, 1.5];
 const MOST_SHIFT = 0.5;
 
@@ -50,6 +52,8 @@ export interface LoadedBranch {
   size: Size;
   /** How far each main row sits to the right of the one below it, in inches */
   rowShift: number;
+  /** Side where full main rows line up. Without one, they are centered. */
+  edge?: 'left' | 'right';
   shortRow: 'top' | 'bottom';
   rowLength: number;
   /** Most ribbons in each upper row of a rack that stays clear of the lapel, from the top */
@@ -172,16 +176,16 @@ function read(written: unknown): LoadedCollection {
       return base;
     }
     checkKeys(where, size, KEYS.size);
-    const read = (key: keyof Size) => (size[key] === undefined ? base[key] : checkLength(`${where}: "${key}"`, size[key], LIMITS[key]));
-    return { width: read('width'), height: read('height'), gap: read('gap') };
+    const read = <K extends keyof Size>(key: K) => (size[key] === undefined ? base[key] : checkLength(`${where}: "${key}"`, size[key], LIMITS[key]));
+    return { width: read('width'), height: read('height'), gap: read('gap'), evenWidth: read('evenWidth') };
   };
-  const readRows = (where: string, rows: unknown = {}): Pick<LoadedBranch, 'rowShift' | 'shortRow' | 'rowLength' | 'lapel'> => {
+  const readRows = (where: string, rows: unknown = {}): Pick<LoadedBranch, 'rowShift' | 'edge' | 'shortRow' | 'rowLength' | 'lapel'> => {
     if (!isObject(rows)) {
       errors.push(`${where} must be an object.`);
       return { rowShift: 0, shortRow: 'top', rowLength: 3, lapel: [] };
     }
     checkKeys(where, rows, KEYS.rows);
-    const { length = 3, short = 'top', shift = '0 in', lapel = [] } = rows;
+    const { length = 3, short = 'top', shift = '0 in', edge, lapel = [] } = rows;
     if (!isRowLength(length)) {
       errors.push(`${where}: "length" must be a whole number from 1 to 10.`);
     }
@@ -189,9 +193,10 @@ function read(written: unknown): LoadedCollection {
       errors.push(`${where}: "lapel" must be a list of at most 10 whole numbers from 1 to 10.`);
     }
     if (short !== 'top' && short !== 'bottom') unknown.push(`${where}: short "${short}" is not known, so "top" is used.`);
+    if (edge !== undefined && edge !== 'left' && edge !== 'right') unknown.push(`${where}: edge "${edge}" is not known, so rows are centered.`);
     const back = isText(shift) && shift.startsWith('-');
     const rowShift = checkLength(`${where}: "shift"`, back ? (shift as string).slice(1) : shift, [0, MOST_SHIFT]) * (back ? -1 : 1);
-    return { rowShift, shortRow: short === 'bottom' ? 'bottom' : 'top', rowLength: length as number, lapel: lapel as number[] };
+    return { rowShift, edge: edge === 'left' || edge === 'right' ? edge : undefined, shortRow: short === 'bottom' ? 'bottom' : 'top', rowLength: length as number, lapel: lapel as number[] };
   };
   /** Standard colors stay as names. The collection's own become hex, so that a ribbon can be drawn on its own. */
   const resolveColor = (where: string) => (ref: string): string => {

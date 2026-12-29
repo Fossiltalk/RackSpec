@@ -120,6 +120,7 @@ before the first row.
 | `ra` | Alignment of rows with fewer than `rw` ribbons, see 3 | `c`, `l`, `r`, `tr` | `c` |
 | `sp` | Space between rows: none, 1/8 inch or 1/4 inch **[Q3]** | `0`, `1`, `2` | `0` |
 | `tx` | Texture: smooth or woven | `flat`, `grille` | `grille` |
+| `wd` | Ribbon widths: each its own, or one for all if the branch allows it, see 9.1 | `own`, `even` | `own` |
 
 A value that is not listed gives a warning and the default is used. An unknown field gives a warning
 and is ignored. If a known field appears twice, the last one counts.
@@ -329,7 +330,7 @@ does not:
 | Warning | Cause |
 | --- | --- |
 | `UNKNOWN_FIELD` | A header field that is not in section 2 |
-| `INVALID_FIELD_VALUE` | A value that its field does not list |
+| `INVALID_FIELD_VALUE` | A value that its field does not list, or `wd:even` in a branch that has no `evenWidth` |
 | `EXTRA_BLOCK` | A row block after the second |
 | `UNKNOWN_COLOR` | A color that is not hex or in the palette |
 | `UNKNOWN_DECORATION` | A decoration that cannot be read, or a device type that is not in 5.2 |
@@ -486,9 +487,14 @@ A length is a number or fraction with `in` or `mm`: `"32 mm"`, `"0.5 in"` or `"1
 | `width` | Width of a ribbon | `1 3/8 in` | 0.4 to 3 inches |
 | `height` | Height of a ribbon | `3/8 in` | 0.15 to 1.5 inches |
 | `gap` | Space between ribbons in a row | `1/48 in` | 0 to 0.5 inches |
+| `evenWidth` | The one width that a wearer can choose for every ribbon | none | 0.4 to 3 inches |
 
 The branch of the rack decides the size of every ribbon on it, whichever country gave the award. A ribbon with
 a `width` of its own keeps it only on the racks of its own collection.
+
+Some countries let the wearer have all ribbons at one width. The country's file says which with `evenWidth`, and the rack
+asks for it with `wd:even`. Every ribbon on the rack, foreign ones too, then has that width, and its stripes keep their
+proportions. In a branch without an `evenWidth`, `wd:even` does nothing and gives a warning.
 
 Rows are placed one above the other. Rows that overlap cannot be described yet.
 
@@ -531,10 +537,23 @@ A code cannot equal another one with a material letter, such as `ex-crowns` besi
 | `length` | Usual number of ribbons in a row, from 1 to 10. A program that writes racks starts with it as `rw` | `3` |
 | `short` | Where a short row goes when ribbons are put in rows: `top` or `bottom` | `top` |
 | `shift` | How far each main row sits to the viewer's right of the row below it, up to 0.5 inches, such as `"2 mm"`. A minus sign moves the upper rows to the left instead | none |
+| `edge` | `left` or `right`, as the viewer sees it: the side where full main rows line up, whatever the widths of their ribbons | none: rows are centered |
 | `lapel` | Most ribbons in each of the upper rows, from the top, in a rack with `ra:tr`. `[2]` is a top row of two, and `[1, 2]` a row of one above a row of two | none |
 
 `length` never changes how a rack is drawn: one without `rw` has rows of 3 in every branch. Rows are aligned
 first and then shifted. The right breast is not shifted.
+
+With an `edge`, that side of the rack is a straight line, slanted if there is a `shift`:
+
+- Rows of `rw` ribbons are lined up on that side and then shifted. With `ra:tr`, so are the rows beside the lapel if
+  the `edge` is `right`.
+- A short row that `ra` centers goes under the center of the row above it, without a shift. One that is above all of the
+  lined up rows goes over the center of the row below it.
+- A short row that `ra` puts on the side of the `edge` is treated as a full row. On the other side, it is lined up there with
+  the row above or below it, and shifted.
+- If no row is lined up, the ones with the most ribbons are.
+
+The right breast has no `edge`.
 
 Whether the lapel is in the way depends on the wearer and the jacket, so the rack says it, with `ra:tr`, and `lapel`
 says what the branch does about it. It counts whenever ribbons are put in rows: by an encoder, when a rack is put in

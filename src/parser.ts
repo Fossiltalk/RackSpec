@@ -130,6 +130,7 @@ const HEADER_VALUES = {
   ra: ['c', 'l', 'r', 'tr'],
   sp: ['0', '1', '2'],
   tx: ['flat', 'grille'],
+  wd: ['own', 'even'],
 };
 const HEADER_KEYS = new Set(['br', ...Object.keys(HEADER_VALUES)]);
 
@@ -148,6 +149,7 @@ function buildHeader(br: string, fields: Map<string, string>): Header {
     ra: parseRowAlignment(fields.get('ra')),
     sp: parseRowSpacing(fields.get('sp')),
     tx: fields.get('tx') === 'flat' ? 'flat' : 'grille',
+    wd: fields.get('wd') === 'even' ? 'even' : 'own',
   };
 }
 

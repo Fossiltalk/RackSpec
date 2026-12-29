@@ -17,12 +17,12 @@ const collection = () => ({
   format: 'rack-collection/v1',
   id: 'ex',
   name: 'Example',
-  ribbon: { width: '36 mm', height: '11 mm', gap: '0 mm' },
+  ribbon: { width: '36 mm', height: '11 mm', gap: '0 mm', evenWidth: '30 mm' },
   colors: { 'ex-sea': { hex: '#0B5563' } },
   devices: {
     'ex-swords': { name: 'Swords', height: '7 mm', box: [12, 7], layers: [{ path: 'M0,0L12,7' }, { path: 'M0,0L6,7', fill: '$ex-sea' }], materials: ['g', 's'], count: true, stack: 'below' },
   } as Record<string, any>,
-  branches: { ex: { name: 'Example', deviceStyle: 'centered', rows: { short: 'bottom', shift: '-2 mm', lapel: [1, 3] }, groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }], precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
+  branches: { ex: { name: 'Example', deviceStyle: 'centered', rows: { short: 'bottom', shift: '-2 mm', edge: 'right', lapel: [1, 3] }, groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }], precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
   ribbons: [
     { id: 'ex-a', name: 'A', branch: ['ex'], stripes: '[$ex-sea=125_$white=110_$ex-sea=125]', frame: 'gold' },
     { id: 'ex-b', name: 'B', branch: ['ex'], stripes: '[$white=1_$ex-sea=2]', angle: 45, repeat: '6 mm' },
@@ -35,9 +35,9 @@ const collection = () => ({
   ] as Record<string, any>[],
 });
 const official = () => ({
-  dimensions: { unit: 'mm', ribbonWidth: '36', ribbonHeight: '11', ribbonGap: '0' } as Record<string, string>,
+  dimensions: { unit: 'mm', ribbonWidth: '36', ribbonHeight: '11', ribbonGap: '0', evenWidth: '30' } as Record<string, string>,
   devices: { 'ex-swords': { status: 'official', source: 'S', height: '7', width: '12', materials: ['g', 's'], count: true, stack: 'below', colors: ['blue'] } } as Record<string, any>,
-  branches: { ex: { source: 'S', deviceStyle: 'centered', rowLength: '3', shortRow: 'bottom', rowShift: '-2', lapel: [1, 3], groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }] } } as Record<string, any>,
+  branches: { ex: { source: 'S', deviceStyle: 'centered', rowLength: '3', shortRow: 'bottom', rowShift: '-2', edge: 'right', lapel: [1, 3], groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }] } } as Record<string, any>,
   yarns: {
     blue: { name: 'Blue', palette: 'ex-sea', hex: '#0B5563' as string | null },
     white: { name: 'White', palette: 'white', hex: null as string | null, accepted: '#FFFFFF' },
@@ -114,6 +114,12 @@ describe('checkDesigns', () => {
     ['another row length', c => { c.branches.ex.rows.length = 4; }, 'ex: a row has 4 ribbons, not 3'],
     ['another ribbon size of a branch', c => { c.branches.ex.ribbon = { height: '10 mm' }; }, 'ex: the ribbon height is 10, not 11'],
     ['other rows beside the lapel', c => { c.branches.ex.rows.lapel = [1, 2]; }, 'the rows beside the lapel are 1, 2, not 1, 3'],
+    ['another edge', c => { c.branches.ex.rows.edge = 'left'; }, 'full rows line up on the left, but the record says right'],
+    ['a missing edge', c => { delete c.branches.ex.rows.edge; }, 'full rows are centered'],
+    ['a missing record of the edge', (_, o) => { delete o.branches.ex.edge; }, 'the record says nothing about an edge'],
+    ['another width for all ribbons', (_, o) => { o.dimensions.evenWidth = '31'; }, 'the one width for all ribbons is 30, not 31'],
+    ['no width for all ribbons', c => { delete c.ribbon.evenWidth; }, 'the one width for all ribbons is left out, not 30'],
+    ['a missing record of the width for all', (_, o) => { delete o.dimensions.evenWidth; }, 'the one width for all ribbons is 30, not left out'],
     ['a missing record of the lapel', (_, o) => { delete o.branches.ex.lapel; }, 'the rows beside the lapel are 1, 3, not left out'],
     ['a group with another limit', c => { c.branches.ex.groups[0].most = 1; }, 'no official record of the group 1 of ex-a, ex-b, ex-c'],
     ['a group in another order', c => { c.branches.ex.groups[0].awards.reverse(); }, 'no official record of the group 2 of ex-c'],
@@ -158,7 +164,7 @@ it('takes a record for every branch, as the collection can', () => {
   const records = {
     ...o,
     precedence: { '*': o.precedence.ex },
-    branches: { '*': o.branches.ex, 'ex-b': { shortRow: 'top', rowShift: '0', lapel: [], rowLength: 5 } },
+    branches: { '*': o.branches.ex, 'ex-b': { shortRow: 'top', rowShift: '0', edge: 'none', lapel: [], rowLength: 5 } },
   } as unknown as OfficialDesigns;
   expect([...checkDesigns(country, records), ...checkDrawing(country, records)]).toEqual([]);
   country.branches!['ex-b']!.precedence = ['ex-b'];
@@ -217,6 +223,7 @@ describe('checkDrawing', () => {
     ['another gap', o => { o.dimensions.ribbonGap = '1'; }, 'ex: the gap is drawn'],
     ['another height', o => { o.dimensions.ribbonHeight = '10'; }, 'is drawn'],
     ['a frame', o => { delete o.ribbons['ex-a'].frame; }, 'ex-a: is drawn'],
+    ['another width for all ribbons', o => { o.dimensions.evenWidth = '31'; }, 'in a rack of one width is drawn'],
     ['rows shifted the other way', o => { o.branches.ex.rowShift = '2'; }, 'ex: the upper row is drawn'],
     ['rows shifted by another length', o => { o.branches.ex.rowShift = '-2.5'; }, 'ex: the upper row is drawn'],
     ['other rows beside the lapel', o => { o.branches.ex.lapel = [2, 3]; }, 'are drawn beside the lapel, not 2, 3, 4'],

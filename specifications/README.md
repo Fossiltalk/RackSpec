@@ -11,15 +11,15 @@ applications can read the same files.
   `accepted` is the screen color that was chosen. The tests hold a color to either one, but only `hex` is official.
 - `dimensions.json`: `unit`, which is `in` or `mm`, then `ribbonWidth` and `ribbonHeight`, and
   `ribbonGap` if the collection sets a `gap`. If the source forbids a gap, write `"0"` here and `"0 mm"` there. It can
-  also have a `source`, and `unsourced`, with the reason for each size that no source gives, such as
+  also have `evenWidth`, if the source lets a wearer have all ribbons at one width, a `source`, and `unsourced`, with the reason for each size that no source gives, such as
   `{"ribbonHeight": "No source found. Taken from a similar country."}`. The US file also has the sizes of the built-in devices.
 - `devices.json`, if the collection adds devices: each one's `status` and `source` as for ribbons, `height`,
   `width` if the source gives it, `materials`, `count` and `stack` as in the collection, and `colors`, the color numbers of the parts that
   have a `fill`.
 - `branches.json`, if a branch has rows, groups, a device style or a ribbon size of its own: for each one its
   `source`, or the `status` `unsourced` and a `reason`, and any of `deviceStyle`, `rowLength`, `shortRow` (`top` or
-  `bottom`), `rowShift` (with a minus sign if the upper rows sit to the left), `lapel` and `groups` as in the
-  collection, `ribbonWidth`, `ribbonHeight` and `ribbonGap`. What a record leaves out must have the usual value.
+  `bottom`), `rowShift` (with a minus sign if the upper rows sit to the left), `edge` (`left`, `right` or `none`), `lapel` and `groups` as in the
+  collection, `ribbonWidth`, `ribbonHeight`, `ribbonGap` and `evenWidth`. What a record leaves out must have the usual value.
 - `unrecorded.json`, if something in the collection has not been compared with a source yet: `authorizedDevices` with the
   reason. It is then not checked, so a new country should not need it.
 - `precedence.json`, if the collection has any order of precedence: for each branch its `source`, and `order` as

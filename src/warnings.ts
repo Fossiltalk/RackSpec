@@ -12,7 +12,8 @@ export type WarningCode =
   | 'ROW_TOO_LONG'
   | 'TOO_MANY_DEVICES'
   | 'DISPLAY'
-  | 'INVALID_REGISTRY_ENTRY';
+  | 'INVALID_REGISTRY_ENTRY'
+  | 'UNKNOWN_COLLECTION_PART';
 
 export type WarningHandler = (message: string, code: WarningCode) => void;
 

@@ -1,10 +1,11 @@
-import type { RegistryEntry } from './types.js';
-import { ALL_RIBBONS } from './data/ribbons/index.js';
-import { paletteColor } from './data/palette.js';
+import type { Branch, Collection, RegistryEntry } from './types.js';
+import { US, loadCollection, loadCollections } from './collections.js';
+import { paletteColor } from './palette.js';
 import { warn } from './warnings.js';
 
 export interface Registry {
   entries: Map<string, RegistryEntry>;
+  branches: Map<string, Branch>;
 }
 
 // ─── Load / merge ─────────────────────────────────────────────────────────────
@@ -21,7 +22,7 @@ export function loadRegistry(entries: RegistryEntry[]): Registry {
     }
     map.set(entry.id, entry);
   }
-  return { entries: map };
+  return { entries: map, branches: new Map() };
 }
 
 export function mergeRegistry(base: Registry, overrides: RegistryEntry[]): Registry {
@@ -33,7 +34,18 @@ export function mergeRegistry(base: Registry, overrides: RegistryEntry[]): Regis
     }
     merged.set(entry.id, entry);
   }
-  return { entries: merged };
+  return { entries: merged, branches: base.branches };
+}
+
+/** Adds collections to a registry. Their names cannot clash, because each starts with its collection's id. */
+export function addCollections(base: Registry, files: Collection[]): Registry {
+  const entries = new Map(base.entries);
+  const branches = new Map(base.branches);
+  for (const { ribbons, branches: added } of loadCollections(files)) {
+    for (const ribbon of ribbons) entries.set(ribbon.id, ribbon);
+    for (const [code, branch] of added) branches.set(code, branch);
+  }
+  return { entries, branches };
 }
 
 export function resolveSlug(registry: Registry, id: string): RegistryEntry | null {
@@ -62,7 +74,8 @@ let _defaultRegistry: Registry | null = null;
 
 export function getDefaultRegistry(): Registry {
   if (!_defaultRegistry) {
-    _defaultRegistry = loadRegistry(ALL_RIBBONS);
+    const { ribbons, branches } = loadCollection(US);
+    _defaultRegistry = { ...loadRegistry(ribbons), branches };
   }
   return _defaultRegistry;
 }

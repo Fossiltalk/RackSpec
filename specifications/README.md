@@ -20,7 +20,7 @@ Fractions of an inch are written as text, such as `"1 3/8"`.
 ## Changing a file here
 
 Change these files only to match the source they cite, never to make a test pass. To add a
-ribbon, add its record here from the source first, then the artwork in `src/data/ribbons`.
+ribbon, add its record here from the source first, then the artwork in `collections/us.json`.
 
 Sources: [32 CFR 578](https://www.govinfo.gov/content/pkg/CFR-2007-title32-vol3/pdf/CFR-2007-title32-vol3-part578.pdf),
 [MIL-DTL-11589 sheets](https://badgesinsignia.emilspec.com/MIL-DTL-11589-101/index.html) (the number after the slash is the sheet) and

@@ -1,0 +1,763 @@
+{
+  "format": "rack-collection/v1",
+  "id": "us",
+  "name": "United States",
+  "colors": {
+    "old-glory-red": {"hex": "#BA0C2F", "note": "67156, PMS 200"},
+    "scarlet": {"hex": "#BA0C2F", "note": "67111, PMS 200"},
+    "cardinal-red": {"hex": "#BA0C2F", "note": "67155, PMS 200"},
+    "apple-red": {"hex": "#D50032", "note": "67153, PMS 199"},
+    "crimson": {"hex": "#A50050", "note": "67112, PMS 220"},
+    "brick-red": {"hex": "#862633", "note": "67113, PMS 202"},
+    "soldier-red": {"hex": "#6F263D", "note": "67157, PMS 209"},
+    "rally-red": {"hex": "#6F263D", "note": "67159, PMS 209"},
+    "purple-heart-purple": {"hex": "#5F249F", "note": "67115, PMS 267"},
+    "imperial-purple": {"hex": "#981E97", "note": "67161, PMS 254"},
+    "purple-violet": {"hex": "#4B2D7F", "note": "Deeper violet/purple"},
+    "old-glory-blue": {"hex": "#012169", "note": "67178, PMS 280"},
+    "imperial-blue": {"hex": "#003DA5", "note": "67175, PMS 293"},
+    "ultramarine-blue": {"hex": "#001489", "note": "67118, PMS Reflex Blue"},
+    "bluebird": {"hex": "#7BAFD4", "note": "67117, PMS 542"},
+    "grotto-blue": {"hex": "#00C1D4", "note": "67165, PMS 3115"},
+    "navy-blue": {"hex": "#041E42", "note": "67179, PMS 282"},
+    "flag-blue": {"hex": "#041E42", "note": "67124, PMS 282"},
+    "cobalt-blue": {"hex": "#00205B", "note": "67122, PMS 281"},
+    "oriental-blue": {"hex": "#0072CE", "note": "67172, PMS 285"},
+    "yale-blue": {"hex": "#0072CE", "note": "67176, PMS 285"},
+    "ostende-blue": {"hex": "#7BAFD4", "note": "67170, PMS 542"},
+    "forget-me-not": {"hex": "#9ADBE8", "note": "67168, PMS 304"},
+    "teal-blue": {"hex": "#003E51", "note": "67121, PMS 3035"},
+    "sky-blue": {"hex": "#87CEEB", "note": "Light sky blue"},
+    "green": {"hex": "#215732", "note": "67129, PMS 357"},
+    "myrtle-green": {"hex": "#007A33", "note": "67190, PMS 356"},
+    "irish-green": {"hex": "#00843D", "note": "67189, PMS 348"},
+    "primitive-green": {"hex": "#009A44", "note": "67188, PMS 347"},
+    "gherkin-green": {"hex": "#4A7729", "note": "67183, PMS 364"},
+    "emerald": {"hex": "#64A70B", "note": "67128, PMS 369"},
+    "mosstone-green": {"hex": "#7A9A01", "note": "67127, PMS 377"},
+    "jungle-green": {"hex": "#115740", "note": "67191, PMS 343"},
+    "golden-yellow": {"hex": "#FFCD00", "note": "67104, PMS 116"},
+    "air-force-yellow": {"hex": "#FFCD00", "note": "67103, PMS 116"},
+    "star-yellow": {"hex": "#FDDA25", "note": "67145, PMS 115"},
+    "lemon-yellow": {"hex": "#FBDE40", "note": "67144, PMS 114"},
+    "yellow": {"hex": "#FFBF3F", "note": "67108, PMS 136"},
+    "goldenlight": {"hex": "#FFC658", "note": "67107, PMS 135"},
+    "old-gold": {"hex": "#C5A028", "note": "67105, approximate: PMS 871 is a metallic ink that looks brown on screen"},
+    "gold": {"hex": "#C5A028", "note": "67106, approximate for the same reason; also used for frames"},
+    "golden-orange": {"hex": "#FF9E1B", "note": "67109, PMS 1375"},
+    "orange": {"hex": "#FC4C02", "note": "67110, PMS 1655"},
+    "persian-orange": {"hex": "#DC7B39", "note": "approximate"},
+    "chamois": {"hex": "#C5B783", "note": "67142, PMS 4525"},
+    "earth-brown": {"hex": "#603D20", "note": "67136, PMS 161"},
+    "spice-brown": {"hex": "#73391D", "note": "67196, PMS 168"},
+    "buff": {"hex": "#F0DC82", "note": "Light buff/straw"},
+    "black": {"hex": "#000000", "note": "67138"},
+    "white": {"hex": "#FFFFFF", "note": "67101"},
+    "silver": {"hex": "#A8A9AD", "note": "Metallic silver"}
+  },
+  "branches": {
+    "us-army": {"name": "US Army", "deviceStyle": "row"},
+    "us-navy": {"name": "US Navy", "deviceStyle": "centered"},
+    "us-usmc": {"name": "US Marine Corps", "deviceStyle": "centered"},
+    "us-af": {"name": "US Air Force", "deviceStyle": "row"},
+    "us-ssf": {"name": "US Space Force", "deviceStyle": "row"},
+    "us-uscg": {"name": "US Coast Guard", "deviceStyle": "centered"}
+  },
+  "ribbons": [
+    {
+      "id": "defense-distinguished-service",
+      "name": "Defense Distinguished Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$bluebird=24_$golden-yellow=16_$scarlet=8_$golden-yellow=16_$bluebird=24]",
+      "authorizedDevices": ["olc", "st"],
+      "source": "MIL-DTL-11589/182"
+    },
+    {
+      "id": "defense-superior-service",
+      "name": "Defense Superior Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$golden-yellow=12_$bluebird=16_$white=12_$scarlet=8_$white=12_$bluebird=16_$golden-yellow=12]",
+      "authorizedDevices": ["olc", "st"],
+      "source": "MIL-DTL-11589/220"
+    },
+    {
+      "id": "defense-meritorious-service",
+      "name": "Defense Meritorious Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$white=4_$crimson=16_$white=14_$bluebird=4_$white=4_$bluebird=4_$white=4_$bluebird=4_$white=14_$crimson=16_$white=4]",
+      "authorizedDevices": ["olc", "st"],
+      "source": "MIL-DTL-11589/234"
+    },
+    {
+      "id": "joint-commendation",
+      "name": "Joint Service Commendation Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$bluebird=16_$white=8_$myrtle-green=6_$white=8_$myrtle-green=12_$white=8_$myrtle-green=6_$white=8_$bluebird=16]",
+      "authorizedDevices": ["olc", "st", "vd"],
+      "source": "MIL-DTL-11589/77"
+    },
+    {
+      "id": "joint-achievement",
+      "name": "Joint Service Achievement Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$old-glory-blue=8_$white=4_$green=8_$white=4_$bluebird=18_$old-glory-red=4_$bluebird=18_$white=4_$green=8_$white=4_$old-glory-blue=8]",
+      "authorizedDevices": ["olc", "st"],
+      "source": "MIL-DTL-11589/293"
+    },
+    {
+      "id": "joint-meritorious-unit",
+      "name": "Joint Meritorious Unit Award",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$bluebird=12_$golden-yellow=8_$bluebird=12_$white=8_$crimson=8_$white=8_$bluebird=12_$golden-yellow=8_$bluebird=12]",
+      "frame": "gold",
+      "authorizedDevices": ["olc", "st"],
+      "source": "MIL-DTL-11589/289"
+    },
+    {
+      "id": "purple-heart",
+      "name": "Purple Heart",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$white=8_$purple-heart-purple=72_$white=8]",
+      "authorizedDevices": ["olc", "st"],
+      "source": "MIL-DTL-11589/126, 32 CFR 578.17"
+    },
+    {
+      "id": "silver-star",
+      "name": "Silver Star",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$ultramarine-blue=6_$white=3_$ultramarine-blue=14_$white=14_$old-glory-red=14_$white=14_$ultramarine-blue=14_$white=3_$ultramarine-blue=6]",
+      "authorizedDevices": ["olc", "st"],
+      "source": "MIL-DTL-11589/136, 32 CFR 578.12"
+    },
+    {
+      "id": "legion-of-merit",
+      "name": "Legion of Merit",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$white=4_$crimson=80_$white=4]",
+      "authorizedDevices": ["olc", "st"],
+      "source": "MIL-DTL-11589/80"
+    },
+    {
+      "id": "distinguished-flying-cross",
+      "name": "Distinguished Flying Cross",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$ultramarine-blue=7_$white=9_$ultramarine-blue=22_$white=3_$old-glory-red=6_$white=3_$ultramarine-blue=22_$white=9_$ultramarine-blue=7]",
+      "authorizedDevices": ["olc", "st", "vd", "cd"],
+      "source": "MIL-DTL-11589/47, 32 CFR 578.14"
+    },
+    {
+      "id": "bronze-star",
+      "name": "Bronze Star Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$white=2_$scarlet=36_$white=2_$ultramarine-blue=8_$white=2_$scarlet=36_$white=2]",
+      "authorizedDevices": ["olc", "st", "vd"],
+      "source": "MIL-DTL-11589/18, 32 CFR 578.16"
+    },
+    {
+      "id": "meritorious-service",
+      "name": "Meritorious Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$crimson=8_$white=16_$crimson=40_$white=16_$crimson=8]",
+      "authorizedDevices": ["olc", "st"],
+      "source": "MIL-DTL-11589/172, 32 CFR 578.18"
+    },
+    {
+      "id": "air-medal",
+      "name": "Air Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$ultramarine-blue=8_$golden-orange=16_$ultramarine-blue=40_$golden-orange=16_$ultramarine-blue=8]",
+      "authorizedDevices": ["olc", "st", "num"],
+      "source": "MIL-DTL-11589/7, 32 CFR 578.19"
+    },
+    {
+      "id": "humanitarian-service",
+      "name": "Humanitarian Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$imperial-purple=12_$white=4_$bluebird=20_$flag-blue=16_$bluebird=20_$white=4_$imperial-purple=12]",
+      "authorizedDevices": ["stc"],
+      "source": "32 CFR 578.35"
+    },
+    {
+      "id": "pow-medal",
+      "name": "Prisoner of War Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$old-glory-red=4_$white=6_$old-glory-blue=4_$white=8_$black=44_$white=8_$old-glory-blue=4_$white=6_$old-glory-red=4]",
+      "authorizedDevices": [],
+      "source": "MIL-DTL-11589/319"
+    },
+    {
+      "id": "mfo-medal",
+      "name": "Multinational Force and Observers Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$persian-orange=6_$jungle-green=2_$white=6_$jungle-green=2_$persian-orange=6]",
+      "authorizedDevices": ["num"],
+      "note": "Order from the New Zealand Defence Force: orange edges, narrow green, white center. Widths are estimated."
+    },
+    {
+      "id": "armed-forces-service",
+      "name": "Armed Forces Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$goldenlight=4_$jungle-green=8_$green=8_$mosstone-green=8_$goldenlight=8_$bluebird=16_$goldenlight=8_$mosstone-green=8_$green=8_$jungle-green=8_$goldenlight=4]",
+      "authorizedDevices": ["stc"],
+      "source": "32 CFR 578.34"
+    },
+    {
+      "id": "armed-forces-reserve",
+      "name": "Armed Forces Reserve Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$bluebird=4_$chamois=2_$bluebird=4_$chamois=2_$bluebird=4_$chamois=24_$bluebird=8_$chamois=24_$bluebird=4_$chamois=2_$bluebird=4_$chamois=2_$bluebird=4]",
+      "authorizedDevices": ["hg", "md", "num"],
+      "source": "MIL-DTL-11589/13"
+    },
+    {
+      "id": "national-defense-service",
+      "name": "National Defense Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$scarlet=28_$white=2_$old-glory-blue=2_$white=2_$scarlet=2_$golden-yellow=16_$scarlet=2_$white=2_$old-glory-blue=2_$white=2_$scarlet=28]",
+      "authorizedDevices": ["stc"],
+      "source": "32 CFR 578.23"
+    },
+    {
+      "id": "armed-forces-expeditionary",
+      "name": "Armed Forces Expeditionary Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$green=6_$golden-yellow=6_$spice-brown=6_$black=6_$bluebird=14_$ultramarine-blue=4_$white=4_$scarlet=4_$bluebird=14_$black=6_$spice-brown=6_$golden-yellow=6_$green=6]",
+      "authorizedDevices": ["stc", "arr"],
+      "source": "32 CFR 578.25"
+    },
+    {
+      "id": "gwot-expeditionary",
+      "name": "Global War on Terrorism Expeditionary Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$bluebird=10_$old-glory-blue=6_$white=4_$old-glory-blue=6_$bluebird=4_$golden-yellow=4_$bluebird=4_$scarlet=12_$bluebird=4_$golden-yellow=4_$bluebird=4_$old-glory-blue=6_$white=4_$old-glory-blue=6_$bluebird=10]",
+      "authorizedDevices": ["stc"],
+      "source": "officialmilitaryribbons.com (a retailer; the official sheet could not be read)"
+    },
+    {
+      "id": "gwot-service",
+      "name": "Global War on Terrorism Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$old-glory-blue=10_$golden-yellow=8_$scarlet=8_$old-glory-blue=4_$white=4_$old-glory-blue=20_$white=4_$old-glory-blue=4_$scarlet=8_$golden-yellow=8_$old-glory-blue=10]",
+      "authorizedDevices": ["stc"],
+      "source": "officialmilitaryribbons.com (a retailer; the official sheet could not be read)"
+    },
+    {
+      "id": "iraq-campaign",
+      "name": "Iraq Campaign Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$scarlet=10_$white=4_$green=2_$white=4_$black=10_$chamois=28_$black=10_$white=4_$green=2_$white=4_$scarlet=10]",
+      "authorizedDevices": ["stc"],
+      "source": "32 CFR 578.30"
+    },
+    {
+      "id": "afghanistan-campaign",
+      "name": "Afghanistan Campaign Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$emerald=5_$scarlet=12_$black=8_$white=14_$scarlet=2_$white=2_$old-glory-blue=2_$white=2_$scarlet=2_$white=14_$black=8_$scarlet=12_$emerald=5]",
+      "authorizedDevices": ["stc"],
+      "source": "32 CFR 578.29"
+    },
+    {
+      "id": "inherent-resolve-campaign",
+      "name": "Inherent Resolve Campaign Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$old-glory-blue=10_$teal-blue=8_$chamois=12_$persian-orange=28_$chamois=12_$teal-blue=8_$old-glory-blue=10]",
+      "authorizedDevices": ["stc"],
+      "note": "Colors from the 2016 Secretary of Defense approval memo. Widths are estimated."
+    },
+    {
+      "id": "korean-service",
+      "name": "Korean Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$white=2_$bluebird=38_$white=8_$bluebird=38_$white=2]",
+      "authorizedDevices": ["stc"],
+      "source": "32 CFR 578.44"
+    },
+    {
+      "id": "korea-defense-service",
+      "name": "Korea Defense Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$myrtle-green=16_$white=4_$myrtle-green=6_$golden-yellow=4_$myrtle-green=6_$ultramarine-blue=16_$myrtle-green=6_$golden-yellow=4_$myrtle-green=6_$white=4_$myrtle-green=16]",
+      "authorizedDevices": ["stc"],
+      "note": "Widths from Wikipedia. Which thin stripe is nearer the center is estimated."
+    },
+    {
+      "id": "vietnam-service",
+      "name": "Vietnam Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$primitive-green=8_$air-force-yellow=20_$old-glory-red=4_$air-force-yellow=10_$old-glory-red=4_$air-force-yellow=10_$old-glory-red=4_$air-force-yellow=20_$primitive-green=8]",
+      "authorizedDevices": ["stc"],
+      "source": "32 CFR 578.26"
+    },
+    {
+      "id": "rvn-cross-gallantry",
+      "name": "Republic of Vietnam Gallantry Cross",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$old-glory-red=2328_$golden-yellow=240_$old-glory-red=40_$golden-yellow=100_$old-glory-red=40_$golden-yellow=280_$old-glory-red=40_$golden-yellow=100_$old-glory-red=40_$golden-yellow=280_$old-glory-red=40_$golden-yellow=100_$old-glory-red=40_$golden-yellow=280_$old-glory-red=40_$golden-yellow=100_$old-glory-red=40_$golden-yellow=280_$old-glory-red=40_$golden-yellow=100_$old-glory-red=40_$golden-yellow=280_$old-glory-red=40_$golden-yellow=100_$old-glory-red=40_$golden-yellow=280_$old-glory-red=40_$golden-yellow=100_$old-glory-red=40_$golden-yellow=280_$old-glory-red=40_$golden-yellow=100_$old-glory-red=40_$golden-yellow=240_$old-glory-red=2328]",
+      "authorizedDevices": ["st"],
+      "source": "MIL-DTL-11589/173"
+    },
+    {
+      "id": "rvn-campaign",
+      "name": "Republic of Vietnam Campaign Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$gherkin-green=4_$white=12_$gherkin-green=20_$white=16_$gherkin-green=20_$white=12_$gherkin-green=4]",
+      "authorizedDevices": ["clsp"],
+      "source": "MIL-DTL-11589/158"
+    },
+    {
+      "id": "american-campaign",
+      "name": "American Campaign Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$oriental-blue=36_$white=12_$black=12_$scarlet=12_$white=12_$oriental-blue=36_$old-glory-blue=8_$white=8_$scarlet=8_$oriental-blue=36_$white=12_$scarlet=12_$black=12_$white=12_$oriental-blue=36]",
+      "authorizedDevices": ["stc"],
+      "source": "32 CFR 578 (2007)"
+    },
+    {
+      "id": "eame-campaign",
+      "name": "European-African-Middle Eastern Campaign Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$earth-brown=36_$irish-green=12_$white=12_$scarlet=12_$irish-green=48_$old-glory-blue=8_$white=8_$scarlet=8_$irish-green=48_$white=12_$black=12_$white=12_$earth-brown=36]",
+      "authorizedDevices": ["stc"],
+      "source": "MIL-DTL-11589/57"
+    },
+    {
+      "id": "asiatic-pacific-campaign",
+      "name": "Asiatic-Pacific Campaign Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$yellow=36_$white=12_$scarlet=12_$white=12_$yellow=48_$old-glory-blue=8_$white=8_$scarlet=8_$yellow=48_$white=12_$scarlet=12_$white=12_$yellow=36]",
+      "authorizedDevices": ["stc"],
+      "source": "MIL-DTL-11589/17"
+    },
+    {
+      "id": "wwii-victory",
+      "name": "World War II Victory Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$imperial-purple=4_$old-glory-blue=6_$myrtle-green=4_$golden-yellow=4_$orange=3_$scarlet=6_$orange=3_$golden-yellow=4_$myrtle-green=4_$old-glory-blue=6_$imperial-purple=4_$white=4_$old-glory-red=72_$white=4_$imperial-purple=4_$old-glory-blue=6_$myrtle-green=4_$golden-yellow=4_$orange=3_$scarlet=6_$orange=3_$golden-yellow=4_$myrtle-green=4_$old-glory-blue=6_$imperial-purple=4]",
+      "authorizedDevices": [],
+      "source": "32 CFR 578, MIL-DTL-11589/149",
+      "note": "The woven rainbows are simplified to 11 bands each."
+    },
+    {
+      "id": "southwest-asia-service",
+      "name": "Southwest Asia Service Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$black=4_$chamois=8_$old-glory-blue=4_$white=4_$old-glory-red=4_$chamois=12_$myrtle-green=6_$black=4_$myrtle-green=6_$chamois=12_$old-glory-red=4_$white=4_$old-glory-blue=4_$chamois=8_$black=4]",
+      "authorizedDevices": ["stc"],
+      "source": "32 CFR 578 (2007)"
+    },
+    {
+      "id": "nato-medal",
+      "name": "NATO Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$yale-blue=10_$white=8_$yale-blue=52_$white=8_$yale-blue=10]",
+      "authorizedDevices": ["clsp"],
+      "source": "32 CFR 578 (2007)"
+    },
+    {
+      "id": "un-medal",
+      "name": "United Nations Medal",
+      "branch": ["us-army", "us-navy", "us-usmc", "us-af", "us-ssf", "us-uscg"],
+      "stripes": "[$bluebird=2_$white=1_$bluebird=12_$white=1_$bluebird=2]",
+      "authorizedDevices": ["clsp"],
+      "note": "Placeholder: each UN mission has its own ribbon, so there is no single design"
+    },
+    {
+      "id": "army-moh",
+      "name": "Medal of Honor (Army)",
+      "branch": ["us-army"],
+      "stripes": "[$bluebird=88]",
+      "stars": {"color": "$white", "diameter": 7, "at": [[0.27, 0.68], [0.37, 0.3], [0.5, 0.5], [0.63, 0.3], [0.73, 0.68]]},
+      "authorizedDevices": [],
+      "source": "MIL-DTL-11589/83",
+      "note": "Five stars forming an M, the middle one centered. The spacing between them is estimated."
+    },
+    {
+      "id": "army-dsc",
+      "name": "Distinguished Service Cross",
+      "branch": ["us-army"],
+      "stripes": "[$old-glory-red=8_$white=4_$imperial-blue=64_$white=4_$old-glory-red=8]",
+      "authorizedDevices": ["olc"],
+      "source": "MIL-DTL-11589/50, 32 CFR 578.10"
+    },
+    {
+      "id": "army-dsm",
+      "name": "Distinguished Service Medal",
+      "branch": ["us-army"],
+      "stripes": "[$scarlet=20_$ultramarine-blue=4_$white=40_$ultramarine-blue=4_$scarlet=20]",
+      "authorizedDevices": ["olc"],
+      "source": "MIL-DTL-11589/52"
+    },
+    {
+      "id": "army-ss",
+      "name": "Silver Star (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "silver-star",
+      "authorizedDevices": ["olc", "vd"]
+    },
+    {
+      "id": "army-lom",
+      "name": "Legion of Merit (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "legion-of-merit",
+      "authorizedDevices": ["olc"]
+    },
+    {
+      "id": "army-dfc",
+      "name": "Distinguished Flying Cross (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "distinguished-flying-cross",
+      "authorizedDevices": ["olc", "vd"]
+    },
+    {
+      "id": "army-sm",
+      "name": "Soldier's Medal",
+      "branch": ["us-army"],
+      "stripes": "[$ultramarine-blue=312_$white=40_$old-glory-red=40_$white=40_$old-glory-red=40_$white=40_$old-glory-red=40_$white=40_$old-glory-red=40_$white=40_$old-glory-red=40_$white=40_$old-glory-red=40_$white=40_$ultramarine-blue=312]",
+      "authorizedDevices": ["olc"],
+      "source": "MIL-DTL-11589/137"
+    },
+    {
+      "id": "army-bsm",
+      "name": "Bronze Star Medal (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "bronze-star",
+      "authorizedDevices": ["olc", "vd"]
+    },
+    {
+      "id": "army-ph",
+      "name": "Purple Heart",
+      "branch": ["us-army"],
+      "aliasOf": "purple-heart",
+      "authorizedDevices": ["olc"]
+    },
+    {
+      "id": "army-msm",
+      "name": "Meritorious Service Medal (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "meritorious-service",
+      "authorizedDevices": ["olc"]
+    },
+    {
+      "id": "army-am",
+      "name": "Air Medal (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "air-medal",
+      "authorizedDevices": ["olc", "num"]
+    },
+    {
+      "id": "army-arcom",
+      "name": "Army Commendation Medal",
+      "branch": ["us-army"],
+      "stripes": "[$white=6_$myrtle-green=25_$white=2_$myrtle-green=4_$white=2_$myrtle-green=4_$white=2_$myrtle-green=4_$white=2_$myrtle-green=4_$white=2_$myrtle-green=25_$white=6]",
+      "authorizedDevices": ["olc", "vd"],
+      "source": "MIL-DTL-11589/37, 32 CFR 578.20"
+    },
+    {
+      "id": "army-arcam",
+      "name": "Army Reserve Components Achievement Medal",
+      "branch": ["us-army"],
+      "stripes": "[$old-gold=20_$ultramarine-blue=8_$white=4_$scarlet=24_$white=4_$ultramarine-blue=8_$old-gold=20]",
+      "authorizedDevices": ["olc"],
+      "source": "32 CFR 578.38"
+    },
+    {
+      "id": "army-aam",
+      "name": "Army Achievement Medal",
+      "branch": ["us-army"],
+      "stripes": "[$green=8_$white=4_$green=8_$white=4_$ultramarine-blue=18_$white=4_$ultramarine-blue=18_$white=4_$green=8_$white=4_$green=8]",
+      "authorizedDevices": ["olc"],
+      "source": "32 CFR 578.21"
+    },
+    {
+      "id": "army-gcm",
+      "name": "Army Good Conduct Medal",
+      "branch": ["us-army"],
+      "stripes": "[$soldier-red=4_$white=4_$soldier-red=4_$white=4_$soldier-red=4_$white=4_$soldier-red=40_$white=4_$soldier-red=4_$white=4_$soldier-red=4_$white=4_$soldier-red=4]",
+      "authorizedDevices": ["knt"],
+      "source": "32 CFR 578.37"
+    },
+    {
+      "id": "army-ncopdr",
+      "name": "NCO Professional Development Ribbon",
+      "branch": ["us-army"],
+      "stripes": "[$green=12_$yellow=8_$green=12_$yellow=4_$flag-blue=16_$yellow=4_$green=12_$yellow=8_$green=12]",
+      "authorizedDevices": ["num"],
+      "source": "32 CFR 578.42"
+    },
+    {
+      "id": "army-asr",
+      "name": "Army Service Ribbon",
+      "branch": ["us-army"],
+      "stripes": "[$scarlet=14_$orange=10_$golden-yellow=6_$emerald=8_$ultramarine-blue=12_$emerald=8_$golden-yellow=6_$orange=10_$scarlet=14]",
+      "authorizedDevices": [],
+      "source": "MIL-DTL-11589/281, 32 CFR 578"
+    },
+    {
+      "id": "army-osr",
+      "name": "Overseas Service Ribbon",
+      "branch": ["us-army"],
+      "stripes": "[$flag-blue=12_$grotto-blue=20_$golden-yellow=4_$brick-red=16_$golden-yellow=4_$grotto-blue=20_$flag-blue=12]",
+      "authorizedDevices": ["num"],
+      "source": "32 CFR 578.40"
+    },
+    {
+      "id": "army-afrm",
+      "name": "Armed Forces Reserve Medal (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "armed-forces-reserve"
+    },
+    {
+      "id": "army-ndsm",
+      "name": "National Defense Service Medal (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "national-defense-service"
+    },
+    {
+      "id": "army-gwots",
+      "name": "Global War on Terrorism Service Medal (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "gwot-service",
+      "authorizedDevices": []
+    },
+    {
+      "id": "army-icm",
+      "name": "Iraq Campaign Medal (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "iraq-campaign"
+    },
+    {
+      "id": "army-swasm",
+      "name": "Southwest Asia Service Medal (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "southwest-asia-service"
+    },
+    {
+      "id": "army-mfo",
+      "name": "Multinational Force and Observers Medal (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "mfo-medal"
+    },
+    {
+      "id": "army-puc",
+      "name": "Presidential Unit Citation (Army)",
+      "branch": ["us-army"],
+      "stripes": "[$ultramarine-blue=88]",
+      "frame": "gold",
+      "authorizedDevices": ["olc"],
+      "source": "32 CFR 578 (2007)"
+    },
+    {
+      "id": "army-vua",
+      "name": "Valorous Unit Award",
+      "branch": ["us-army"],
+      "stripes": "[$old-glory-red=24_$ultramarine-blue=4_$white=1_$ultramarine-blue=6_$white=6_$old-glory-red=6_$white=6_$ultramarine-blue=6_$white=1_$ultramarine-blue=4_$old-glory-red=24]",
+      "frame": "gold",
+      "authorizedDevices": ["olc"],
+      "source": "MIL-DTL-11589/155"
+    },
+    {
+      "id": "army-muc",
+      "name": "Army Meritorious Unit Commendation",
+      "branch": ["us-army"],
+      "stripes": "[$scarlet=88]",
+      "frame": "gold",
+      "authorizedDevices": ["olc"],
+      "source": "MIL-DTL-11589/92"
+    },
+    {
+      "id": "army-jmua",
+      "name": "Joint Meritorious Unit Award (Army)",
+      "branch": ["us-army"],
+      "aliasOf": "joint-meritorious-unit",
+      "authorizedDevices": ["olc"]
+    },
+    {
+      "id": "in-long-service",
+      "name": "Indiana Long Service Medal",
+      "branch": ["us-army"],
+      "stripes": "[$myrtle-green=9_$old-glory-red=9_$goldenlight=5_$myrtle-green=8_$goldenlight=6_$myrtle-green=5_$black=4_$myrtle-green=5_$goldenlight=6_$myrtle-green=8_$goldenlight=5_$old-glory-red=9_$myrtle-green=9]",
+      "authorizedDevices": ["dsk"],
+      "note": "Color order: HQ-INNG 600-8-22, 3-2. Its widths add up to 1-9/16\", more than the ribbon, so these are estimated from a photograph."
+    },
+    {
+      "id": "navy-moh",
+      "name": "Medal of Honor (Navy)",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$bluebird=88]",
+      "stars": {"color": "$white", "diameter": 7, "at": [[0.27, 0.68], [0.37, 0.3], [0.5, 0.5], [0.63, 0.3], [0.73, 0.68]]},
+      "authorizedDevices": [],
+      "source": "MIL-DTL-11589/83",
+      "note": "Five stars forming an M, the middle one centered. The spacing between them is estimated."
+    },
+    {
+      "id": "navy-cross",
+      "name": "Navy Cross",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$navy-blue=36_$white=16_$navy-blue=36]",
+      "authorizedDevices": ["st", "vd"],
+      "source": "MIL-DTL-11589/101"
+    },
+    {
+      "id": "navy-dsm",
+      "name": "Navy Distinguished Service Medal",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$navy-blue=36_$lemon-yellow=16_$navy-blue=36]",
+      "authorizedDevices": ["st"],
+      "source": "MIL-DTL-11589/102"
+    },
+    {
+      "id": "navy-ss",
+      "name": "Silver Star (Navy/USMC)",
+      "branch": ["us-navy", "us-usmc"],
+      "aliasOf": "silver-star",
+      "authorizedDevices": ["st", "vd"]
+    },
+    {
+      "id": "navy-lom",
+      "name": "Legion of Merit (Navy/USMC)",
+      "branch": ["us-navy", "us-usmc"],
+      "aliasOf": "legion-of-merit",
+      "authorizedDevices": ["st", "vd"]
+    },
+    {
+      "id": "navy-dfc",
+      "name": "Distinguished Flying Cross (Navy/USMC)",
+      "branch": ["us-navy", "us-usmc"],
+      "aliasOf": "distinguished-flying-cross",
+      "authorizedDevices": ["st", "vd"]
+    },
+    {
+      "id": "navy-marine-corps-medal",
+      "name": "Navy and Marine Corps Medal",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$navy-blue=30_$old-gold=28_$apple-red=30]",
+      "authorizedDevices": ["st"],
+      "source": "MIL-DTL-11589/106"
+    },
+    {
+      "id": "navy-bsm",
+      "name": "Bronze Star Medal (Navy/USMC)",
+      "branch": ["us-navy", "us-usmc"],
+      "aliasOf": "bronze-star",
+      "authorizedDevices": ["st", "vd"]
+    },
+    {
+      "id": "navy-ph",
+      "name": "Purple Heart (Navy/USMC)",
+      "branch": ["us-navy", "us-usmc"],
+      "aliasOf": "purple-heart",
+      "authorizedDevices": ["st"]
+    },
+    {
+      "id": "navy-msm",
+      "name": "Meritorious Service Medal (Navy/USMC)",
+      "branch": ["us-navy", "us-usmc"],
+      "aliasOf": "meritorious-service",
+      "authorizedDevices": ["st"]
+    },
+    {
+      "id": "navy-am",
+      "name": "Air Medal (Navy/USMC)",
+      "branch": ["us-navy", "us-usmc"],
+      "aliasOf": "air-medal",
+      "authorizedDevices": ["st", "num", "vd"]
+    },
+    {
+      "id": "navy-commendation",
+      "name": "Navy and Marine Corps Commendation Medal",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$myrtle-green=8_$white=12_$myrtle-green=48_$white=12_$myrtle-green=8]",
+      "authorizedDevices": ["st", "vd"],
+      "source": "MIL-DTL-11589/100"
+    },
+    {
+      "id": "navy-achievement",
+      "name": "Navy and Marine Corps Achievement Medal",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$irish-green=12_$orange=12_$irish-green=40_$orange=12_$irish-green=12]",
+      "authorizedDevices": ["st", "vd"],
+      "source": "MIL-DTL-11589/133"
+    },
+    {
+      "id": "navy-puc",
+      "name": "Navy Presidential Unit Citation",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$cobalt-blue=34_$old-gold=12_$apple-red=34]",
+      "orientation": "horizontal",
+      "authorizedDevices": ["stc"],
+      "source": "MIL-DTL-11589/125",
+      "note": "Woven vertically but worn with the blue at the top"
+    },
+    {
+      "id": "navy-nuc",
+      "name": "Navy Unit Commendation",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$ultramarine-blue=8_$air-force-yellow=8_$cardinal-red=8_$myrtle-green=40_$cardinal-red=8_$air-force-yellow=8_$ultramarine-blue=8]",
+      "authorizedDevices": ["stc"],
+      "source": "MIL-DTL-11589/107"
+    },
+    {
+      "id": "navy-muc",
+      "name": "Navy Meritorious Unit Commendation",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$green=26_$air-force-yellow=4_$ultramarine-blue=6_$air-force-yellow=4_$scarlet=8_$air-force-yellow=4_$ultramarine-blue=6_$air-force-yellow=4_$green=26]",
+      "authorizedDevices": ["stc"],
+      "source": "MIL-DTL-11589/167"
+    },
+    {
+      "id": "navy-e",
+      "name": "Navy \"E\" Ribbon",
+      "branch": ["us-navy"],
+      "stripes": "[$gold=4_$white=8_$navy-blue=64_$white=8_$gold=4]",
+      "authorizedDevices": [],
+      "source": "MIL-DTL-11589/227"
+    },
+    {
+      "id": "navy-gcm",
+      "name": "Navy Good Conduct Medal",
+      "branch": ["us-navy"],
+      "stripes": "[$rally-red=88]",
+      "authorizedDevices": ["stc"],
+      "source": "MIL-DTL-11589/70"
+    },
+    {
+      "id": "navy-expeditionary",
+      "name": "Navy Expeditionary Medal",
+      "branch": ["us-navy"],
+      "stripes": "[$ultramarine-blue=8_$star-yellow=24_$ultramarine-blue=24_$star-yellow=24_$ultramarine-blue=8]",
+      "authorizedDevices": ["stc"],
+      "source": "MIL-DTL-11589/103"
+    },
+    {
+      "id": "navy-sea-service-deployment",
+      "name": "Sea Service Deployment Ribbon",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$navy-blue=10_$scarlet=10_$old-gold=10_$teal-blue=6_$grotto-blue=16_$teal-blue=6_$old-gold=10_$scarlet=10_$navy-blue=10]",
+      "authorizedDevices": ["stc"],
+      "source": "MIL-DTL-11589/273"
+    },
+    {
+      "id": "navy-arctic-service",
+      "name": "Navy Arctic Service Ribbon",
+      "branch": ["us-navy"],
+      "stripes": "[$oriental-blue=20_$ostende-blue=4_$forget-me-not=4_$white=8_$forget-me-not=2_$ostende-blue=2_$oriental-blue=2_$navy-blue=4_$oriental-blue=2_$ostende-blue=2_$forget-me-not=2_$white=8_$forget-me-not=4_$ostende-blue=4_$oriental-blue=20]",
+      "authorizedDevices": [],
+      "source": "MIL-DTL-11589/318"
+    },
+    {
+      "id": "navy-overseas-service",
+      "name": "Navy and Marine Corps Overseas Service Ribbon",
+      "branch": ["us-navy", "us-usmc"],
+      "stripes": "[$grotto-blue=8_$golden-yellow=4_$navy-blue=20_$golden-yellow=4_$scarlet=16_$golden-yellow=4_$navy-blue=20_$golden-yellow=4_$grotto-blue=8]",
+      "authorizedDevices": [],
+      "source": "MIL-DTL-11589/324"
+    },
+    {
+      "id": "navy-ndsm",
+      "name": "National Defense Service Medal (Navy)",
+      "branch": ["us-navy"],
+      "aliasOf": "national-defense-service"
+    }
+  ]
+}

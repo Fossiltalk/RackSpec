@@ -1,4 +1,5 @@
 import type {
+  Collection,
   RackSpec,
   Header,
   Row,
@@ -7,7 +8,6 @@ import type {
   Decoration,
   FlagToken,
   DeviceToken,
-  Stripe,
   UniformType,
   DisplayMode,
   RowAlignment,
@@ -15,7 +15,9 @@ import type {
   TextureCode,
 } from './types.js';
 import { RackSpecParseError } from './types.js';
-import { paletteColor } from './data/palette.js';
+import { type LoadedCollection, loadCollections } from './collections.js';
+import { paletteColor } from './palette.js';
+import { parseStripes } from './stripes.js';
 import { DEVICE_CODES } from './device-codes.js';
 import { type WarningHandler, warn, withWarnings } from './warnings.js';
 
@@ -25,18 +27,26 @@ import { type WarningHandler, warn, withWarnings } from './warnings.js';
 const HEADER_FIELD_RE = /^([A-Za-z0-9-]+)\s*:([^]*)$/;
 const BRANCH_RE = /^[a-z0-9-]+$/;
 const SLUG_CHARS_RE = /^[a-z0-9-]+$/;
-const HEX_COLOR_RE = /^#[0-9A-F]{6}$/;
 
 /** Far longer than any real rack. Keeps a rack from a link from freezing the page (SPEC.md §7.1). */
 const MAX_LENGTH = 10_000;
 
 // ─── Public entry point ───────────────────────────────────────────────────────
 
-export function parse(input: string, options: { onWarning?: WarningHandler } = {}): RackSpec {
-  return withWarnings(options.onWarning, () => parseSpec(input));
+export interface ParseOptions {
+  /** Collections whose colors the rack can name, besides the built-in US one */
+  collections?: Collection[];
+  onWarning?: WarningHandler;
 }
 
-function parseSpec(input: string): RackSpec {
+export function parse(input: string, options: ParseOptions = {}): RackSpec {
+  const colorOf = colorResolver(loadCollections(options.collections ?? []));
+  return withWarnings(options.onWarning, () => parseSpec(input, colorOf));
+}
+
+type ColorOf = (ref: string) => string;
+
+function parseSpec(input: string, colorOf: ColorOf): RackSpec {
   // Support base64url-encoded input (SPEC.md §1.1)
   const raw = maybeDecodeBase64url(input);
   if (raw.length > MAX_LENGTH) {
@@ -87,11 +97,11 @@ function parseSpec(input: string): RackSpec {
   const header = buildHeader(branch, fields);
 
   // Remaining tokens are row blocks separated by ';'
-  const leftRows = parseRowBlock(tokens[i] ?? '');
+  const leftRows = parseRowBlock(tokens[i] ?? '', colorOf);
   if (leftRows.length === 0) {
     throw new RackSpecParseError('EMPTY_ROW_BLOCK', 'The rack has no ribbons in its main rows.');
   }
-  const rightRows = parseRowBlock(tokens[i + 1] ?? '');
+  const rightRows = parseRowBlock(tokens[i + 1] ?? '', colorOf);
 
   const unknownBlocks = tokens.slice(i + 2).filter(t => t.length > 0);
   if (unknownBlocks.length > 0) {
@@ -162,20 +172,20 @@ function parseRowSpacing(v: string | undefined): RowSpacing {
 // ─── Row block / ribbon token parsing ────────────────────────────────────────
 
 /** Empty rows and ribbons, such as those a stray comma leaves, are skipped */
-function parseRowBlock(block: string): Row[] {
-  return block.split('|').map(parseRow).filter(row => row.length > 0);
+function parseRowBlock(block: string, colorOf: ColorOf): Row[] {
+  return block.split('|').map(row => parseRow(row, colorOf)).filter(row => row.length > 0);
 }
 
-function parseRow(rowStr: string): Row {
-  return rowStr.split(',').filter(t => t.trim().length > 0).map(parseRibbonToken);
+function parseRow(rowStr: string, colorOf: ColorOf): Row {
+  return rowStr.split(',').filter(t => t.trim().length > 0).map(token => parseRibbonToken(token, colorOf));
 }
 
-function parseRibbonToken(tokenStr: string): RibbonToken {
+function parseRibbonToken(tokenStr: string, colorOf: ColorOf): RibbonToken {
   const tildeIdx = tokenStr.indexOf('~');
   const refStr = tildeIdx === -1 ? tokenStr : tokenStr.slice(0, tildeIdx);
   const decorStr = tildeIdx === -1 ? '' : tokenStr.slice(tildeIdx + 1);
 
-  const ref = parseRibbonRef(refStr.trim());
+  const ref = parseRibbonRef(refStr.trim(), colorOf);
   const { decorations, unknown } = parseDecorationList(decorStr);
 
   return { ref, decorations, ...(unknown.length > 0 && { unknown }) };
@@ -183,9 +193,9 @@ function parseRibbonToken(tokenStr: string): RibbonToken {
 
 // ─── Ribbon reference parsing ─────────────────────────────────────────────────
 
-function parseRibbonRef(refStr: string): RibbonRef {
+function parseRibbonRef(refStr: string, colorOf: ColorOf): RibbonRef {
   if (refStr.startsWith('[')) {
-    return parseInlineStripeSpec(refStr);
+    return { kind: 'inline', stripes: parseStripes(refStr, colorOf) };
   }
   // Slug ID — validate characters (SPEC.md §4.1)
   if (!SLUG_CHARS_RE.test(refStr)) {
@@ -197,59 +207,15 @@ function parseRibbonRef(refStr: string): RibbonRef {
   return { kind: 'slug', id: refStr };
 }
 
-const STRIPES_RE = /^\[([^\[\]]*)\]$/;
-const STRIPE_RE = /^([^=]*[^=\s])\s*=(.*)$/;
-const STRIPE_WIDTH_RE = /^[1-9]\d{0,3}$/;
-
-function parseInlineStripeSpec(spec: string): { kind: 'inline'; stripes: Stripe[] } {
-  const inner = STRIPES_RE.exec(spec)?.[1];
-  if (inner === undefined) {
-    throw new RackSpecParseError('INVALID_STRIPE', `"${spec}" is not a list of stripes. It must start with [ and end with ].`);
-  }
-  const stripes = inner.split('_').map(text => {
-    const match = STRIPE_RE.exec(text.trim());
-    if (!match) {
-      throw new RackSpecParseError('INVALID_STRIPE', `Invalid stripe "${text}" in "${spec}". A stripe is written color=width.`);
-    }
-    const colorRef = match[1];
-    const widthStr = match[2].trim();
-    if (!STRIPE_WIDTH_RE.test(widthStr)) {
-      throw new RackSpecParseError(
-        'INVALID_STRIPE_WIDTH',
-        `Invalid stripe width "${widthStr}" in "${spec}". Widths are whole numbers from 1 to 9999.`,
-      );
-    }
-    const color = resolveColorRef(colorRef, spec);
-    const width = Number(widthStr);
-    if (colorRef.startsWith('$')) return { color, palette: colorRef.slice(1), width };
-    if (colorRef.startsWith('#')) return { color, width };
-    return { color, unknownColor: colorRef, width };
-  });
-
-  return { kind: 'inline', stripes };
-}
-
-function resolveColorRef(ref: string, context: string): string {
-  if (ref.startsWith('$')) {
-    const name = ref.slice(1);
-    const entry = paletteColor(name);
-    if (!entry) {
-      warn('UNKNOWN_COLOR', `Unknown palette color "${name}" in "${context}". Falling back to #CCCCCC.`);
-      return '#CCCCCC';
-    }
-    return entry;
-  }
-  if (ref.startsWith('#')) {
-    if (!HEX_COLOR_RE.test(ref)) {
-      throw new RackSpecParseError(
-        'INVALID_HEX_COLOR',
-        `Invalid hex color "${ref}" — must be #RRGGBB in uppercase.`,
-      );
-    }
-    return ref;
-  }
-  warn('UNKNOWN_COLOR', `Unrecognized color reference "${ref}" in "${context}". Falling back to #CCCCCC.`);
-  return '#CCCCCC';
+/** Hex value of a color that is not written as hex */
+function colorResolver(collections: LoadedCollection[]) {
+  return (ref: string): string => {
+    const name = ref.startsWith('$') ? ref.slice(1) : '';
+    const hex = paletteColor(name) ?? collections.find(c => c.colors.has(name))?.colors.get(name);
+    if (hex) return hex;
+    warn('UNKNOWN_COLOR', `Unknown color "${ref}", drawn as #CCCCCC.`);
+    return '#CCCCCC';
+  };
 }
 
 // ─── Decoration list parsing ──────────────────────────────────────────────────

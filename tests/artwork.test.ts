@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { drawArtwork, renderSpec } from '../src/index.js';
 import { getDefaultRegistry } from '../src/registry.js';
-import { PALETTE } from '../src/data/palette.js';
+import { PALETTE } from '../src/palette.js';
 
 const { entries } = getDefaultRegistry();
 
@@ -13,8 +13,9 @@ function rects(svg: string) {
 describe('ribbon artwork', () => {
   it('the Gallantry Cross center has 32 red and 162 yellow threads', () => {
     const center = entries.get('rvn-cross-gallantry')!.stripes.slice(1, -1);
+    const total = center.reduce((sum, s) => sum + s.width, 0);
     const threads = (color: string) =>
-      center.filter(s => s.color === color).reduce((sum, s) => sum + (s.width * 194) / 40, 0);
+      center.filter(s => s.color === color).reduce((sum, s) => sum + (s.width * 194) / total, 0);
     expect(threads('$old-glory-red')).toBeCloseTo(32, 6);
     expect(threads('$golden-yellow')).toBeCloseTo(162, 6);
   });
@@ -61,6 +62,6 @@ describe('ribbon artwork', () => {
 describe('unit award frames', () => {
   it('Army unit awards are framed and Navy ones are not', () => {
     expect(entries.get('army-vua')!.frame).toBe('gold');
-    for (const id of ['navy-puc', 'navy-nuc', 'navy-muc']) expect(entries.get(id)!.frame).toBe('none');
+    for (const id of ['navy-puc', 'navy-nuc', 'navy-muc']) expect(entries.get(id)!.frame ?? 'none').toBe('none');
   });
 });

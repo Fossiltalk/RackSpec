@@ -1,8 +1,9 @@
 import type { RackSpec, RenderOptions, RibbonArtwork } from './types.js';
 import { type RackLayout, type LayoutBlock, type LayoutRibbon, FRAME_BAND } from './layout.js';
 import { resolveLayout } from './layout.js';
-import { getDefaultRegistry, mergeRegistry } from './registry.js';
-import { withWarnings } from './warnings.js';
+import { addCollections, getDefaultRegistry, mergeRegistry } from './registry.js';
+import { loadCollection } from './collections.js';
+import { warn, withWarnings } from './warnings.js';
 import { drawArtwork } from './artwork.js';
 import { renderDevice, renderFrame } from './devices.js';
 import { escapeXml } from './escape.js';
@@ -16,13 +17,19 @@ export function renderLayout(rack: RackSpec, options: RenderOptions = {}): strin
   const scaleFactor = scale / 96;
 
   let registry = getDefaultRegistry();
+  if (options.collections && options.collections.length > 0) {
+    registry = addCollections(registry, options.collections);
+  }
   if (options.registry && options.registry.length > 0) {
     registry = mergeRegistry(registry, options.registry);
   }
 
-  return withWarnings(options.onWarning, () =>
-    emitSVG(resolveLayout(rack, registry, scale), scaleFactor, rack.header.tx === 'grille'),
-  );
+  return withWarnings(options.onWarning, () => {
+    for (const { id, unknown } of (options.collections ?? []).map(loadCollection)) {
+      for (const message of unknown) warn('UNKNOWN_COLLECTION_PART', `Collection "${id}": ${message}`);
+    }
+    return emitSVG(resolveLayout(rack, registry, scale), scaleFactor, rack.header.tx === 'grille');
+  });
 }
 
 // ─── SVG emitter ──────────────────────────────────────────────────────────────

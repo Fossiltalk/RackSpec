@@ -49,6 +49,7 @@ const collection = () => ({
     { id: 'ex-e', name: 'E', branch: ['ex'], stripes: '[$white=1]' },
     { id: 'ex-f', name: 'F', branch: ['ex'], stripes: '[$white=1_$ex-sea=1]', angle: -30 },
     { id: 'ex-a2', name: 'A again', branch: ['ex'], aliasOf: 'ex-a' },
+    { id: 'ex-a3', name: 'A, first class', branch: ['ex'], aliasOf: 'ex-a', devices: 'ros' },
   ] as Record<string, any>[],
 });
 const official = () => ({
@@ -63,6 +64,7 @@ const official = () => ({
     'ex-c': { status: 'official', source: 'S', orientation: 'horizontal', stripes: [['5.5', 'white'], ['5.5', 'blue']] },
     'ex-d': { status: 'secondary', source: 'S', width: '20', stripes: [['20', 'white']], stars: { count: 1, diameter: '5', yarn: 'blue' } },
     'ex-e': { status: 'unsourced', reason: 'No source gives widths' },
+    'ex-a3': { status: 'official', source: 'S', devices: 'ros' },
     'ex-f': { status: 'official', source: 'S', angle: -30, stripes: [['7', 'white'], ['7', 'blue']] },
   } as Record<string, any>,
 });
@@ -102,6 +104,10 @@ describe('checkDesigns', () => {
     ['missing stars', c => { delete c.ribbons[3]!.stars; }, '0 woven stars, not 1'],
     ['larger stars', c => { c.ribbons[3]!.stars.diameter = 23; }, 'not 5 across'],
     ['stars of another color', c => { c.ribbons[3]!.stars.color = '$white'; }, 'woven stars are $white'],
+    ['other devices', c => { c.ribbons[7]!.devices = 'ros2'; }, 'the devices are "ros2", not "ros"'],
+    ['devices that are not official', c => { c.ribbons[0]!.devices = 'vd'; }, 'ex-a: the devices are "vd"'],
+    ['devices without a record', (_, o) => { delete o.ribbons['ex-a3']; }, 'no official record of its devices'],
+    ['a record of devices without a source', (_, o) => { delete o.ribbons['ex-a3'].source; }, 'ex-a3: the record has no source'],
   ])('finds %s', (_, edit, message) => {
     const [c, o] = [collection(), official()];
     edit(c, o);

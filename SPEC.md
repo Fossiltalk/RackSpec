@@ -117,7 +117,7 @@ before the first row.
 | `ut` | Uniform, see 2.3 | `service`, `dress`, `mess`, `parade`, `working`, `digital` | `service` |
 | `dm` | Display mode, see 2.2 | `full`, `top3`, `fav9`, `mini`, `mini-full` | `full` |
 | `rw` | Most ribbons in a row | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10` | `3` |
-| `ra` | Alignment of rows with fewer than `rw` ribbons: center, left or right | `c`, `l`, `r` | `c` |
+| `ra` | Alignment of rows with fewer than `rw` ribbons, see 3 | `c`, `l`, `r`, `tr` | `c` |
 | `sp` | Space between rows: none, 1/8 inch or 1/4 inch **[Q3]** | `0`, `1`, `2` | `0` |
 | `tx` | Texture: smooth or woven | `flat`, `grille` | `grille` |
 
@@ -165,6 +165,11 @@ Ribbons are drawn in the order written. RackSpec does not sort them by precedenc
 If any row in a block is longer than `rw`, that whole block is wrapped again with a warning: full
 rows at the bottom, and the short row on top.
 
+`ra` places a short row in the center (`c`), on the left (`l`) or on the right (`r`), as the viewer sees it.
+With `tr`, only the top row goes to the right, clear of the lapel, and other short rows are centered.
+
+A branch can shift each row sideways from the one below it (see 9.3).
+
 The second block is the right breast, drawn to the right of the main block **[Q5]**. Further
 blocks are ignored with a warning.
 
@@ -176,7 +181,8 @@ A ribbon is either a code from the registry or a list of stripes. Either can car
 
 A code uses only `a-z`, `0-9` and `-`, such as `army-bsm`. The
 [code list](https://fossiltalk.github.io/RackSpec/ribbons.html) shows a picture of each one. Some awards have more than one code,
-which all draw the same ribbon.
+which all have the same stripes. In a collection, each code can have its own devices, such as the rosette of one
+class of an order (see 9).
 
 An unknown code is drawn as a gray bar, with a warning that suggests the closest known code.
 
@@ -360,6 +366,7 @@ option:
 | `repeat` | How far one run of the stripes reaches before it starts again, measured across the stripes, as a fraction of the ribbon's width. Without it, one run covers the ribbon, corner to corner when it is slanted |
 | `width` | This ribbon's width in inches, if it is not the usual one |
 | `stars` | Stars woven into the ribbon, as on the Medal of Honor: `color`, `diameter` in 88ths of the ribbon's width, and `at`, a list of `[x, y]` centers as fractions of the ribbon's width and height |
+| `devices` | Devices that are part of the award, as parsed from a rack. They are drawn before those that a rack adds, and count toward the limits in 7.1 |
 | `authorizedDevices` | Device codes that give no warning. Leave out to allow all |
 | `frame` | `none` (default), `gold` or `silver` |
 
@@ -379,7 +386,7 @@ A collection is a JSON file with the ribbons, colors and branches of one country
     "ex-sea": {"hex": "#0B5563", "note": "Where the color comes from"}
   },
   "branches": {
-    "ex-army": {"name": "Example Army", "deviceStyle": "row"},
+    "ex-army": {"name": "Example Army", "deviceStyle": "row", "rows": {"shift": "2 mm"}},
     "ex-navy": {"name": "Example Navy", "deviceStyle": "centered"}
   },
   "devices": {
@@ -408,6 +415,13 @@ A collection is a JSON file with the ribbons, colors and branches of one country
       "aliasOf": "ex-merit"
     },
     {
+      "id": "ex-merit-1",
+      "name": "Example Medal of Merit, first class",
+      "branch": ["ex-army", "ex-navy"],
+      "aliasOf": "ex-merit",
+      "devices": "ex-crown"
+    },
+    {
       "id": "ex-flying",
       "name": "Example Flying Cross",
       "branch": ["ex-army", "ex-navy"],
@@ -419,7 +433,7 @@ A collection is a JSON file with the ribbons, colors and branches of one country
 }
 ```
 
-With it loaded, `rack/v1;br:ex-navy;ex-merit~ex-crowns2,ex-flying,[$ex-sea=1]` draws all three ribbons. The names
+With it loaded, `rack/v1;br:ex-navy;ex-merit-1,ex-flying~ex-crowns2,[$ex-sea=1]` draws all three ribbons. The names
 of its colors, branches, devices and ribbons start with its `id` and a hyphen, so two collections never claim the same name, and
 an unknown code shows which collection is missing. The US ribbons and colors came first and have no prefix.
 
@@ -430,7 +444,7 @@ an unknown code shows which collection is missing. The US ribbons and colors cam
 | `name` | Name of the country or organization. Required |
 | `ribbon` | Size of its ribbons, see 9.1 |
 | `colors` | Each color's `hex`, as `#RRGGBB` in uppercase, and an optional `note` |
-| `branches` | Each value of `br`, with its `name`, its own `ribbon` size if it differs, and `deviceStyle`: `row` (default) is the Army style and `centered` the naval style of 5.3. A country with one service can use its `id` as the only branch |
+| `branches` | Each value of `br`, with its `name`, its own `ribbon` size if it differs, its `rows` (see 9.3), and `deviceStyle`: `row` (default) is the Army style and `centered` the naval style of 5.3. A country with one service can use its `id` as the only branch |
 | `devices` | Devices that are not in 5.2, see 9.2 |
 | `ribbons` | List of ribbons. Required |
 
@@ -440,8 +454,11 @@ A ribbon has the properties in section 8, with these differences:
   and hex.
 - `branch` lists codes from `branches`.
 - `repeat` and `width` are lengths, such as `"6 mm"`.
+- `devices` is text, written as after the `~` in a rack, such as `"ros"` or `"ex-crowns2.vd"`. It cannot hold a
+  frame. A rack does not repeat these devices: `ex-merit-1~stcb1` draws the crown and a star.
 - `aliasOf` makes it another code for a ribbon in the same collection. It takes that ribbon's `stripes`,
-  `orientation`, `angle`, `repeat`, `width`, `stars` and `frame`, and its `authorizedDevices` unless it lists its own.
+  `orientation`, `angle`, `repeat`, `width`, `stars` and `frame`, and its `devices` and
+  `authorizedDevices` unless it lists its own. `"devices": ""` means none.
 - `source` says where the design comes from, and `note` anything else worth knowing.
 
 A collection with a mistake, such as an unknown color, is refused with a list of all its mistakes.
@@ -461,7 +478,7 @@ A length is a number or fraction with `in` or `mm`: `"32 mm"`, `"0.5 in"` or `"1
 The branch of the rack decides the size of every ribbon on it, whichever country gave the award. A ribbon with
 a `width` of its own keeps it only on the racks of its own collection.
 
-Rows are placed one above the other. Rows that overlap or are shifted sideways cannot be described yet.
+Rows are placed one above the other. Rows that overlap cannot be described yet.
 
 ### 9.2 Devices
 
@@ -479,6 +496,12 @@ devices in 5.2: `ex-crowns2@l` is two silver crowns at the left quarter.
 | `source`, `note` | As for ribbons |
 
 A code cannot equal another one with a material letter, such as `ex-crowns` beside a silver `ex-crown`.
+
+### 9.3 Rows
+
+`rows` of a branch has one property. `shift` is how far each main row sits to the viewer's right of the row below
+it, up to 0.5 inches, such as `"2 mm"`. A minus sign, as in `"-2 mm"`, moves the upper rows to the left instead.
+Rows are aligned first and then shifted. The right breast is not shifted.
 
 ## 10. Examples
 

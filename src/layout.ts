@@ -95,7 +95,7 @@ export function resolveLayout(
     warn('UNKNOWN_BRANCH', `Unknown branch "br:${rack.header.br}", so devices are arranged in one row. Known: ${[...branches].join(', ')}.`);
   }
 
-  const left = layoutBlock(applyDisplayMode(rack), rack.header, registry, 0, 0, scaleFactor);
+  const left = layoutBlock(applyDisplayMode(rack), rack.header, registry, 0, 0, scaleFactor, true);
   let right: LayoutBlock | undefined;
 
   if (rack.rightRows) {
@@ -135,6 +135,7 @@ function layoutBlock(
   offsetX: number,
   offsetY: number,
   scaleFactor: number,
+  shifted = false,
 ): LayoutBlock {
   const ribbons: LayoutRibbon[] = [];
   const branch = registry.branches.get(header.br);
@@ -167,14 +168,19 @@ function layoutBlock(
   const rowWidth = (row: { width: number }[]) => row.reduce((sum, r) => sum + cell(r), 0) + (row.length - 1) * gap;
   const fullRowWidth = Math.max(maxPerRow * cellW + (maxPerRow - 1) * gap, ...rows.map(rowWidth));
 
+  // Each row is a step to the side of the one below it. The whole block stays right of offsetX.
+  const step = (branch?.rowShift ?? 0) * 96 * scaleFactor * (shifted ? 1 : 0);
+  const lift = (rowIdx: number) => Math.round(step >= 0 ? step * (rows.length - 1 - rowIdx) : -step * rowIdx);
+  const totalWidth = fullRowWidth + Math.max(lift(0), lift(rows.length - 1));
+
   let currentY = offsetY;
 
   // Rows are ordered top-to-bottom (row[0] = topmost displayed)
   rows.forEach((row, rowIdx) => {
     const spare = fullRowWidth - rowWidth(row);
-    let x = offsetX;
-    if (header.ra === 'c') x += Math.round(spare / 2);
-    else if (header.ra === 'r') x += spare;
+    let x = offsetX + lift(rowIdx);
+    if (header.ra === 'r' || (header.ra === 'tr' && rowIdx === 0)) x += spare;
+    else if (header.ra !== 'l') x += Math.round(spare / 2);
 
     const rowH = row.some(r => r.visuals.frame) ? frameH : rh;
 
@@ -189,7 +195,7 @@ function layoutBlock(
         height,
         ...visuals,
         deviceScale,
-        devices: computeDevicePositions(token.decorations, width, height, deviceScale, branch?.deviceStyle, registry.devices),
+        devices: computeDevicePositions([...(entry?.devices ?? []), ...token.decorations], width, height, deviceScale, branch?.deviceStyle, registry.devices),
       });
       x += cell(ribbon) + gap;
     });
@@ -197,7 +203,7 @@ function layoutBlock(
     currentY += rowH + (rowIdx < rows.length - 1 ? rowSpacingPx : 0);
   });
 
-  return { ribbons, totalWidth: fullRowWidth, totalHeight: currentY - offsetY };
+  return { ribbons, totalWidth, totalHeight: currentY - offsetY };
 }
 
 // ─── Visual resolution ────────────────────────────────────────────────────────

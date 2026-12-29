@@ -20,10 +20,14 @@ A record in `ribbons.json` can also have these. What it leaves out, the ribbon m
 | `repeat` | Width of one run of the stripes, measured across them. The stripes must add up to it |
 | `width` | This ribbon's width, if it is not `ribbonWidth` |
 | `frame` | `gold` or `silver` |
+| `devices` | Devices that are part of the award, as in the collection |
 | `stars` | Woven stars: `count`, `diameter` and `yarn` |
 
 Without a `repeat`, stripes must add up to the width of the ribbon. Horizontal ones add up to
 `horizontalWeaveWidth`, or the height if there is none, and slanted ones to any total.
+
+A second code for a ribbon needs a record only if it sets its own `devices`: a `status`, `source` and `devices`,
+without stripes.
 
 ## Status
 

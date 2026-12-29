@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { ALL_RIBBONS, PALETTE, renderSpec } from '../src/index.js';
 
+// What every collection must match is in tests/official.test.ts. These tests go further for the US ones.
+
 /**
  * Hard rules: every ribbon must match the official specification transcribed in
- * specifications/. Those files are written from the sources, never from collections/, so a
+ * specifications/us/. Those files are written from the sources, never from collections/, so a
  * failure here means the artwork changed. Correct the artwork, or, if the transcription is
  * wrong, correct it against the source it cites.
  */
@@ -21,7 +23,7 @@ interface RibbonRecord {
 }
 
 function read<T>(file: string): Record<string, T> {
-  return JSON.parse(readFileSync(new URL(`../specifications/${file}`, import.meta.url), 'utf8'));
+  return JSON.parse(readFileSync(new URL(`../specifications/us/${file}`, import.meta.url), 'utf8'));
 }
 
 const yarns = read<{ name: string; palette: string; pantone: string | null; hex: string | null }>('yarns.json');

@@ -32,7 +32,9 @@ export const DEVICE_CONTROLS = [
   { type: 'dsk',  label: 'Numbered disk', kind: 'text' },
   { type: 'arr',  label: 'Arrowhead', kind: 'check' },
   { type: 'clsp', label: 'Clasp text', kind: 'text' },
-  { type: 'ros',  label: 'Rosette', kind: 'check' },
+  { type: 'ros',  material: 'g', isDefault: true, label: 'Gold rosettes', kind: 'count' },
+  { type: 'ros',  material: 's', label: 'Silver rosettes', kind: 'count' },
+  { type: 'ros',  material: 'b', label: 'Bronze rosettes', kind: 'count' },
   { type: 'mid',  label: 'Mention in despatches leaf', kind: 'check' },
   { type: 'mbr',  label: 'Medal bars', kind: 'count' },
 ];
@@ -59,7 +61,7 @@ export function getDevice(decorations, control) {
 export function setDevice(decorations, control, value) {
   const first = decorations.findIndex(d => matches(control, d));
   const others = decorations.filter(d => !matches(control, d));
-  const text = control.kind === 'text' ? String(value).replace(/[^A-Za-z0-9-]/g, '') : '';
+  const text = control.kind === 'text' ? String(value).replace(/[^\p{L}\p{M}\p{N} -]/gu, '').trim() : '';
   if (control.kind === 'text' ? text === '' : !value) return others;
 
   const device = { kind: 'device', typeCode: control.type };

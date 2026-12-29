@@ -73,16 +73,19 @@ A decoration can be any text, so that later versions can add new kinds. This ver
 
 ```ebnf
 frame      ::= "@f:" ("gold" | "silver" | "none")
-device     ::= type material? count? position? | type ":" text position?
-type       ::= [a-z] [a-z]+
+device     ::= type material? (count | ":" text)? position?
+type       ::= [a-z] [a-z]+ | [a-z0-9]+ "-" [a-z]+
 material   ::= [bsgw]
 count      ::= [1-9] [0-9]*
-text       ::= [A-Za-z0-9-]+
+text       ::= word (" "+ word)*
+word       ::= (letter | digit | "-")+
 position   ::= "@" [clr]
 ```
 
-Only the types that list materials in 5.2 take a material letter. Where a code can be read in two
-ways, the longest type wins: `stcb2` is two bronze `stc`, not an `st`. A type has at most 12 letters.
+Only the types that list materials in 5.2 take a material letter, and the types of a collection that
+lists them (see 9.2). Where a code can be read in two ways, the longest type wins: `stcb2` is two bronze
+`stc`, not an `st`. A type without a hyphen has at most 12 letters. In text, a letter is any character in
+the Unicode categories L and M, such as `ł`, and a digit any in N.
 
 ### 1.3 Later additions
 
@@ -113,7 +116,7 @@ before the first row.
 | `br` | Branch | see 2.1 | required |
 | `ut` | Uniform, see 2.3 | `service`, `dress`, `mess`, `parade`, `working`, `digital` | `service` |
 | `dm` | Display mode, see 2.2 | `full`, `top3`, `fav9`, `mini`, `mini-full` | `full` |
-| `rw` | Most ribbons in a row | `3`, `4` | `3` |
+| `rw` | Most ribbons in a row | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10` | `3` |
 | `ra` | Alignment of rows with fewer than `rw` ribbons: center, left or right | `c`, `l`, `r` | `c` |
 | `sp` | Space between rows: none, 1/8 inch or 1/4 inch **[Q3]** | `0`, `1`, `2` | `0` |
 | `tx` | Texture: smooth or woven | `flat`, `grille` | `grille` |
@@ -123,8 +126,9 @@ and is ignored. If a known field appears twice, the last one counts.
 
 ### 2.1 Branch codes
 
-`br` accepts any value made of `a-z`, `0-9` and `-`. A value that no collection has, such as the typo `us-nvy`, gives a warning. The branch affects two things:
+`br` accepts any value made of `a-z`, `0-9` and `-`. A value that no collection has, such as the typo `us-nvy`, gives a warning. The branch affects three things:
 
+- Its collection says how large its ribbons are (see 9.1).
 - Its collection says how it arranges devices (see 9). `us-navy`, `us-usmc` and `us-uscg` use the
   naval style. The other US branches, and unknown ones, use the Army style (see 5.3).
 - A suggestion for a mistyped ribbon code prefers ribbons worn by that branch.
@@ -215,7 +219,8 @@ A device is written in one of these ways, and can end in a position (see 5.3):
 | type | `vd` | a V device |
 | type, `:`, text | `num:3` | the numeral 3 |
 
-Materials are `b` bronze, `s` silver, `g` gold and `w` white. Material and count can be left out.
+Materials are `b` bronze, `s` silver, `g` gold and `w` white. A type and material can also take text, as in
+`clsps:TEXT`. Material and count can be left out.
 A device is drawn once unless it has a count, up to 10 times. See 7.1 for the limits. A
 count or text that the device cannot use is ignored with a warning.
 
@@ -234,12 +239,15 @@ count or text that the device cannot use is ignored with a warning.
 | `num` | Numeral | | | text, or a count such as `num3` |
 | `dsk` | Round disk with a number, such as years of service | | | text, or a count such as `dsk30` |
 | `arr` | Arrowhead | | | |
-| `clsp` | Clasp with text | | | text |
-| `ros` | Rosette **[Q6]** | | | |
+| `clsp` | Clasp with text | `b`, `s`, `g`, `w` | `g` | text |
+| `ros` | Rosette | `b`, `s`, `g`, `w` | `g` | count |
 | `mid` | Mention in despatches leaf **[Q6]** | | | |
 | `mbr` | Medal bars **[Q6]** | | | count |
 
-Text uses only letters, digits and `-`. A device that cannot be read, or whose code is unknown, is
+Collections can add types, such as `ex-crown` (see 9.2).
+
+Text uses letters and digits of any language, `-`, and spaces between words. Long text on a clasp is drawn
+smaller. A device that cannot be read, or whose code is unknown, is
 skipped with a warning. `num`, `dsk` and `clsp` also give a warning when they have no text or
 count. A device the registry does not list for that ribbon is still drawn, with a
 warning.
@@ -260,7 +268,8 @@ quarter instead. Devices shrink when they do not fit.
 
 ## 6. Drawing
 
-The result is one SVG. Sizes below are at the default scale of 96 pixels per inch.
+The result is one SVG. Sizes below are at the default scale of 96 pixels per inch, for a US branch. Another
+country can have its own ribbon size (see 9.1).
 
 | Item | Pixels | Inches |
 | --- | --- | --- |
@@ -276,13 +285,17 @@ The result is one SVG. Sizes below are at the default scale of 96 pixels per inc
 - Ribbons in a row are 2 pixels apart, and the two blocks 20 pixels apart.
 - Devices are 3 pixels apart, and at least 3 pixels from the ends of the ribbon.
 - One framed ribbon in a block widens all its columns, so that they stay aligned.
+- Ribbons in a block where one has its own width (see 9.1) have no columns, and sit side by side.
+- A frame adds the same amount to a ribbon of any size.
+- On ribbons lower than 3/8 inch, devices shrink in proportion.
 - Each ribbon is a group labeled with its name, for screen readers.
 - The drawing uses no document-wide IDs, so several racks can share a page.
 
 The regulation length of the Good Conduct clasp is 1 3/8 inches, the full width of the ribbon. It is
 drawn a little shorter, as it is made.
 
-`specifications/` holds the official ribbon designs and sizes that the drawing is tested against.
+[specifications/](specifications/README.md) holds the official ribbon designs and sizes that each collection is
+tested against.
 
 ## 7. Errors and warnings
 
@@ -343,7 +356,10 @@ option:
 | `id`, `name`, `branch` | Code, award name and list of branch codes. Required |
 | `stripes` | List of `{ color, width }`, with colors as in 4.3. Required. Any other color is drawn as `#CCCCCC`, with a warning |
 | `orientation` | `vertical` (default) or `horizontal` stripes |
-| `stars` | Stars woven into the ribbon, as on the Medal of Honor |
+| `angle` | Degrees that the stripes lean clockwise from vertical, between -90 and 90. 45 looks like `/` and -45 like `\\`. Not used with `orientation` |
+| `repeat` | How far one run of the stripes reaches before it starts again, measured across the stripes, as a fraction of the ribbon's width. Without it, one run covers the ribbon, corner to corner when it is slanted |
+| `width` | This ribbon's width in inches, if it is not the usual one |
+| `stars` | Stars woven into the ribbon, as on the Medal of Honor: `color`, `diameter` in 88ths of the ribbon's width, and `at`, a list of `[x, y]` centers as fractions of the ribbon's width and height |
 | `authorizedDevices` | Device codes that give no warning. Leave out to allow all |
 | `frame` | `none` (default), `gold` or `silver` |
 
@@ -358,6 +374,7 @@ A collection is a JSON file with the ribbons, colors and branches of one country
   "format": "rack-collection/v1",
   "id": "ex",
   "name": "Example",
+  "ribbon": {"width": "32 mm", "height": "10 mm"},
   "colors": {
     "ex-sea": {"hex": "#0B5563", "note": "Where the color comes from"}
   },
@@ -365,13 +382,23 @@ A collection is a JSON file with the ribbons, colors and branches of one country
     "ex-army": {"name": "Example Army", "deviceStyle": "row"},
     "ex-navy": {"name": "Example Navy", "deviceStyle": "centered"}
   },
+  "devices": {
+    "ex-crown": {
+      "name": "Crown, for another award",
+      "height": "6 mm",
+      "box": [20, 12],
+      "layers": [{"path": "M2,12L0,2L6,6L10,0L14,6L20,2L18,12Z"}],
+      "materials": ["g", "s"],
+      "count": true
+    }
+  },
   "ribbons": [
     {
       "id": "ex-merit",
       "name": "Example Medal of Merit",
       "branch": ["ex-army", "ex-navy"],
       "stripes": "[$ex-sea=20_#FFFFFF=8_$scarlet=32_#FFFFFF=8_$ex-sea=20]",
-      "authorizedDevices": ["stc", "clsp"],
+      "authorizedDevices": ["stc", "clsp", "ex-crown"],
       "source": "The regulation that shows the design"
     },
     {
@@ -379,13 +406,21 @@ A collection is a JSON file with the ribbons, colors and branches of one country
       "name": "Example Medal of Merit (Navy)",
       "branch": ["ex-navy"],
       "aliasOf": "ex-merit"
+    },
+    {
+      "id": "ex-flying",
+      "name": "Example Flying Cross",
+      "branch": ["ex-army", "ex-navy"],
+      "stripes": "[$ex-sea=1_#FFFFFF=1]",
+      "angle": 45,
+      "repeat": "6 mm"
     }
   ]
 }
 ```
 
-With it loaded, `rack/v1;br:ex-navy;ex-merit~stcb1,[$ex-sea=1]` draws both ribbons. The names of its colors,
-branches and ribbons start with its `id` and a hyphen, so two collections never claim the same name, and
+With it loaded, `rack/v1;br:ex-navy;ex-merit~ex-crowns2,ex-flying,[$ex-sea=1]` draws all three ribbons. The names
+of its colors, branches, devices and ribbons start with its `id` and a hyphen, so two collections never claim the same name, and
 an unknown code shows which collection is missing. The US ribbons and colors came first and have no prefix.
 
 | Property | Meaning |
@@ -393,8 +428,10 @@ an unknown code shows which collection is missing. The US ribbons and colors cam
 | `format` | `rack-collection/v1`. Required |
 | `id` | Short code made of `a-z` and `0-9`. Required |
 | `name` | Name of the country or organization. Required |
+| `ribbon` | Size of its ribbons, see 9.1 |
 | `colors` | Each color's `hex`, as `#RRGGBB` in uppercase, and an optional `note` |
-| `branches` | Each value of `br`, with its `name` and `deviceStyle`: `row` (default) is the Army style and `centered` the naval style of 5.3. A country with one service can use its `id` as the only branch |
+| `branches` | Each value of `br`, with its `name`, its own `ribbon` size if it differs, and `deviceStyle`: `row` (default) is the Army style and `centered` the naval style of 5.3. A country with one service can use its `id` as the only branch |
+| `devices` | Devices that are not in 5.2, see 9.2 |
 | `ribbons` | List of ribbons. Required |
 
 A ribbon has the properties in section 8, with these differences:
@@ -402,13 +439,46 @@ A ribbon has the properties in section 8, with these differences:
 - `stripes` is written as in a rack (see 4.2). It can use the collection's colors, the standard colors of 4.3
   and hex.
 - `branch` lists codes from `branches`.
+- `repeat` and `width` are lengths, such as `"6 mm"`.
 - `aliasOf` makes it another code for a ribbon in the same collection. It takes that ribbon's `stripes`,
-  `orientation`, `stars` and `frame`, and its `authorizedDevices` unless it lists its own.
+  `orientation`, `angle`, `repeat`, `width`, `stars` and `frame`, and its `authorizedDevices` unless it lists its own.
 - `source` says where the design comes from, and `note` anything else worth knowing.
 
 A collection with a mistake, such as an unknown color, is refused with a list of all its mistakes.
 `checkCollection(file)` returns that list without drawing. A property, device or value that this version does not know
 is ignored with an `UNKNOWN_COLLECTION_PART` warning, so that later versions can add to the format.
+
+### 9.1 Sizes
+
+A length is a number or fraction with `in` or `mm`: `"32 mm"`, `"0.5 in"` or `"1 3/8 in"`. `ribbon` has:
+
+| Property | Meaning | Default | Allowed |
+| --- | --- | --- | --- |
+| `width` | Width of a ribbon | `1 3/8 in` | 0.4 to 3 inches |
+| `height` | Height of a ribbon | `3/8 in` | 0.15 to 1.5 inches |
+| `gap` | Space between ribbons in a row | `1/48 in` | 0 to 0.5 inches |
+
+The branch of the rack decides the size of every ribbon on it, whichever country gave the award. A ribbon with
+a `width` of its own keeps it only on the racks of its own collection.
+
+Rows are placed one above the other. Rows that overlap or are shifted sideways cannot be described yet.
+
+### 9.2 Devices
+
+A device's code is the collection's `id`, a hyphen and then only letters `a-z`. In a rack it is written like the
+devices in 5.2: `ex-crowns2@l` is two silver crowns at the left quarter.
+
+| Property | Meaning |
+| --- | --- |
+| `name` | What it is. Required |
+| `height` | Its height as worn, a length from 0.05 to 1.5 inches. Required |
+| `box` | `[width, height]` of the area its paths are drawn in, starting at 0,0. It sets the proportions. Required |
+| `layers` | One to 10 paths, from back to front. Each has a `path`, in the commands of an SVG path, and can have a `fill` color. One without a `fill` is drawn in the material, with an outline. Required |
+| `materials` | List of the material letters it comes in. The first is the default. Without it, every layer needs a `fill` |
+| `count` | `true` if a count draws that many |
+| `source`, `note` | As for ribbons |
+
+A code cannot equal another one with a material letter, such as `ex-crowns` beside a silver `ex-crown`.
 
 ## 10. Examples
 
@@ -438,5 +508,5 @@ These points are described as the code behaves today. The intent behind them nee
   medals or all of them, which may be the difference.
 - **Q3.** Are 1/8 and 1/4 inch the intended row spacings for `sp:1` and `sp:2`?
 - **Q5.** Is the second block meant only for the right breast?
-- **Q6.** What are `od`, `ros`, `mid` and `mbr` for? No built-in ribbon lists them.
+- **Q6.** What are `od`, `mid` and `mbr` for? No built-in ribbon lists them.
   Three or more medal bars run off the ribbon, so `mbr` also needs a design.

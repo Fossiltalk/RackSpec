@@ -35,6 +35,7 @@ inch and measured from the top left corner of the rack:
   The type includes its material letter, if the text has one
 
 Positions can differ by half a pixel. Ribbons are written as stripes, so no registry is needed.
+Cases whose branch starts with `ex-` need the example collection in section 9 of the specification.
 
 ## Changing a case
 

@@ -38,6 +38,6 @@ function serializeRef(ref: RibbonRef): string {
 export function serializeDecoration(d: Decoration): string {
   if (d.kind === 'flag') return `@${d.key}:${d.value}`;
   const pos = d.pos ? `@${d.pos}` : '';
-  if (d.param !== undefined) return `${d.typeCode}:${d.param}${pos}`;
+  if (d.param !== undefined) return `${d.typeCode}${d.material ?? ''}:${d.param}${pos}`;
   return `${d.typeCode}${d.material ?? ''}${d.count ?? ''}${pos}`;
 }

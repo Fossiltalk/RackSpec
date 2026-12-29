@@ -42,6 +42,7 @@ unknown ribbon code, go to `onWarning` and the rack is still drawn.
 | `renderLayout(rack, options)` | A rack object to SVG |
 | `drawArtwork(ribbon, x, y, width, height)` | One ribbon's stripes, as SVG elements |
 | `checkCollection(file)` | The mistakes in a collection file, as a list |
+| `checkDesigns(file, official)` | How a collection differs from its [official designs](specifications/README.md), as a list |
 | `US`, `ALL_RIBBONS`, `PALETTE` | The built-in collection, and its ribbons and colors |
 
 ## Add another country or branch
@@ -56,7 +57,12 @@ checkCollection(file); // lists any mistakes
 render('rack/v1;br:ex-navy;ex-merit', { collections: [file] });
 ```
 
-[SPEC.md, section 9](SPEC.md#9-collections) has a short example to copy.
+[SPEC.md, section 9](SPEC.md#9-collections) has a short example to copy. A collection can set its own ribbon
+size, add devices, and use slanted or repeating stripes.
+
+To add a country to this repository, put its collection in `collections/` and its official designs in a
+folder with the same name in `specifications/`. The tests then compare the two.
+[specifications/README.md](specifications/README.md#adding-a-country) explains how.
 
 [collections/pl.json](collections/pl.json) has the ribbons of the Polish Land Forces. Load it the same way, and
 use `br:pl-army`.

@@ -26,7 +26,8 @@ export interface Header {
   br: BranchCode;
   ut: UniformType;
   dm: DisplayMode;
-  rw: 3 | 4;
+  /** 1 to 10 */
+  rw: number;
   ra: RowAlignment;
   sp: RowSpacing;
   tx: TextureCode;
@@ -108,6 +109,10 @@ export interface RibbonArtwork {
   stripes: RegistryStripe[];
   /** 'vertical' (default) runs left to right, 'horizontal' runs top to bottom */
   orientation?: 'vertical' | 'horizontal';
+  /** Degrees that vertical stripes lean clockwise, between -90 and 90: 45 looks like / */
+  angle?: number;
+  /** How far one run of the stripes reaches before it repeats, as a fraction of the ribbon's width. Default: once across */
+  repeat?: number;
   stars?: RibbonStars;
 }
 
@@ -119,6 +124,10 @@ export interface RegistryEntry extends RibbonArtwork {
   frame?: 'none' | 'gold' | 'silver';
   /** Set when this code is another name for the ribbon with this ID */
   aliasOf?: string;
+  /** Width in inches, if it is not the usual one of the branch that wears it */
+  width?: number;
+  /** The collection it comes from. Its width only applies on that collection's racks. */
+  collection?: string;
 }
 
 // ─── Collections (SPEC.md §9) ─────────────────────────────────────────────────────
@@ -129,8 +138,11 @@ export interface Collection {
   /** Short code, such as "uk". Its colors, branches and ribbons start with it. */
   id: string;
   name: string;
+  /** Size of a ribbon on this country's racks */
+  ribbon?: RibbonSize;
   colors?: Record<string, { hex: string; note?: string }>;
   branches?: Record<string, Branch>;
+  devices?: Record<string, CollectionDevice>;
   ribbons: CollectionRibbon[];
 }
 
@@ -138,14 +150,46 @@ export interface Branch {
   name: string;
   /** How devices are arranged (SPEC.md §5.3). Default: 'row' */
   deviceStyle?: DeviceStyle;
+  /** Where this branch differs from the collection's size */
+  ribbon?: RibbonSize;
 }
+
+/** Lengths such as "32 mm" or "1 3/8 in". The defaults are the US ones. */
+export interface RibbonSize {
+  width?: string;
+  height?: string;
+  /** Between ribbons in a row */
+  gap?: string;
+}
+
+/** A device that a collection adds (SPEC.md §9.2) */
+export interface CollectionDevice {
+  name: string;
+  height: string;
+  /** Width and height of the area that the paths are drawn in */
+  box: [width: number, height: number];
+  /** SVG paths, from back to front. One without a fill takes the material's color. */
+  layers: { path: string; fill?: string }[];
+  /** Material letters it comes in. The first is the default. */
+  materials?: Material[];
+  /** Whether a count draws that many */
+  count?: boolean;
+  source?: string;
+  note?: string;
+}
+
+export type Material = 'b' | 's' | 'g' | 'w';
 
 /** 'row' is one centered row, as in the US Army. 'centered' puts the senior device in the center, as in the US Navy. */
 export type DeviceStyle = 'row' | 'centered';
 
-export interface CollectionRibbon extends Omit<RegistryEntry, 'stripes' | 'aliasOf'> {
+export interface CollectionRibbon extends Omit<RegistryEntry, 'stripes' | 'aliasOf' | 'width' | 'repeat' | 'collection'> {
   /** As in a rack: "[$white=1_#003DA5=2]". Required unless this is an alias. */
   stripes?: string;
+  /** How far one run of the stripes reaches before it repeats, such as "8 mm" */
+  repeat?: string;
+  /** This ribbon's width, if it is not the collection's usual one */
+  width?: string;
   /** Another ribbon in this collection that this is a second code for */
   aliasOf?: string;
   /** Where the design comes from */

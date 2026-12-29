@@ -8,6 +8,7 @@ import type {
   RibbonArtwork,
 } from './types.js';
 import { type Registry, resolveSlug } from './registry.js';
+import type { DeviceStack } from './types.js';
 import { fillRows, lapelRows } from './arrange.js';
 import { applyDisplayMode } from './display.js';
 import { suggestRibbon } from './suggest.js';
@@ -336,7 +337,10 @@ export function computeDevicePositions(
     devices = devices.slice(0, MAX_DEVICES);
   }
   const cx = ribbonW / 2;
-  const width = (d: PinnedDevice) => deviceWidth(d, ribbonW, ribbonH, scaleFactor);
+  const own = (d: PinnedDevice): Box => ({ w: deviceWidth(d, ribbonW, ribbonH, scaleFactor), h: deviceHeight(d, ribbonH, scaleFactor) });
+  const room = ribbonH - 2 * STACK_MARGIN * scaleFactor;
+  devices = stackDevices(devices);
+  const width = (d: PinnedDevice) => (d.stacked ? columnBox(d, own, scaleFactor, room).w : own(d).w);
   const space: DeviceSpace = {
     min: DEVICE_MARGIN * scaleFactor,
     max: ribbonW - DEVICE_MARGIN * scaleFactor,
@@ -355,10 +359,83 @@ export function computeDevicePositions(
   for (const [pos, anchor] of groups) {
     placed.push(...placeInRow(devices.filter(d => d.pos === pos), anchor, space));
   }
-  return placed;
+  return placed.flatMap(d => unstack(d, own, scaleFactor, room));
 }
 
-type PinnedDevice = DeviceToken & { shape?: LoadedDevice };
+/** `stacked` has the devices that share this one's place, from the nearest to the farthest */
+type PinnedDevice = DeviceToken & { shape?: LoadedDevice; stacked?: PinnedDevice[] };
+
+// ─── Stacks (SPEC.md §9.2) ────────────────────────────────────────────────────
+
+interface Box { w: number; h: number }
+
+const STACK_GAP = 1;    // px between the devices of a column
+const STACK_MARGIN = 2; // px kept clear above and below a column
+
+/**
+ * Gives each device that is worn above, below, behind or in front of another to the one before it in the rack, or
+ * to the next one if there is none. Without any other device, the first of them carries the rest.
+ */
+function stackDevices(devices: PinnedDevice[]): PinnedDevice[] {
+  if (!devices.some(d => d.shape?.stack)) return devices;
+  const carriers = new Map(devices.map(d => [d, [] as PinnedDevice[]]));
+  const inPlace = (d: PinnedDevice) => (other: PinnedDevice) => d.pos === undefined || other.pos === d.pos;
+  const loose: PinnedDevice[] = [];
+  devices.forEach((d, i) => {
+    if (!d.shape?.stack) return;
+    const isBase = (other: PinnedDevice) => !other.shape?.stack && inPlace(d)(other);
+    const base = devices.slice(0, i).reverse().find(isBase) ?? devices.slice(i + 1).find(isBase) ?? loose.find(inPlace(d));
+    if (!base) {
+      loose.push(d);
+      return;
+    }
+    carriers.get(base)!.push(d);
+    carriers.delete(d);
+  });
+  return [...carriers].map(([d, stacked]) => (stacked.length > 0 ? { ...d, stacked } : d));
+}
+
+const inColumn = (d: PinnedDevice) => d.shape?.stack === 'above' || d.shape?.stack === 'below';
+
+/** Size of a device with those that share its place. `fit` is below 1 if they must shrink to the ribbon's height. */
+function columnBox(d: PinnedDevice, own: (d: PinnedDevice) => Box, scaleFactor: number, room: number): Box & { core: number; fit: number } {
+  const all = [d, ...d.stacked!];
+  const column = d.stacked!.filter(inColumn);
+  const core = Math.max(...all.filter(x => !column.includes(x)).map(x => own(x).h));
+  const h = core + column.reduce((sum, x) => sum + own(x).h + STACK_GAP * scaleFactor, 0);
+  const fit = Math.min(1, room / h);
+  return { w: Math.max(...all.map(x => own(x).w)) * fit, h: h * fit, core, fit };
+}
+
+/** The devices of a placed column, from back to front */
+function unstack(d: LayoutDevice & { stacked?: PinnedDevice[] }, own: (d: PinnedDevice) => Box, scaleFactor: number, room: number): LayoutDevice[] {
+  const { stacked, ...base } = d;
+  if (!stacked) return [d];
+  const { h, core, fit } = columnBox(d as unknown as PinnedDevice, own, scaleFactor, room);
+  const size = (d.size ?? 1) * fit;
+  const gap = STACK_GAP * scaleFactor * size;
+  const of = (stack: DeviceStack) => stacked.filter(x => x.shape!.stack === stack);
+
+  const above = of('above').reduce((sum, x) => sum + own(x).h * size + gap, 0);
+  const cy = d.cy - (h * (d.size ?? 1)) / 2 + above + (core * size) / 2;
+  const at = (x: PinnedDevice, y: number): LayoutDevice => ({ ...x, cx: d.cx, cy: y, size });
+  const column = (devices: PinnedDevice[], direction: 1 | -1) => {
+    let edge = cy + (direction * core * size) / 2;
+    return devices.map(x => {
+      const height = own(x).h * size;
+      const middle = edge + direction * (gap + height / 2);
+      edge += direction * (gap + height);
+      return at(x, middle);
+    });
+  };
+  return [
+    ...of('behind').map(x => at(x, cy)),
+    { ...base, cy, size },
+    ...of('front').map(x => at(x, cy)),
+    ...column(of('above'), -1),
+    ...column(of('below'), 1),
+  ];
+}
 
 interface DeviceSpace {
   min: number;
@@ -401,6 +478,26 @@ function deviceWidth(d: PinnedDevice, ribbonW: number, ribbonH: number, scaleFac
     case 'clsp': return ribbonW * 0.75;
     case 'mbr':  return ribbonW * 0.4;
     default:     return 0; // unknown devices are skipped by the renderer
+  }
+}
+
+/** Height as drawn, or of the line for a letter or a number */
+function deviceHeight(d: PinnedDevice, ribbonH: number, scaleFactor: number): number {
+  if (d.shape) return d.shape.height * 96 * scaleFactor;
+  switch (d.typeCode) {
+    case 'st':   return STAR_PERSONAL_D * scaleFactor;
+    case 'stc':  return STAR_CAMPAIGN_D * scaleFactor;
+    case 'olc':  return OLC_SIZE * scaleFactor;
+    case 'mid':  return OLC_SIZE * 0.8 * scaleFactor;
+    case 'knt':  return CLASP_H * scaleFactor;
+    case 'hg':   return HOURGLASS_H * scaleFactor;
+    case 'arr':  return 14 * scaleFactor;
+    case 'ros':  return 20 * scaleFactor;
+    case 'dsk':  return DISK_D * scaleFactor;
+    case 'num':  return ribbonH * 0.7 * 0.72;
+    case 'clsp': return ribbonH * 0.6;
+    case 'mbr':  return ribbonH * 0.8;
+    default:     return ribbonH * 0.65 * 0.72;
   }
 }
 

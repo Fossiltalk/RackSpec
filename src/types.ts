@@ -145,8 +145,19 @@ export interface Collection {
   ribbon?: RibbonSize;
   colors?: Record<string, { hex: string; note?: string }>;
   branches?: Record<string, Branch>;
+  /** What all branches have in common. A branch that sets one of these itself has its own instead. */
+  everyBranch?: Omit<Branch, 'name'>;
   devices?: Record<string, CollectionDevice>;
+  /** Racks to start from, for a program that shows this country */
+  samples?: SampleRack[];
   ribbons: CollectionRibbon[];
+}
+
+export interface SampleRack {
+  name: string;
+  /** The rack as text, "rack/v1;…" */
+  rack: string;
+  note?: string;
 }
 
 export interface Branch {
@@ -199,6 +210,8 @@ export interface RibbonSize {
 }
 
 /** A device that a collection adds (SPEC.md §9.2) */
+export type DeviceStack = 'above' | 'below' | 'behind' | 'front';
+
 export interface CollectionDevice {
   name: string;
   height: string;
@@ -210,6 +223,11 @@ export interface CollectionDevice {
   materials?: Material[];
   /** Whether a count draws that many */
   count?: boolean;
+  /**
+   * Where it goes on a ribbon that has another device: on top of that one in a column, or below it, or centered
+   * behind it or in front of it. Default: beside it
+   */
+  stack?: DeviceStack;
   source?: string;
   note?: string;
 }

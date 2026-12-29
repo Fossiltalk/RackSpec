@@ -3,6 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { renderSpec } from '../src/index.js';
 import type { Collection, RegistryEntry } from '../src/index.js';
 
+import { exampleCountry } from './countries.js';
+
 const HEAD = 'rack/v1;br:us-army;';
 
 /** A rack that gives each warning, and nothing else */
@@ -26,6 +28,7 @@ const CASES: [code: string, spec: string, registry?: object[], collections?: obj
   ['ROW_TOO_LONG', `${HEAD}army-bsm,army-ph,army-arcom,army-aam`],
   ['TOO_MANY_DEVICES', `${HEAD}army-arcom~olcb11`],
   ['OUT_OF_ORDER', `${HEAD}army-ph,army-bsm`],
+  ['GROUP_LIMIT', 'rack/v1;br:ex-army;ex-merit-1,ex-merit', [], [exampleCountry()]],
   ['DISPLAY', `${HEAD}ut:mess;army-bsm`],
   ['INVALID_REGISTRY_ENTRY', `${HEAD}army-bsm`, [{ id: 'x' }]],
   ['UNKNOWN_COLLECTION_PART', `${HEAD}army-bsm`, [], [{ format: 'rack-collection/v1', id: 'x', name: 'X', ribbons: [], sizes: 1 }]],

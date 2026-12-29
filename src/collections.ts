@@ -1,5 +1,5 @@
 import us from '../collections/us.json';
-import type { Collection, CollectionRibbon, DeviceStyle, DeviceToken, Material, RegistryEntry, RegistryStripe } from './types.js';
+import type { AwardGroup, Collection, CollectionRibbon, DeviceStyle, DeviceToken, Material, RegistryEntry, RegistryStripe } from './types.js';
 import { materialDevicePattern, parseDecorationList } from './decorations.js';
 import { DEVICE_CODES } from './device-codes.js';
 import { readLength } from './lengths.js';
@@ -20,8 +20,9 @@ const KEYS = {
   collection: ['format', 'id', 'name', 'ribbon', 'colors', 'branches', 'devices', 'ribbons'],
   size: ['width', 'height', 'gap'],
   color: ['hex', 'note'],
-  branch: ['name', 'deviceStyle', 'ribbon', 'rows', 'precedence', 'rightBreast'],
-  rows: ['length', 'short', 'shift'],
+  branch: ['name', 'deviceStyle', 'ribbon', 'rows', 'precedence', 'rightBreast', 'groups'],
+  group: ['name', 'awards', 'most'],
+  rows: ['length', 'short', 'shift', 'lapel'],
   device: ['name', 'height', 'box', 'layers', 'materials', 'count', 'source', 'note'],
   layer: ['path', 'fill'],
   ribbon: [
@@ -50,6 +51,9 @@ export interface LoadedBranch {
   rowShift: number;
   shortRow: 'top' | 'bottom';
   rowLength: number;
+  /** Most ribbons in each upper row of a rack that stays clear of the lapel, from the top */
+  lapel: number[];
+  groups: Required<AwardGroup>[];
   rightBreast: Set<string>;
   /** Rank of each listed ribbon code, 0 for the highest */
   precedence?: Map<string, number>;
@@ -89,6 +93,7 @@ export interface LoadedCollection {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
+const isRowLength = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 10;
 const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText);
 
 /** Reads a collection file. It may come from anyone, so nothing in it is taken on trust. */
@@ -144,20 +149,23 @@ function read(file: unknown): LoadedCollection {
     const read = (key: keyof Size) => (size[key] === undefined ? base[key] : checkLength(`${where}: "${key}"`, size[key], LIMITS[key]));
     return { width: read('width'), height: read('height'), gap: read('gap') };
   };
-  const readRows = (where: string, rows: unknown = {}): Pick<LoadedBranch, 'rowShift' | 'shortRow' | 'rowLength'> => {
+  const readRows = (where: string, rows: unknown = {}): Pick<LoadedBranch, 'rowShift' | 'shortRow' | 'rowLength' | 'lapel'> => {
     if (!isObject(rows)) {
       errors.push(`${where} must be an object.`);
-      return { rowShift: 0, shortRow: 'top', rowLength: 3 };
+      return { rowShift: 0, shortRow: 'top', rowLength: 3, lapel: [] };
     }
     checkKeys(where, rows, KEYS.rows);
-    const { length = 3, short = 'top', shift = '0 in' } = rows;
-    if (!Number.isInteger(length) || (length as number) < 1 || (length as number) > 10) {
+    const { length = 3, short = 'top', shift = '0 in', lapel = [] } = rows;
+    if (!isRowLength(length)) {
       errors.push(`${where}: "length" must be a whole number from 1 to 10.`);
+    }
+    if (!Array.isArray(lapel) || lapel.length > 10 || !lapel.every(isRowLength)) {
+      errors.push(`${where}: "lapel" must be a list of at most 10 whole numbers from 1 to 10.`);
     }
     if (short !== 'top' && short !== 'bottom') unknown.push(`${where}: short "${short}" is not known, so "top" is used.`);
     const back = isText(shift) && shift.startsWith('-');
     const rowShift = checkLength(`${where}: "shift"`, back ? (shift as string).slice(1) : shift, [0, MOST_SHIFT]) * (back ? -1 : 1);
-    return { rowShift, shortRow: short === 'bottom' ? 'bottom' : 'top', rowLength: length as number };
+    return { rowShift, shortRow: short === 'bottom' ? 'bottom' : 'top', rowLength: length as number, lapel: lapel as number[] };
   };
   /** Standard colors stay as names. The collection's own become hex, so that a ribbon can be drawn on its own. */
   const resolveColor = (where: string) => (ref: string): string => {
@@ -202,6 +210,7 @@ function read(file: unknown): LoadedCollection {
       deviceStyle: deviceStyle === 'centered' ? 'centered' : 'row',
       size: readSize(`Branch "${code}": "ribbon"`, branch.ribbon, result.size),
       rightBreast: new Set(),
+      groups: [],
       ...readRows(`Branch "${code}": "rows"`, branch.rows),
       collection: id,
     });
@@ -344,7 +353,7 @@ function read(file: unknown): LoadedCollection {
 
   const codes = new Set(result.ribbons.map(r => r.id)).add('*');
   for (const [code, branch] of branches) {
-    const { precedence, rightBreast = [] } = (file.branches as Record<string, Record<string, unknown>>)[code]!;
+    const { precedence, rightBreast = [], groups = [] } = (file.branches as Record<string, Record<string, unknown>>)[code]!;
     if (!isTextList(rightBreast)) {
       errors.push(`Branch "${code}": "rightBreast" must be a list of ribbon codes.`);
     } else {
@@ -352,6 +361,23 @@ function read(file: unknown): LoadedCollection {
         if (!codes.has(award) || award === '*') errors.push(`Branch "${code}": "rightBreast": there is no ribbon "${award}".`);
       }
       branch.rightBreast = new Set(rightBreast);
+    }
+    if (!Array.isArray(groups)) errors.push(`Branch "${code}": "groups" must be a list.`);
+    for (const group of Array.isArray(groups) ? groups as unknown[] : []) {
+      if (!isObject(group) || !isText(group.name) || !isTextList(group.awards)) {
+        errors.push(`Branch "${code}": each of "groups" needs a "name" and a list of "awards".`);
+        continue;
+      }
+      const { name, awards, most = 1 } = group;
+      const where = `Branch "${code}": group "${name}"`;
+      checkKeys(where, group, KEYS.group);
+      for (const award of awards) if (!codes.has(award) || award === '*') errors.push(`${where}: there is no ribbon "${award}".`);
+      if (new Set(awards).size < awards.length) errors.push(`${where} has an award twice.`);
+      // A group that can be worn whole has no rule in it
+      if (!Number.isInteger(most) || (most as number) < 1 || (most as number) >= awards.length) {
+        errors.push(`${where}: "most" must be a whole number from 1 to one less than the number of its awards.`);
+      }
+      branch.groups.push({ name, awards, most: most as number });
     }
     if (precedence === undefined) continue;
     const where = `Branch "${code}": "precedence"`;

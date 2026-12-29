@@ -1,3 +1,20 @@
 {
-  "pl-army": {"source": "Dz.U. 2021 item 1436, § 12(1)", "rowLength": 3, "shortRow": "bottom", "rowShift": "-2"}
+  "pl-army": {
+    "source": "Dz.U. 2021 item 1436, § 5(1), (2) and (4), and § 12(1)",
+    "rowLength": 3,
+    "shortRow": "bottom",
+    "rowShift": "-2",
+    "lapel": [2],
+    "groups": [
+      {"name": "Order of Polonia Restituta", "awards": ["pl-polonia-restituta-1", "pl-polonia-restituta-2", "pl-polonia-restituta-3", "pl-polonia-restituta-4", "pl-polonia-restituta-5"]},
+      {"name": "Order of the Cross of Independence", "awards": ["pl-independence-cross-1", "pl-independence-cross-2"]},
+      {"name": "Order of Merit of the Republic of Poland", "awards": ["pl-merit-order-1", "pl-merit-order-2", "pl-merit-order-3", "pl-merit-order-4", "pl-merit-order-5"]},
+      {"name": "Cross of Merit with Swords", "awards": ["pl-merit-cross-swords-gold", "pl-merit-cross-swords-silver", "pl-merit-cross-swords-bronze"]},
+      {"name": "Cross of Merit", "awards": ["pl-merit-cross-gold", "pl-merit-cross-silver", "pl-merit-cross-bronze"]},
+      {"name": "Medal for Long Service", "awards": ["pl-long-service-gold", "pl-long-service-silver", "pl-long-service-bronze"]},
+      {"name": "Armed Forces in the Service of the Fatherland Medal", "awards": ["pl-armed-forces-gold", "pl-armed-forces-silver", "pl-armed-forces-bronze"]},
+      {"name": "Medal of Merit for National Defence", "awards": ["pl-defense-merit-gold", "pl-defense-merit-silver", "pl-defense-merit-bronze"]},
+      {"name": "Polish Army Medal", "awards": ["pl-polish-army-gold", "pl-polish-army-silver", "pl-polish-army-bronze"]}
+    ]
+  }
 }

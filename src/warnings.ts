@@ -15,6 +15,7 @@ export type WarningCode =
   | 'NO_PRECEDENCE'
   | 'OUT_OF_ORDER'
   | 'DUPLICATE_AWARD'
+  | 'GROUP_LIMIT'
   | 'INVALID_REGISTRY_ENTRY'
   | 'UNKNOWN_COLLECTION_PART';
 
@@ -32,7 +33,16 @@ export function warn(code: WarningCode, message: string): void {
 export function withWarnings<T>(onWarning: WarningHandler | undefined, fn: () => T): T {
   if (!onWarning) return fn();
   const previous = handler;
-  handler = onWarning;
+  handler = (message, code) => {
+    // A handler can warn too, and that goes to the one before it
+    const current = handler;
+    handler = previous;
+    try {
+      onWarning(message, code);
+    } finally {
+      handler = current;
+    }
+  };
   try {
     return fn();
   } finally {

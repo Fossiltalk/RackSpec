@@ -13,9 +13,9 @@ applications can read the same files.
   sizes of the built-in devices.
 - `devices.json`, if the collection adds devices: each one's `status` and `source` as for ribbons, `height`, and
   `width` if the source gives it.
-- `branches.json`, if a branch has rows or a ribbon size of its own: for each one its `source`, and any of `rowLength`,
-  `shortRow` (`top` or `bottom`), `rowShift` (with a minus sign if the upper rows sit to the left), `ribbonWidth` and
-  `ribbonHeight`. What a record leaves out must have the usual value.
+- `branches.json`, if a branch has rows, groups or a ribbon size of its own: for each one its `source`, and any of
+  `rowLength`, `shortRow` (`top` or `bottom`), `rowShift` (with a minus sign if the upper rows sit to the left),
+  `lapel` and `groups` as in the collection, `ribbonWidth` and `ribbonHeight`. What a record leaves out must have the usual value.
 - `precedence.json`, if the collection has any order of precedence: for each branch its `source`, and `order` as
   in the collection.
 

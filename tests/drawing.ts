@@ -100,6 +100,12 @@ export function checkDrawing(file: Collection, official: OfficialDesigns): strin
     if (Math.abs(upper - lower - shift) > 1.01) problems.push(`${code}: the upper row is drawn ${upper - lower} pixels to the side, not ${shift.toFixed(2)}.`);
     const short = rowsOf(`rw:2;${blank},${blank},${blank}`).map(xs => xs.length);
     const expected = record?.shortRow === 'bottom' ? [2, 1] : [1, 2];
+    const { lapel } = record ?? {};
+    if (lapel) {
+      const perRow = Math.max(4, ...lapel);
+      const upper = rowsOf(`ra:tr;rw:${perRow};${Array(lapel.reduce((a, b) => a + b, perRow)).fill(blank).join()}`).map(xs => xs.length);
+      if (upper.join() !== [...lapel, perRow].join()) problems.push(`${code}: rows of ${upper.join(', ')} are drawn beside the lapel, not ${[...lapel, perRow].join(', ')}.`);
+    }
     if (short.join() !== expected.join()) problems.push(`${code}: rows of ${short.join(' and ')} are drawn, not ${expected.join(' and ')}.`);
   }
   return problems;

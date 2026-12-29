@@ -8,7 +8,7 @@ import type {
   RibbonArtwork,
 } from './types.js';
 import { type Registry, resolveSlug } from './registry.js';
-import { fillRows } from './arrange.js';
+import { fillRows, lapelRows } from './arrange.js';
 import { applyDisplayMode } from './display.js';
 import { suggestRibbon } from './suggest.js';
 import { type LoadedDevice, US_SIZE } from './collections.js';
@@ -116,10 +116,10 @@ export function resolveLayout(
  * Enforce the row width. If any row is too long the whole block is re-wrapped in
  * order, with the short row where the branch wears it.
  */
-export function wrapRows(rows: Row[], maxPerRow: number, shortRow?: 'top' | 'bottom'): Row[] {
+export function wrapRows(rows: Row[], maxPerRow: number, shortRow?: 'top' | 'bottom', upper?: number[]): Row[] {
   if (rows.every(row => row.length <= maxPerRow)) return rows;
   warn('ROW_TOO_LONG', `A row has more than ${maxPerRow} ribbons (rw:${maxPerRow}) — re-wrapping the rack.`);
-  return fillRows(rows.flat(), maxPerRow, shortRow);
+  return fillRows(rows.flat(), maxPerRow, shortRow, upper);
 }
 
 function layoutBlock(
@@ -129,7 +129,7 @@ function layoutBlock(
   offsetX: number,
   offsetY: number,
   scaleFactor: number,
-  shifted = false,
+  isMain = false,
 ): LayoutBlock {
   const ribbons: LayoutRibbon[] = [];
   const branch = registry.branches.get(header.br);
@@ -143,7 +143,8 @@ function layoutBlock(
   // Devices shrink on ribbons that are lower than the US ones they are sized for
   const deviceScale = scaleFactor * Math.min(1, (size.height * 96) / RIBBON_H);
 
-  const rows = wrapRows(inputRows, maxPerRow, branch?.shortRow).map(row =>
+  const upper = isMain ? lapelRows(header, branch) : [];
+  const rows = wrapRows(inputRows, maxPerRow, branch?.shortRow, upper).map(row =>
     row.map(token => {
       const visuals = resolveRibbonVisuals(token, registry, header.br);
       const { entry } = visuals;
@@ -163,7 +164,7 @@ function layoutBlock(
   const fullRowWidth = Math.max(maxPerRow * cellW + (maxPerRow - 1) * gap, ...rows.map(rowWidth));
 
   // Each row is a step to the side of the one below it. The whole block stays right of offsetX.
-  const step = (branch?.rowShift ?? 0) * 96 * scaleFactor * (shifted ? 1 : 0);
+  const step = (branch?.rowShift ?? 0) * 96 * scaleFactor * (isMain ? 1 : 0);
   const lift = (rowIdx: number) => Math.round(step >= 0 ? step * (rows.length - 1 - rowIdx) : -step * rowIdx);
   const totalWidth = fullRowWidth + Math.max(lift(0), lift(rows.length - 1));
 
@@ -173,7 +174,7 @@ function layoutBlock(
   rows.forEach((row, rowIdx) => {
     const spare = fullRowWidth - rowWidth(row);
     let x = offsetX + lift(rowIdx);
-    if (header.ra === 'r' || (header.ra === 'tr' && rowIdx === 0)) x += spare;
+    if (header.ra === 'r' || (header.ra === 'tr' && rowIdx < Math.max(1, upper.length))) x += spare;
     else if (header.ra !== 'l') x += Math.round(spare / 2);
 
     const rowH = row.some(r => r.visuals.frame) ? frameH : rh;

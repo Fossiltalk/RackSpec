@@ -163,6 +163,8 @@ export interface Branch {
   precedence?: (string | string[])[];
   /** Codes of the awards worn on the right breast */
   rightBreast?: string[];
+  /** Awards that are not all worn together */
+  groups?: AwardGroup[];
 }
 
 export interface BranchRows {
@@ -172,6 +174,20 @@ export interface BranchRows {
   short?: 'top' | 'bottom';
   /** How far each main row sits to the viewer's right of the row below it, such as "2 mm" or "-2 mm" */
   shift?: string;
+  /**
+   * Most ribbons in each of the upper rows, from the top, in a rack that stays clear of the lapel (`ra:tr`).
+   * The rows below these have `rw` ribbons. Default: only the usual short row
+   */
+  lapel?: number[];
+}
+
+/** Awards of which only some are worn together, such as the grades of an order */
+export interface AwardGroup {
+  name: string;
+  /** Ribbon codes from the highest to the lowest */
+  awards: string[];
+  /** How many different ones are worn, counted from the highest. Default: 1 */
+  most?: number;
 }
 
 /** Lengths such as "32 mm" or "1 3/8 in". The defaults are the US ones. */

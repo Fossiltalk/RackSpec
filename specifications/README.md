@@ -8,6 +8,8 @@ same files.
 - `ribbons.json`: each ribbon's stripes in order, as width and color number, with the source.
 - `yarns.json`: the source's own color numbers or names, with their name, palette key and screen color.
 - `dimensions.json`: `unit`, which is `in` or `mm`, then ribbon and device sizes.
+- `precedence.json`, if the collection has any order of precedence: for each branch its `source`, and `order` as
+  in the collection.
 
 Every width and size is text without its unit, such as `"1 3/8"` or `"32"`.
 

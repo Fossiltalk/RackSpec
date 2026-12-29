@@ -4,6 +4,7 @@ import { resolveLayout } from './layout.js';
 import { addCollections, getDefaultRegistry, mergeRegistry } from './registry.js';
 import { loadCollection } from './collections.js';
 import { warn, withWarnings } from './warnings.js';
+import { ARRANGE_BY_DEFAULT, arrangeWith, warnOutOfOrder } from './arrange.js';
 import { drawArtwork } from './artwork.js';
 import { renderDevice, renderFrame } from './devices.js';
 import { escapeXml } from './escape.js';
@@ -28,7 +29,10 @@ export function renderLayout(rack: RackSpec, options: RenderOptions = {}): strin
     for (const { id, unknown } of (options.collections ?? []).map(loadCollection)) {
       for (const message of unknown) warn('UNKNOWN_COLLECTION_PART', `Collection "${id}": ${message}`);
     }
-    return emitSVG(resolveLayout(rack, registry, scale), scaleFactor, rack.header.tx === 'grille');
+    let drawn = rack;
+    if (options.arrange ?? ARRANGE_BY_DEFAULT) drawn = arrangeWith(rack, registry);
+    else warnOutOfOrder(rack, registry);
+    return emitSVG(resolveLayout(drawn, registry, scale), scaleFactor, rack.header.tx === 'grille');
   });
 }
 

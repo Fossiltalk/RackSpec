@@ -18,7 +18,7 @@ rack/v1 ; header fields ; main rows ; right-breast rows
 ```
 
 ```
-rack/v1;br:us-army;rw:3;army-msm|army-bsm~olcb1.vd,army-ph,army-arcom;army-puc
+rack/v1;br:us-army;rw:3;army-bsm~olcb1.vd|army-ph,army-msm,army-arcom;army-puc
 ```
 
 | Character | Separates |
@@ -160,10 +160,11 @@ and [Coast Guard Auxiliary ribbon options](https://ribbons.cgaux.org/basics/).
 ## 3. Rows
 
 The first row is the top of the rack, and the first ribbon in a row is on the viewer's left.
-Ribbons are drawn in the order written. RackSpec does not sort them by precedence.
+Ribbons are drawn in the order written. The program that writes a rack puts them in order of precedence, for
+which a branch can have a list (see 9.4). One that draws a rack sorts it only when asked to.
 
 If any row in a block is longer than `rw`, that whole block is wrapped again with a warning: full
-rows at the bottom, and the short row on top.
+rows, and a short row on top, or at the bottom if the branch wears it there (see 9.3).
 
 `ra` places a short row in the center (`c`), on the left (`l`) or on the right (`r`), as the viewer sees it.
 With `tr`, only the top row goes to the right, clear of the lapel, and other short rows are centered.
@@ -337,7 +338,10 @@ does not:
 | `UNKNOWN_BRANCH` | A branch that no collection or added ribbon has |
 | `ROW_TOO_LONG` | A row longer than `rw`, so the block was wrapped again |
 | `TOO_MANY_DEVICES` | More devices than 7.1 allows |
-| `DISPLAY` | A rack that does not suit its display mode or uniform |
+| `NO_PRECEDENCE` | A rack to be put in order whose branch has no list for it (see 9.4) |
+| `OUT_OF_ORDER` | An award written after a lower one of the same block (see 9.4) |
+| `DUPLICATE_AWARD` | An award that is twice in a list for the encoder (see 9.5) |
+| `DISPLAY` | A rack that does not suit its display mode, uniform or right breast |
 | `INVALID_REGISTRY_ENTRY` | An added ribbon without its required properties |
 | `UNKNOWN_COLLECTION_PART` | A part of a collection that this version does not know |
 
@@ -386,7 +390,10 @@ A collection is a JSON file with the ribbons, colors and branches of one country
     "ex-sea": {"hex": "#0B5563", "note": "Where the color comes from"}
   },
   "branches": {
-    "ex-army": {"name": "Example Army", "deviceStyle": "row", "rows": {"shift": "2 mm"}},
+    "ex-army": {
+      "name": "Example Army", "deviceStyle": "row", "rows": {"short": "bottom", "shift": "2 mm"},
+      "precedence": ["ex-merit-1", "ex-flying", ["ex-merit", "ex-navy-merit"], "*"]
+    },
     "ex-navy": {"name": "Example Navy", "deviceStyle": "centered"}
   },
   "devices": {
@@ -444,7 +451,7 @@ an unknown code shows which collection is missing. The US ribbons and colors cam
 | `name` | Name of the country or organization. Required |
 | `ribbon` | Size of its ribbons, see 9.1 |
 | `colors` | Each color's `hex`, as `#RRGGBB` in uppercase, and an optional `note` |
-| `branches` | Each value of `br`, with its `name`, its own `ribbon` size if it differs, its `rows` (see 9.3), and `deviceStyle`: `row` (default) is the Army style and `centered` the naval style of 5.3. A country with one service can use its `id` as the only branch |
+| `branches` | Each value of `br`, with its `name`, its own `ribbon` size if it differs, its `rows` (see 9.3), its `precedence` and `rightBreast` (see 9.4), and `deviceStyle`: `row` (default) is the Army style and `centered` the naval style of 5.3. A country with one service can use its `id` as the only branch |
 | `devices` | Devices that are not in 5.2, see 9.2 |
 | `ribbons` | List of ribbons. Required |
 
@@ -499,16 +506,87 @@ A code cannot equal another one with a material letter, such as `ex-crowns` besi
 
 ### 9.3 Rows
 
-`rows` of a branch has one property. `shift` is how far each main row sits to the viewer's right of the row below
-it, up to 0.5 inches, such as `"2 mm"`. A minus sign, as in `"-2 mm"`, moves the upper rows to the left instead.
-Rows are aligned first and then shifted. The right breast is not shifted.
+`rows` of a branch can have:
+
+| Property | Meaning | Default |
+| --- | --- | --- |
+| `length` | Usual number of ribbons in a row, from 1 to 10. A program that writes racks starts with it as `rw` | `3` |
+| `short` | Where a short row goes when ribbons are put in rows: `top` or `bottom` | `top` |
+| `shift` | How far each main row sits to the viewer's right of the row below it, up to 0.5 inches, such as `"2 mm"`. A minus sign moves the upper rows to the left instead | none |
+
+`length` never changes how a rack is drawn: one without `rw` has rows of 3 in every branch. Rows are aligned
+first and then shifted. The right breast is not shifted.
+
+### 9.4 Order of precedence
+
+`precedence` of a branch lists ribbon codes from the highest award to the lowest:
+
+```
+["ex-merit-1", "ex-flying", ["ex-merit", "ex-navy-merit"], "*"]
+```
+
+- A list inside it holds awards of equal rank, which keep the order they were written in.
+- A second code that is not listed ranks with the ribbon it stands for. One that is listed has a rank of its own,
+  so other awards can come between two classes of one award.
+- `"*"` stands for every award that is not listed, such as those of other countries. Without it they come last.
+
+`rightBreast` lists the codes that the branch wears on the right breast, such as the unit awards of the US Army.
+
+Putting a rack in order:
+
+1. moves the awards in `rightBreast` from the main rows to the right breast. If that would leave no main rows, they
+   stay, with a `DISPLAY` warning;
+2. sorts the main rows and the right breast, each on its own;
+3. fills rows of `rw` again, with the short row where the branch wears it. Rows written by hand are not kept.
+
+If the branch has no `precedence`, the rack stays as written, with a `NO_PRECEDENCE` warning.
+
+There are three ways to use it:
+
+- `encode({ branch, awards })` writes a rack from a list of awards (see 9.5).
+- `arrange(rack, { collections })` puts a rack that was already read in order.
+- `render(text, { arrange: true })` does the same each time the rack is drawn, so that the picture follows the
+  current list and not the one of the day it was written.
+
+By default a rack is drawn as written, and an award that comes after a lower one gives an `OUT_OF_ORDER` warning.
+Awards that are not listed never do.
+
+### 9.5 From a list of awards to a rack
+
+An encoder takes what someone has earned, in any order, and writes the finished rack:
+
+```js
+encode({
+  branch: 'us-army',
+  awards: ['army-ndsm', 'army-ph', { ribbon: 'army-bsm', devices: ['olcb1', 'vd'] }, 'army-puc', 'army-gcm'],
+});
+// rack/v1;br:us-army;ut:service;rw:3;ra:c;army-bsm~olcb1.vd|army-ph,army-gcm,army-ndsm;army-puc
+```
+
+An award is text as in a rack, such as `"army-bsm~olcb1.vd"`, or a `ribbon` and its `devices`. `header` sets the
+other fields, such as `{ ut: 'dress', ra: 'tr' }`. Without an `rw` there, rows have the branch's usual `length`.
+The options are `collections`, `registry` and `onWarning`. `render` takes the same list in place of a text.
+
+The encoder knows no country. Everything comes from the branch's entry in its collection, so a new military needs
+only its file. Every award in the list is in the rack:
+
+| The list has | Result |
+| --- | --- |
+| Awards of equal rank | They keep the order given |
+| An award that `precedence` does not list, such as a foreign one, or stripes | Placed at `"*"`, or last without it |
+| A code that no collection has | Placed the same way, with an `UNKNOWN_RIBBON` warning. It is drawn as a gray bar |
+| The same award twice, by one code or by two codes for one award | Both are kept, with a `DUPLICATE_AWARD` warning |
+| A branch without `precedence` | The order given, in full rows, with a `NO_PRECEDENCE` warning |
+| More awards than fit in 10,000 characters, which is several hundred | A `TOO_LONG` error, and no rack |
+| Text that is not one award, or a header value that is not allowed | The error or warning that a rack gives (see 7) |
+| No awards | An `EMPTY_ROW_BLOCK` error |
 
 ## 10. Examples
 
 Army, with a unit award on the right breast:
 
 ```
-rack/v1;br:us-army;ut:service;rw:3;tx:grille;army-msm|army-bsm~olcb1.vd,army-ph,army-arcom~olcb2|army-gcm~kntb2,army-ndsm,army-gwots;army-puc~@f:gold
+rack/v1;br:us-army;ut:service;rw:3;tx:grille;army-bsm~olcb1.vd|army-ph,army-msm,army-arcom~olcb2|army-gcm~kntb2,army-ndsm,army-gwots;army-puc~@f:gold
 ```
 
 Navy, with a V centered and a gold star beside it:

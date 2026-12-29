@@ -25,6 +25,7 @@ const CASES: [code: string, spec: string, registry?: object[], collections?: obj
   ['UNKNOWN_BRANCH', 'rack/v1;br:us-nvy;army-bsm'],
   ['ROW_TOO_LONG', `${HEAD}army-bsm,army-ph,army-arcom,army-aam`],
   ['TOO_MANY_DEVICES', `${HEAD}army-arcom~olcb11`],
+  ['OUT_OF_ORDER', `${HEAD}army-ph,army-bsm`],
   ['DISPLAY', `${HEAD}ut:mess;army-bsm`],
   ['INVALID_REGISTRY_ENTRY', `${HEAD}army-bsm`, [{ id: 'x' }]],
   ['UNKNOWN_COLLECTION_PART', `${HEAD}army-bsm`, [], [{ format: 'rack-collection/v1', id: 'x', name: 'X', ribbons: [], sizes: 1 }]],
@@ -49,7 +50,8 @@ describe('warning codes', () => {
     const spec = readFileSync(new URL('../SPEC.md', import.meta.url), 'utf8');
     const table = spec.split('| Warning | Cause |')[1]!.split('\n\n')[0]!;
     const documented = [...table.matchAll(/^\| `([A-Z_]+)`/gm)].map(m => m[1]);
-    expect(new Set(CASES.map(c => c[0]))).toEqual(new Set(documented));
+    // Only sorting gives these: see arrange.test.ts and encode.test.ts
+    expect(new Set([...CASES.map(c => c[0]), 'NO_PRECEDENCE', 'DUPLICATE_AWARD'])).toEqual(new Set(documented));
   });
 
   it('an added ribbon makes its branch known', () => {

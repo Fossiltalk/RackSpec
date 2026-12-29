@@ -8,6 +8,7 @@ import type {
   RibbonArtwork,
 } from './types.js';
 import { type Registry, resolveSlug } from './registry.js';
+import { fillRows } from './arrange.js';
 import { applyDisplayMode } from './display.js';
 import { suggestRibbon } from './suggest.js';
 import { type LoadedDevice, US_SIZE } from './collections.js';
@@ -113,19 +114,12 @@ export function resolveLayout(
 
 /**
  * Enforce the row width. If any row is too long the whole block is re-wrapped in
- * order, keeping full rows at the bottom and the short row on top.
+ * order, with the short row where the branch wears it.
  */
-export function wrapRows(rows: Row[], maxPerRow: number): Row[] {
+export function wrapRows(rows: Row[], maxPerRow: number, shortRow?: 'top' | 'bottom'): Row[] {
   if (rows.every(row => row.length <= maxPerRow)) return rows;
   warn('ROW_TOO_LONG', `A row has more than ${maxPerRow} ribbons (rw:${maxPerRow}) — re-wrapping the rack.`);
-  const tokens = rows.flat();
-  const wrapped: Row[] = [];
-  const topCount = tokens.length % maxPerRow;
-  if (topCount > 0) wrapped.push(tokens.slice(0, topCount));
-  for (let i = topCount; i < tokens.length; i += maxPerRow) {
-    wrapped.push(tokens.slice(i, i + maxPerRow));
-  }
-  return wrapped;
+  return fillRows(rows.flat(), maxPerRow, shortRow);
 }
 
 function layoutBlock(
@@ -149,7 +143,7 @@ function layoutBlock(
   // Devices shrink on ribbons that are lower than the US ones they are sized for
   const deviceScale = scaleFactor * Math.min(1, (size.height * 96) / RIBBON_H);
 
-  const rows = wrapRows(inputRows, maxPerRow).map(row =>
+  const rows = wrapRows(inputRows, maxPerRow, branch?.shortRow).map(row =>
     row.map(token => {
       const visuals = resolveRibbonVisuals(token, registry, header.br);
       const { entry } = visuals;

@@ -23,7 +23,7 @@ describe('the built-in collection', () => {
   });
 
   it('says where each design comes from, or why it cannot', () => {
-    const records = JSON.parse(readFileSync(new URL('../specifications/ribbons.json', import.meta.url), 'utf8'));
+    const records = JSON.parse(readFileSync(new URL('../specifications/us/ribbons.json', import.meta.url), 'utf8'));
     for (const ribbon of US.ribbons.filter(r => !r.aliasOf && records[r.id].status !== 'unsourced')) {
       expect(ribbon.source, ribbon.id).toBeTruthy();
     }
@@ -43,7 +43,9 @@ describe('an added collection', () => {
   });
 
   it('chooses the device arrangement of its branches', () => {
-    const place = (branch: string) => draw(`rack/v1;br:${branch};[$white=1]~stcb2.stcs1`).svg;
+    const sameSize = example();
+    delete sameSize.ribbon;
+    const place = (branch: string) => draw(`rack/v1;br:${branch};[$white=1]~stcb2.stcs1`, [sameSize]).svg;
     expect(place('ex-army')).toBe(place('us-army'));
     expect(place('ex-navy')).toBe(place('us-navy'));
     expect(place('ex-navy')).not.toBe(place('ex-army'));

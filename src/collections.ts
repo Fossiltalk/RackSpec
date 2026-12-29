@@ -1,8 +1,9 @@
 import us from '../collections/us.json';
-import type { Branch, Collection, CollectionRibbon, RegistryEntry, RegistryStripe } from './types.js';
+import type { Collection, CollectionRibbon, DeviceStyle, Material, RegistryEntry, RegistryStripe } from './types.js';
 import { DEVICE_CODES } from './device-codes.js';
+import { readLength } from './lengths.js';
 import { paletteColor } from './palette.js';
-import { parseStripes } from './stripes.js';
+import { MAX_BANDS, parseStripes } from './stripes.js';
 
 /** The built-in collection. Its ribbon and color names came before collections, so they have no prefix. */
 export const US = us as Collection;
@@ -14,17 +15,60 @@ const HEX_COLOR_RE = /^#[0-9A-F]{6}$/;
 
 /** What each part of a collection can hold */
 const KEYS = {
-  collection: ['format', 'id', 'name', 'colors', 'branches', 'ribbons'],
+  collection: ['format', 'id', 'name', 'ribbon', 'colors', 'branches', 'devices', 'ribbons'],
+  size: ['width', 'height', 'gap'],
   color: ['hex', 'note'],
-  branch: ['name', 'deviceStyle'],
-  ribbon: ['id', 'name', 'branch', 'stripes', 'orientation', 'stars', 'authorizedDevices', 'frame', 'aliasOf', 'source', 'note'],
+  branch: ['name', 'deviceStyle', 'ribbon'],
+  device: ['name', 'height', 'box', 'layers', 'materials', 'count', 'source', 'note'],
+  layer: ['path', 'fill'],
+  ribbon: [
+    'id', 'name', 'branch', 'stripes', 'orientation', 'angle', 'repeat', 'width', 'stars', 'authorizedDevices', 'frame', 'aliasOf',
+    'source', 'note',
+  ],
 };
+
+/** In inches */
+export interface Size {
+  width: number;
+  height: number;
+  gap: number;
+}
+export const US_SIZE: Size = { width: 11 / 8, height: 3 / 8, gap: 1 / 48 };
+/** Sizes outside these are taken for mistakes */
+const LIMITS: Record<keyof Size, [least: number, most: number]> = { width: [0.4, 3], height: [0.15, 1.5], gap: [0, 0.5] };
+const DEVICE_LIMITS: [number, number] = [0.05, 1.5];
+
+export interface LoadedBranch {
+  name: string;
+  deviceStyle: DeviceStyle;
+  size: Size;
+  collection: string;
+}
+
+export interface LoadedDevice {
+  /** In inches */
+  width: number;
+  height: number;
+  box: [number, number];
+  layers: { path: string; fill?: string }[];
+  materials: Material[];
+  count: boolean;
+}
+
+const DEVICE_TYPE_RE = /^[a-z0-9]+-[a-z]+$/;
+/** Only what a path's drawing commands are made of */
+const PATH_RE = /^[Mm][MLHVCSQTAZmlhvcsqtaz0-9eE\s,.+-]*$/;
+const MAX_PATH = 5000;
+const MAX_LAYERS = 10;
+const MATERIALS: Material[] = ['b', 's', 'g', 'w'];
 
 /** A collection that has been checked and is ready to draw from */
 export interface LoadedCollection {
   id: string;
   colors: Map<string, string>;
-  branches: Map<string, Branch>;
+  size: Size;
+  branches: Map<string, LoadedBranch>;
+  devices: Map<string, LoadedDevice>;
   ribbons: RegistryEntry[];
   /** Mistakes. A collection with any of these is not used. */
   errors: string[];
@@ -41,8 +85,9 @@ function read(file: unknown): LoadedCollection {
   const errors: string[] = [];
   const unknown: string[] = [];
   const colors = new Map<string, string>();
-  const branches = new Map<string, Branch>();
-  const result: LoadedCollection = { id: '', colors, branches, ribbons: [], errors, unknown };
+  const branches = new Map<string, LoadedBranch>();
+  const devices = new Map<string, LoadedDevice>();
+  const result: LoadedCollection = { id: '', colors, size: US_SIZE, branches, devices, ribbons: [], errors, unknown };
 
   if (!isObject(file) || file.format !== FORMAT) {
     errors.push(`"format" must be "${FORMAT}".`);
@@ -72,8 +117,35 @@ function read(file: unknown): LoadedCollection {
     return true;
   };
 
+  const checkLength = (where: string, text: unknown, [least, most]: [number, number]): number => {
+    const value = readLength(text);
+    if (value === null) errors.push(`${where} must be a length such as "32 mm" or "1 3/8 in".`);
+    else if (value < least || value > most) errors.push(`${where} must be from ${least} to ${most} inches.`);
+    return value ?? 0;
+  };
+  const readSize = (where: string, size: unknown, base: Size): Size => {
+    if (size === undefined) return base;
+    if (!isObject(size)) {
+      errors.push(`${where} must be an object.`);
+      return base;
+    }
+    checkKeys(where, size, KEYS.size);
+    const read = (key: keyof Size) => (size[key] === undefined ? base[key] : checkLength(`${where}: "${key}"`, size[key], LIMITS[key]));
+    return { width: read('width'), height: read('height'), gap: read('gap') };
+  };
+  /** Standard colors stay as names. The collection's own become hex, so that a ribbon can be drawn on its own. */
+  const resolveColor = (where: string) => (ref: string): string => {
+    const name = ref.slice(1);
+    if (HEX_COLOR_RE.test(ref)) return ref;
+    if (ref.startsWith('$') && colors.has(name)) return builtIn ? ref : colors.get(name)!;
+    if (ref.startsWith('$') && paletteColor(name)) return ref;
+    errors.push(`${where}: color "${ref}" is not known.`);
+    return '#CCCCCC';
+  };
+
   checkKeys('The collection', file, KEYS.collection);
   if (!isText(file.name)) errors.push('"name" is missing.');
+  result.size = readSize('"ribbon"', file.ribbon, US_SIZE);
 
   if (file.colors !== undefined && !isObject(file.colors)) errors.push('"colors" must be an object.');
   for (const [name, color] of Object.entries(isObject(file.colors) ? file.colors : {})) {
@@ -99,7 +171,60 @@ function read(file: unknown): LoadedCollection {
     if (deviceStyle !== 'row' && deviceStyle !== 'centered') {
       unknown.push(`Branch "${code}": deviceStyle "${deviceStyle}" is not known, so "row" is used.`);
     }
-    branches.set(code, { name: branch.name, deviceStyle: deviceStyle === 'centered' ? 'centered' : 'row' });
+    branches.set(code, {
+      name: branch.name,
+      deviceStyle: deviceStyle === 'centered' ? 'centered' : 'row',
+      size: readSize(`Branch "${code}": "ribbon"`, branch.ribbon, result.size),
+      collection: id,
+    });
+  }
+
+  if (file.devices !== undefined && !isObject(file.devices)) errors.push('"devices" must be an object.');
+  for (const [type, device] of Object.entries(isObject(file.devices) ? file.devices : {})) {
+    if (!checkName('Device', type)) continue;
+    const where = `Device "${type}"`;
+    if (!DEVICE_TYPE_RE.test(type)) errors.push(`${where} must be "${id}-" and then only a-z.`);
+    if (!isObject(device) || !isText(device.name)) {
+      errors.push(`${where} needs a "name".`);
+      continue;
+    }
+    checkKeys(where, device, KEYS.device);
+    const { box, layers, materials = [] } = device;
+    if (!Array.isArray(box) || box.length !== 2 || !box.every(n => typeof n === 'number' && n > 0 && n <= 10_000)) {
+      errors.push(`${where} needs a "box", the width and height that its paths are drawn in.`);
+      continue;
+    }
+    if (!Array.isArray(materials) || !materials.every(m => MATERIALS.includes(m))) {
+      errors.push(`${where}: "materials" must be a list of ${MATERIALS.join(', ')}.`);
+      continue;
+    }
+    if (!Array.isArray(layers) || layers.length === 0 || layers.length > MAX_LAYERS) {
+      errors.push(`${where} needs "layers", a list of up to ${MAX_LAYERS} paths.`);
+      continue;
+    }
+    const height = checkLength(`${where}: "height"`, device.height, DEVICE_LIMITS);
+    const width = (height * box[0]) / box[1];
+    if (width > DEVICE_LIMITS[1]) errors.push(`${where} is more than ${DEVICE_LIMITS[1]} inches wide.`);
+    devices.set(type, {
+      width,
+      height,
+      box: [box[0], box[1]],
+      materials,
+      count: device.count === true,
+      layers: layers.map((layer: unknown) => {
+        if (!isObject(layer) || !isText(layer.path) || layer.path.length > MAX_PATH || !PATH_RE.test(layer.path)) {
+          errors.push(`${where}: each layer needs a "path" of SVG path commands, up to ${MAX_PATH} characters.`);
+          return { path: '' };
+        }
+        checkKeys(where, layer, KEYS.layer);
+        if (layer.fill === undefined && materials.length === 0) errors.push(`${where} has no "materials", so each layer needs a "fill".`);
+        return { path: layer.path, ...(layer.fill !== undefined && { fill: resolveColor(where)(String(layer.fill)) }) };
+      }),
+    });
+  }
+  for (const [type, { materials }] of devices) {
+    const clash = materials.find(m => devices.has(type + m));
+    if (clash) errors.push(`Device "${type}${clash}" reads the same as "${type}" with the material "${clash}".`);
   }
 
   if (!Array.isArray(file.ribbons)) {
@@ -133,7 +258,7 @@ function read(file: unknown): LoadedCollection {
     if (aliasOf === undefined) {
       artwork = readArtwork(ribbon, where);
     } else {
-      for (const key of ['stripes', 'orientation', 'stars', 'frame']) {
+      for (const key of ['stripes', 'orientation', 'angle', 'repeat', 'width', 'stars', 'frame']) {
         if (ribbon[key] !== undefined) errors.push(`${where} is an alias, so "${key}" belongs in "${aliasOf}".`);
       }
     }
@@ -143,10 +268,11 @@ function read(file: unknown): LoadedCollection {
       id: ribbon.id,
       name: ribbon.name,
       branch: ribbon.branch,
+      collection: id,
       ...(ribbon.authorizedDevices !== undefined && { authorizedDevices: ribbon.authorizedDevices }),
     } as RegistryEntry;
     for (const code of entry.authorizedDevices ?? []) {
-      if (!DEVICE_CODES.has(code)) unknown.push(`${where}: device "${code}" is not known.`);
+      if (!DEVICE_CODES.has(code) && !devices.has(code)) unknown.push(`${where}: device "${code}" is not known.`);
     }
     if (aliasOf === undefined) {
       Object.assign(entry, artwork);
@@ -165,15 +291,8 @@ function read(file: unknown): LoadedCollection {
   }
   return result;
 
-  /** Standard colors stay as names. The collection's own become hex, so that a ribbon can be drawn on its own. */
   function readArtwork(ribbon: Record<string, unknown>, where: string): Partial<RegistryEntry> {
-    const resolve = (ref: string): string => {
-      const name = ref.slice(1);
-      if (ref.startsWith('$') && colors.has(name)) return builtIn ? ref : colors.get(name)!;
-      if (ref.startsWith('$') && paletteColor(name)) return ref;
-      errors.push(`${where}: color "${ref}" is not known.`);
-      return '#CCCCCC';
-    };
+    const resolve = resolveColor(where);
     const artwork: Partial<RegistryEntry> = {};
 
     if (!isText(ribbon.stripes)) {
@@ -186,7 +305,19 @@ function read(file: unknown): LoadedCollection {
       }
     }
 
-    const { orientation, frame, stars } = ribbon;
+    const { orientation, angle, repeat, width, frame, stars } = ribbon;
+    if (width !== undefined) artwork.width = checkLength(`${where}: "width"`, width, LIMITS.width);
+    if (angle !== undefined) {
+      if (typeof angle !== 'number' || !(Math.abs(angle) < 90)) errors.push(`${where}: "angle" must be a number of degrees between -90 and 90.`);
+      else if (orientation !== undefined) errors.push(`${where}: use "angle" or "orientation", not both.`);
+      else if (angle !== 0) artwork.angle = angle;
+    }
+    if (repeat !== undefined) {
+      const across = artwork.width ?? result.size.width;
+      artwork.repeat = checkLength(`${where}: "repeat"`, repeat, [0.02, LIMITS.width[1]]) / across;
+      // Twice the width is as far as stripes at any angle can reach
+      if (((artwork.stripes?.length ?? 0) * 2) / artwork.repeat > MAX_BANDS) errors.push(`${where} has too many stripes to repeat.`);
+    }
     if (orientation === 'horizontal') artwork.orientation = orientation;
     else if (orientation !== undefined && orientation !== 'vertical') {
       unknown.push(`${where}: orientation "${orientation}" is not known, so the stripes are vertical.`);
@@ -200,7 +331,7 @@ function read(file: unknown): LoadedCollection {
         isObject(stars) && isText(stars.color) && isNumber(stars.diameter) && Array.isArray(stars.at) &&
         stars.at.every(p => Array.isArray(p) && p.length === 2 && p.every(isNumber))
       ) {
-        const color = HEX_COLOR_RE.test(stars.color) ? stars.color : resolve(stars.color);
+        const color = resolve(stars.color);
         artwork.stars = { color, diameter: stars.diameter, at: stars.at as [number, number][] };
       } else {
         errors.push(`${where}: "stars" needs a color, a diameter and a list of [x, y] positions.`);

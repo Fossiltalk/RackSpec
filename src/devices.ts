@@ -2,7 +2,9 @@ import type { LayoutDevice } from './layout.js';
 import { STAR_PERSONAL_D, STAR_CAMPAIGN_D, OLC_SIZE, HOURGLASS_W, HOURGLASS_H, CLASP_W, CLASP_H, DISK_D } from './layout.js';
 import { drawOakLeaf, drawOakLeafCluster } from './oakleaf.js';
 import { starPoints } from './star.js';
+import type { LoadedDevice } from './collections.js';
 import { escapeXml } from './escape.js';
+import { resolveStripeColor } from './registry.js';
 import { warn } from './warnings.js';
 
 // ─── Material colors ───────────────────────────────────────────────────────────
@@ -117,13 +119,15 @@ function renderKnotClasp(d: LayoutDevice, scaleFactor: number): string {
 
 function renderClasp(d: LayoutDevice, ribbonW: number, ribbonH: number, scaleFactor: number): string {
   const label = d.param ?? '';
+  const { fill, stroke } = matColor(d.material, 'g');
   const h = Math.round(ribbonH * 0.6);
   const w = Math.round(ribbonW * 0.75);
   const x = d.cx - w / 2;
   const y = d.cy - h / 2;
-  const fontSize = Math.round(h * 0.55);
+  // Long text shrinks to fit the plate
+  const fontSize = Number(Math.min(Math.round(h * 0.55), (w * 0.95) / (label.length * 0.7)).toFixed(2));
   return [
-    `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="2" fill="#C5A028" stroke="#8B6914" stroke-width="1"/>`,
+    `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`,
     `<text x="${d.cx.toFixed(1)}" y="${(d.cy + fontSize * 0.3).toFixed(1)}" font-family="sans-serif" font-size="${fontSize}" fill="#000000" text-anchor="middle">${escapeXml(label)}</text>`,
   ].join('');
 }
@@ -132,12 +136,26 @@ function renderClasp(d: LayoutDevice, ribbonW: number, ribbonH: number, scaleFac
 
 function renderRosette(d: LayoutDevice, scaleFactor: number): string {
   const r = Math.round(10 * scaleFactor);
-  const { fill, stroke } = matColor('g', 'g');
+  const { fill, stroke } = matColor(d.material, 'g');
   const innerR = Math.round(r * 0.5);
   return [
     `<circle cx="${d.cx.toFixed(1)}" cy="${d.cy.toFixed(1)}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`,
     `<circle cx="${d.cx.toFixed(1)}" cy="${d.cy.toFixed(1)}" r="${innerR}" fill="${stroke}" stroke="${stroke}" stroke-width="0.5"/>`,
   ].join('');
+}
+
+// ─── Devices that collections add ─────────────────────────────────────────────
+
+function renderShape(d: LayoutDevice, shape: LoadedDevice, scaleFactor: number): string {
+  const [w, h] = shape.box;
+  const scale = (shape.height * 96 * scaleFactor) / h;
+  const material = shape.materials.find(m => m === d.material) ?? shape.materials[0];
+  const { fill, stroke } = matColor(material, 'b');
+  const paths = shape.layers.map(layer =>
+    layer.fill
+      ? `<path d="${layer.path}" fill="${resolveStripeColor(layer.fill)}"/>`
+      : `<path d="${layer.path}" fill="${fill}" stroke="${stroke}" stroke-width="${(scaleFactor / scale).toFixed(3)}" stroke-linejoin="round"/>`);
+  return `<g transform="translate(${d.cx.toFixed(2)} ${d.cy.toFixed(2)}) scale(${scale.toFixed(5)}) translate(${-w / 2} ${-h / 2})">${paths.join('')}</g>`;
 }
 
 // ─── Frame ────────────────────────────────────────────────────────────────────
@@ -168,6 +186,8 @@ export function renderDevice(
   const scaleFactor = rackScale * size;
   ribbonW *= size;
   ribbonH *= size;
+
+  if (d.shape) return renderShape(d, d.shape, scaleFactor);
 
   switch (d.typeCode) {
     // Personal award stars — type code 'st', material g/s (SPEC.md §5.2)

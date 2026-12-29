@@ -72,7 +72,7 @@ function emitRibbon(r: LayoutRibbon, offsetX: number, offsetY: number, scaleFact
       { ...device, cx: device.cx + x, cy: device.cy + y },
       r.width,
       r.height,
-      scaleFactor,
+      r.deviceScale,
     );
     if (svgDevice) parts.push(svgDevice);
   }

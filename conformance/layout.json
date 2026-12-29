@@ -14,5 +14,7 @@
   {"name": "Army style: silver first, in one centered row", "text": "rack/v1;br:us-army;ra:l;[#111111=1]~stcb2.stcs1", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["stcs", 45], ["stcb", 66], ["stcb", 87]]}]},
   {"name": "naval style: silver in the center", "text": "rack/v1;br:us-navy;ra:l;[#111111=1]~stcb2.stcs1", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["stcb", 45], ["stcs", 66], ["stcb", 87]]}]},
   {"name": "naval style: two alike sit on either side of the center", "text": "rack/v1;br:us-navy;ra:l;[#111111=1]~stcb2", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["stcb", 55.5], ["stcb", 76.5]]}]},
-  {"name": "chosen positions", "text": "rack/v1;br:us-army;ra:l;[#111111=1]~stcb1@r.stcs1@l.stcg1@c", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["stcs", 33], ["stcg", 66], ["stcb", 99]]}]}
+  {"name": "chosen positions", "text": "rack/v1;br:us-army;ra:l;[#111111=1]~stcb1@r.stcs1@l.stcg1@c", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["stcs", 33], ["stcg", 66], ["stcb", 99]]}]},
+  {"name":"ribbon size and device of the example collection","text":"rack/v1;br:ex-navy;rw:2;ex-merit~ex-crowns2,[$white=1]","ribbons":[{"box":[0,0,121,38],"devices":[["ex-crowns",40.1],["ex-crowns",80.9]]},{"box":[123,0,121,38]}]},
+  {"name":"a row of five","text":"rack/v1;br:us-army;rw:5;ra:l;[$white=1],[$white=1],[$white=1],[$white=1],[$white=1]","ribbons":[{"box":[0,0,132,36]},{"box":[134,0,132,36]},{"box":[268,0,132,36]},{"box":[402,0,132,36]},{"box":[536,0,132,36]}]}
 ]

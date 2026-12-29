@@ -20,8 +20,8 @@ export const DEVICE_CODES = new Map<string, DeviceCode>([
   ['num',  { count: true, text: true, needsDetail: true }],
   ['dsk',  { count: true, text: true, needsDetail: true }],
   ['arr',  {}],
-  ['clsp', { text: true, needsDetail: true }],
-  ['ros',  {}],
+  ['clsp', { material: true, text: true, needsDetail: true }],
+  ['ros',  { material: true, count: true }],
   ['mid',  {}],
   ['mbr',  { count: true }],
 ]);

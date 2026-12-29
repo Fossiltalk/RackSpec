@@ -1,11 +1,13 @@
-import type { Branch, Collection, RegistryEntry } from './types.js';
-import { US, loadCollection, loadCollections } from './collections.js';
+import type { Collection, RegistryEntry } from './types.js';
+import { type LoadedBranch, type LoadedDevice, US, loadCollection, loadCollections } from './collections.js';
 import { paletteColor } from './palette.js';
 import { warn } from './warnings.js';
 
 export interface Registry {
   entries: Map<string, RegistryEntry>;
-  branches: Map<string, Branch>;
+  branches: Map<string, LoadedBranch>;
+  /** Devices that collections add */
+  devices: Map<string, LoadedDevice>;
 }
 
 // ─── Load / merge ─────────────────────────────────────────────────────────────
@@ -22,7 +24,7 @@ export function loadRegistry(entries: RegistryEntry[]): Registry {
     }
     map.set(entry.id, entry);
   }
-  return { entries: map, branches: new Map() };
+  return { entries: map, branches: new Map(), devices: new Map() };
 }
 
 export function mergeRegistry(base: Registry, overrides: RegistryEntry[]): Registry {
@@ -34,18 +36,20 @@ export function mergeRegistry(base: Registry, overrides: RegistryEntry[]): Regis
     }
     merged.set(entry.id, entry);
   }
-  return { entries: merged, branches: base.branches };
+  return { ...base, entries: merged };
 }
 
 /** Adds collections to a registry. Their names cannot clash, because each starts with its collection's id. */
 export function addCollections(base: Registry, files: Collection[]): Registry {
   const entries = new Map(base.entries);
   const branches = new Map(base.branches);
-  for (const { ribbons, branches: added } of loadCollections(files)) {
-    for (const ribbon of ribbons) entries.set(ribbon.id, ribbon);
-    for (const [code, branch] of added) branches.set(code, branch);
+  const devices = new Map(base.devices);
+  for (const collection of loadCollections(files)) {
+    for (const ribbon of collection.ribbons) entries.set(ribbon.id, ribbon);
+    for (const [code, branch] of collection.branches) branches.set(code, branch);
+    for (const [type, device] of collection.devices) devices.set(type, device);
   }
-  return { entries, branches };
+  return { entries, branches, devices };
 }
 
 export function resolveSlug(registry: Registry, id: string): RegistryEntry | null {
@@ -74,8 +78,8 @@ let _defaultRegistry: Registry | null = null;
 
 export function getDefaultRegistry(): Registry {
   if (!_defaultRegistry) {
-    const { ribbons, branches } = loadCollection(US);
-    _defaultRegistry = { ...loadRegistry(ribbons), branches };
+    const { ribbons, branches, devices } = loadCollection(US);
+    _defaultRegistry = { ...loadRegistry(ribbons), branches, devices };
   }
   return _defaultRegistry;
 }

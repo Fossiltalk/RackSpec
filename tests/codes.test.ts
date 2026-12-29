@@ -80,7 +80,7 @@ describe('ribbon codes', () => {
   });
 
   it('reports ignored header fields and values', () => {
-    expect(warningsFor('rack/v1;br:us-army;rw:5;zz:1;army-ph')).toHaveLength(2);
+    expect(warningsFor('rack/v1;br:us-army;rw:11;zz:1;army-ph')).toHaveLength(2);
   });
 
   it.each(['index.html', 'designer.html'])('every rack on %s renders without warnings', page => {

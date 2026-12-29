@@ -25,7 +25,7 @@ const ROW_SPACING: Record<0 | 1 | 2, number> = { 0: 0, 1: 12, 2: 24 };
 // Star diameters (px at 96 dpi)
 export const STAR_PERSONAL_D = 30;   // 5/16 in
 export const STAR_CAMPAIGN_D = 18;   // 3/16 in
-export const OLC_SIZE = 26;          // oak leaf cluster across
+export const OLC_SIZE = 30;          // oak leaf cluster across: 5/16 in
 export const KNOT_W = 18;            // knot clasp width
 export const KNOT_H = 10;            // knot clasp height
 

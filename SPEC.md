@@ -196,6 +196,7 @@ The result is one SVG. Sizes below are at the default scale of 96 pixels per inc
 | Frame band | 6 | 1/16 |
 | Star `st` | 30 | 5/16 |
 | Star `stc` | 18 | 3/16 |
+| Oak leaf cluster `olc` | 30 | 5/16 |
 
 - Ribbons in a row are 2 pixels apart, and the two blocks 20 pixels apart.
 - One framed ribbon in a block widens all its columns, so that they stay aligned.

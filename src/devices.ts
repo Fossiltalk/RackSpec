@@ -1,18 +1,26 @@
 import type { LayoutDevice } from './layout.js';
 import { STAR_PERSONAL_D, STAR_CAMPAIGN_D, OLC_SIZE, KNOT_W, KNOT_H } from './layout.js';
+import { drawOakLeaf, drawOakLeafCluster } from './oakleaf.js';
 import { starPoints } from './star.js';
 import { warn } from './warnings.js';
 
 // ─── Material colors ───────────────────────────────────────────────────────────
 
-const MATERIAL_COLORS: Record<string, { fill: string; stroke: string }> = {
-  b: { fill: '#8B5A2B', stroke: '#5C3A1A' },   // bronze
-  s: { fill: '#A8A9AD', stroke: '#707070' },   // silver
-  g: { fill: '#C5A028', stroke: '#8B6914' },   // gold
-  w: { fill: '#FFFFFF', stroke: '#AAAAAA' },   // white/enamel
+interface MaterialColors {
+  fill: string;
+  stroke: string;
+  /** For small raised details */
+  highlight: string;
+}
+
+const MATERIAL_COLORS: Record<string, MaterialColors> = {
+  b: { fill: '#8B5A2B', stroke: '#5C3A1A', highlight: '#C98F55' },   // bronze
+  s: { fill: '#A8A9AD', stroke: '#707070', highlight: '#E6E7EA' },   // silver
+  g: { fill: '#C5A028', stroke: '#8B6914', highlight: '#F0D878' },   // gold
+  w: { fill: '#FFFFFF', stroke: '#AAAAAA', highlight: '#FFFFFF' },   // white/enamel
 };
 
-function matColor(material: string | undefined, defaultMat: string): { fill: string; stroke: string } {
+function matColor(material: string | undefined, defaultMat: string): MaterialColors {
   return MATERIAL_COLORS[material ?? defaultMat] ?? MATERIAL_COLORS[defaultMat]!;
 }
 
@@ -21,50 +29,6 @@ function renderStar(d: LayoutDevice, diameter: number, defaultMat: string): stri
   const { fill, stroke } = matColor(d.material, defaultMat);
   const pts = starPoints(d.cx, d.cy, r);
   return `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
-}
-
-// ─── Oak leaf cluster ──────────────────────────────────────────────────────────
-
-function oakLeafPath(cx: number, cy: number, W: number, H: number): string {
-  // Rounded bulbous lobes matching real OLC pin silhouette.
-  // Control points at same Y as lobe peak → curve arrives/leaves horizontally → round tops.
-  // Narrow, U-shaped sinuses close to midrib between each lobe.
-  const f = (n: number) => n.toFixed(2);
-  function p(nx: number, ny: number) { return `${f(cx + nx * W)},${f(cy + ny * H)}`; }
-  return [
-    `M ${p(-1, 0)}`,
-    // upper-left lobe — peak at (-0.65, -1.8); flat-topped by matching control Y
-    `C ${p(-0.92, -0.90)} ${p(-0.80, -1.80)} ${p(-0.65, -1.80)}`,
-    `C ${p(-0.50, -1.80)} ${p(-0.42, -0.50)} ${p(-0.32, -0.15)}`,
-    // upper-center lobe (tallest) — peak at (-0.02, -1.90)
-    `C ${p(-0.22, -0.50)} ${p(-0.18, -1.90)} ${p(-0.02, -1.90)}`,
-    `C ${p( 0.14, -1.90)} ${p( 0.28, -0.50)} ${p( 0.38, -0.15)}`,
-    // upper-right lobe (shorter near tip) — peak at (0.70, -1.20)
-    `C ${p( 0.45, -0.50)} ${p( 0.58, -1.20)} ${p( 0.70, -1.20)}`,
-    `C ${p( 0.82, -1.20)} ${p( 0.96, -0.50)} ${p( 1.00,  0.00)}`,
-    // — lower half: exact Y-mirror of upper, reversed —
-    `C ${p( 0.96,  0.50)} ${p( 0.82,  1.20)} ${p( 0.70,  1.20)}`,
-    `C ${p( 0.58,  1.20)} ${p( 0.45,  0.50)} ${p( 0.38,  0.15)}`,
-    `C ${p( 0.28,  0.50)} ${p( 0.14,  1.90)} ${p(-0.02,  1.90)}`,
-    `C ${p(-0.18,  1.90)} ${p(-0.22,  0.50)} ${p(-0.32,  0.15)}`,
-    `C ${p(-0.42,  0.50)} ${p(-0.50,  1.80)} ${p(-0.65,  1.80)}`,
-    `C ${p(-0.80,  1.80)} ${p(-0.92,  0.90)} ${p(-1.00,  0.00)}`,
-    'Z',
-  ].join(' ');
-}
-
-function renderOLC(d: LayoutDevice, scaleFactor: number): string {
-  const { fill, stroke } = matColor(d.material, 'b');
-  const W = (OLC_SIZE * scaleFactor) / 2;
-  const H = W * 0.52;
-  const f = (n: number) => n.toFixed(2);
-  const pathData = oakLeafPath(d.cx, d.cy, W, H);
-  // Central midrib
-  const midrib = `<line x1="${f(d.cx - W * 0.9)}" y1="${f(d.cy)}" x2="${f(d.cx + W * 0.88)}" y2="${f(d.cy)}" stroke="${stroke}" stroke-width="0.7" opacity="0.6"/>`;
-  // Small acorn dots at lower-stem area (distinctive detail of real OLC pin)
-  const dot1 = `<circle cx="${f(d.cx - W * 0.70)}" cy="${f(d.cy + H * 0.88)}" r="${f(H * 0.26)}" fill="${stroke}" stroke="none"/>`;
-  const dot2 = `<circle cx="${f(d.cx - W * 0.82)}" cy="${f(d.cy + H * 0.15)}" r="${f(H * 0.20)}" fill="${stroke}" stroke="none"/>`;
-  return `<path d="${pathData}" fill="${fill}" stroke="${stroke}" stroke-width="0.75"/>${midrib}${dot1}${dot2}`;
 }
 
 // ─── Hourglass ────────────────────────────────────────────────────────────────
@@ -182,18 +146,6 @@ function renderRosette(d: LayoutDevice, scaleFactor: number): string {
   ].join('');
 }
 
-// ─── MID (Mention in Despatches oak leaf) ─────────────────────────────────────
-
-function renderMID(d: LayoutDevice, scaleFactor: number): string {
-  const { fill, stroke } = matColor('s', 's');
-  const W = (OLC_SIZE * scaleFactor * 0.8) / 2;
-  const H = W * 0.48;
-  const f = (n: number) => n.toFixed(2);
-  const pathData = oakLeafPath(d.cx, d.cy, W, H);
-  const midrib = `<line x1="${f(d.cx - W * 0.88)}" y1="${f(d.cy)}" x2="${f(d.cx + W * 0.88)}" y2="${f(d.cy)}" stroke="${stroke}" stroke-width="0.6" opacity="0.5"/>`;
-  return `<path d="${pathData}" fill="${fill}" stroke="${stroke}" stroke-width="0.75"/>${midrib}`;
-}
-
 // ─── Frame ────────────────────────────────────────────────────────────────────
 
 export function renderFrame(
@@ -234,7 +186,7 @@ export function renderDevice(
 
     // Oak leaf clusters — type code 'olc', material b/s (SPEC.md §5.2)
     case 'olc':
-      return renderOLC(d, scaleFactor);
+      return drawOakLeafCluster(d.cx, d.cy, OLC_SIZE * scaleFactor, matColor(d.material, 'b'));
 
     // Hourglass — type code 'hg', material b/s/g (SPEC.md §5.2)
     case 'hg':
@@ -270,7 +222,7 @@ export function renderDevice(
 
     // MID oak leaf
     case 'mid':
-      return renderMID(d, scaleFactor);
+      return drawOakLeaf(d.cx, d.cy, OLC_SIZE * 0.8 * scaleFactor, matColor('s', 's'));
 
     // MBR (mention in despatches bars)
     case 'mbr': {

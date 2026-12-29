@@ -83,7 +83,7 @@ describe('layout — device positions', () => {
     expect(new Set(place('stcb2@l').map(d => d.cx)).size).toBe(2);
   });
 
-  const HALF_WIDTH: Record<string, number> = { st: 15, stc: 9, olc: 13, num: 7, vd: 9, md: 11, hg: 7, arr: 6, knt: 9 };
+  const HALF_WIDTH: Record<string, number> = { st: 15, stc: 9, olc: 15, num: 7, vd: 9, md: 11, hg: 7, arr: 6, knt: 9 };
   it.each([
     'num:3.olcb1', 'hgb.num:2.md', 'olcb4.vd', 'olcs1.olcb4.vd', 'olcb9', 'stg9', 'stcb4.arr',
     'stg3.num:5.vd', 'stcb3@r',

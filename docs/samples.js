@@ -17,7 +17,7 @@ export const EXAMPLES = [
     spec: 'rack/v1;br:us-army;ut:service;rw:3;army-puc~@f:gold,army-ph,army-bsm|army-arcom,army-ndsm,army-gcm',
   },
   {
-    name: 'Army rack with many devices',
+    name: 'Henry',
     spec: 'rack/v1;br:us-army;ut:service;rw:3;tx:grille;army-msm|army-arcom~olcb1,army-osr,army-gcm~kntb2|army-mfo~num:3,army-asr,army-swasm~stcb1|army-arcam~olcb1,army-aam,army-ndsm|army-afrm~hgg.md',
   },
 ];

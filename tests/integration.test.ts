@@ -107,7 +107,7 @@ describe('integration — drawn output', () => {
 
   it('draws one shape per device', () => {
     expect(count(renderSpec('rack/v1;br:us-army;army-ndsm~stcb3'), '<polygon')).toBe(3);
-    expect(count(renderSpec('rack/v1;br:us-army;army-bsm~olcb3'), '<path')).toBe(3);
+    expect(count(renderSpec('rack/v1;br:us-army;army-bsm~olcb3'), 'scale(')).toBe(3);
   });
 
   it('draws right-breast ribbons inside the canvas', () => {

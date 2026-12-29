@@ -90,6 +90,7 @@ describe('SPEC.md', () => {
       'Frame band': `${layout.FRAME_BAND}`,
       'Star `st`': `${layout.STAR_PERSONAL_D}`,
       'Star `stc`': `${layout.STAR_CAMPAIGN_D}`,
+      'Oak leaf cluster `olc`': `${layout.OLC_SIZE}`,
     });
     expect(SPEC).toContain(`Ribbons in a row are ${layout.RIBBON_GAP} pixels apart`);
   });

@@ -58,6 +58,9 @@ render('rack/v1;br:ex-navy;ex-merit', { collections: [file] });
 
 [SPEC.md, section 9](SPEC.md#9-collections) has a short example to copy.
 
+[collections/pl.json](collections/pl.json) has the ribbons of the Polish Land Forces. Load it the same way, and
+use `br:pl-army`.
+
 ## Documentation
 
 - [SPEC.md](SPEC.md): the RackSpec v1 format

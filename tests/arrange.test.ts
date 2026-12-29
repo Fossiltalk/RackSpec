@@ -165,6 +165,15 @@ describe('mistakes', () => {
     [{ rows: { length: '3' } }, '"length"'],
     [{ rows: { short: 'left' } }, 'short "left" is not known'],
     [{ rows: [] }, 'must be an object'],
+    [{ rows: { lapel: 2 } }, '"lapel" must be'],
+    [{ rows: { lapel: [0] } }, '"lapel" must be'],
+    [{ rows: { lapel: [11] } }, '"lapel" must be'],
+    [{ groups: {} }, '"groups" must be a list'],
+    [{ groups: [{ awards: ['ex-merit', 'ex-merit-1'] }] }, 'needs a "name"'],
+    [{ groups: [{ name: 'G', awards: ['ex-merit', 'ex-none'] }] }, 'there is no ribbon "ex-none"'],
+    [{ groups: [{ name: 'G', awards: ['ex-merit', 'ex-merit'] }] }, 'has an award twice'],
+    [{ groups: [{ name: 'G', awards: ['ex-merit', 'ex-merit-1'], most: 2 }] }, '"most" must be'],
+    [{ groups: [{ name: 'G', awards: ['ex-merit', 'ex-merit-1'], least: 1 }] }, '"least" is not known'],
   ])('%j', (extra, message) => {
     expect(branch(extra)).toContain(message);
   });

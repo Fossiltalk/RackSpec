@@ -22,7 +22,7 @@ const collection = () => ({
   devices: {
     'ex-swords': { name: 'Swords', height: '7 mm', box: [12, 7], layers: [{ path: 'M0,0L12,7' }], materials: ['g'] },
   } as Record<string, any>,
-  branches: { ex: { name: 'Example', rows: { short: 'bottom', shift: '-2 mm' }, precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
+  branches: { ex: { name: 'Example', rows: { short: 'bottom', shift: '-2 mm', lapel: [1, 3] }, groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }], precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
   ribbons: [
     { id: 'ex-a', name: 'A', branch: ['ex'], stripes: '[$ex-sea=125_$white=110_$ex-sea=125]', frame: 'gold' },
     { id: 'ex-b', name: 'B', branch: ['ex'], stripes: '[$white=1_$ex-sea=2]', angle: 45, repeat: '6 mm' },
@@ -37,7 +37,7 @@ const collection = () => ({
 const official = () => ({
   dimensions: { unit: 'mm', ribbonWidth: '36', ribbonHeight: '11' } as Record<string, string>,
   devices: { 'ex-swords': { status: 'official', source: 'S', height: '7', width: '12' } } as Record<string, any>,
-  branches: { ex: { source: 'S', shortRow: 'bottom', rowShift: '-2' } } as Record<string, any>,
+  branches: { ex: { source: 'S', shortRow: 'bottom', rowShift: '-2', lapel: [1, 3], groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }] } } as Record<string, any>,
   yarns: {
     blue: { name: 'Blue', palette: 'ex-sea', hex: '#0B5563' as string | null },
     white: { name: 'White', palette: 'white', hex: null as string | null, accepted: '#FFFFFF' },
@@ -113,8 +113,13 @@ describe('checkDesigns', () => {
     ['a short row at the wrong end', c => { c.branches.ex.rows.short = 'top'; }, 'ex: the short row is at the top, not the bottom'],
     ['another row length', c => { c.branches.ex.rows.length = 4; }, 'ex: a row has 4 ribbons, not 3'],
     ['another ribbon size of a branch', c => { c.branches.ex.ribbon = { height: '10 mm' }; }, 'ex: the ribbon height is 10, not 11'],
+    ['other rows beside the lapel', c => { c.branches.ex.rows.lapel = [1, 2]; }, 'the rows beside the lapel are 1, 2, not 1, 3'],
+    ['a missing record of the lapel', (_, o) => { delete o.branches.ex.lapel; }, 'the rows beside the lapel are 1, 3, not left out'],
+    ['a group with another limit', c => { c.branches.ex.groups[0].most = 1; }, 'no official record of the group 1 of ex-a, ex-b, ex-c'],
+    ['a group in another order', c => { c.branches.ex.groups[0].awards.reverse(); }, 'no official record of the group 2 of ex-c'],
+    ['a missing group', c => { delete c.branches.ex.groups; }, 'the collection has no group 2 of ex-a'],
     ['rows without a record', (_, o) => { o.branches = {}; }, 'ex: rows are shifted -2, not 0'],
-    ['rows without a source', (_, o) => { delete o.branches.ex.source; }, 'ex: the record of its rows has no source'],
+    ['rows without a source', (_, o) => { delete o.branches.ex.source; }, 'ex: the record of its rows and groups has no source'],
     ['a record of rows without a branch', (_, o) => { o.branches['ex-navy'] = { source: 'S' }; }, 'ex-navy: the collection has no such branch'],
     ['an order without a record', (_, o) => { delete o.precedence.ex; }, 'no official record of its order'],
     ['a missing order', c => { delete c.branches.ex.precedence; }, 'the collection has no order'],
@@ -140,6 +145,7 @@ describe('checkDrawing', () => {
     ['a frame', o => { delete o.ribbons['ex-a'].frame; }, 'ex-a: is drawn'],
     ['rows shifted the other way', o => { o.branches.ex.rowShift = '2'; }, 'ex: the upper row is drawn'],
     ['rows shifted by another length', o => { o.branches.ex.rowShift = '-2.5'; }, 'ex: the upper row is drawn'],
+    ['other rows beside the lapel', o => { o.branches.ex.lapel = [2, 3]; }, 'are drawn beside the lapel, not 2, 3, 4'],
     ['a short row at the other end', o => { o.branches.ex.shortRow = 'top'; }, 'ex: rows of 2 and 1 are drawn'],
     ['a device of another height', o => { o.devices['ex-swords'].height = '4'; }, 'ex-swords: is drawn'],
     ['a device of another width', o => { o.devices['ex-swords'].width = '13'; }, 'ex-swords: is drawn'],

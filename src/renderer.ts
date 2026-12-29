@@ -4,7 +4,7 @@ import { resolveLayout } from './layout.js';
 import { addCollections, getDefaultRegistry, mergeRegistry } from './registry.js';
 import { loadCollection } from './collections.js';
 import { warn, withWarnings } from './warnings.js';
-import { ARRANGE_BY_DEFAULT, arrangeWith, warnOutOfOrder } from './arrange.js';
+import { ARRANGE_BY_DEFAULT, arrangeWith, warnGroupLimits, warnOutOfOrder } from './arrange.js';
 import { drawArtwork } from './artwork.js';
 import { renderDevice, renderFrame } from './devices.js';
 import { escapeXml } from './escape.js';
@@ -32,6 +32,7 @@ export function renderLayout(rack: RackSpec, options: RenderOptions = {}): strin
     let drawn = rack;
     if (options.arrange ?? ARRANGE_BY_DEFAULT) drawn = arrangeWith(rack, registry);
     else warnOutOfOrder(rack, registry);
+    warnGroupLimits(rack, registry);
     return emitSVG(resolveLayout(drawn, registry, scale), scaleFactor, rack.header.tx === 'grille');
   });
 }

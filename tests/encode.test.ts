@@ -84,6 +84,12 @@ describe('the encoder', () => {
     expect(warnings).toEqual(['UNKNOWN_RIBBON']);
   });
 
+  it('draws a list that gives other warnings', () => {
+    const codes: string[] = [];
+    render({ branch: 'us-navy', awards: ['army-ph', 'army-ph'] }, { onWarning: (_, code) => codes.push(code) });
+    expect(codes).toEqual(['DUPLICATE_AWARD', 'NO_PRECEDENCE']);
+  });
+
   it('gives the same rack as sorting an unsorted text when it is drawn', () => {
     const awards = ['army-ndsm', 'army-puc', 'army-ph', 'army-bsm~vd', 'army-gcm'];
     const text = `rack/v1;br:us-army;${awards.join(',')}`;

@@ -55,6 +55,8 @@ export interface OfficialDevice {
   width?: string;
   /** Materials it comes in, the usual one first */
   materials?: string[];
+  /** Whether a count draws that many, as in the collection */
+  count?: boolean;
   /** Where it is worn beside another device, as in the collection */
   stack?: DeviceStack;
   /** Color numbers of the parts that are the same in every material */
@@ -85,6 +87,8 @@ export interface OfficialRibbon {
   status: OfficialStatus;
   source?: string;
   reason?: string;
+  /** Codes of the branches that wear it, or ["*"] for all. Either every record has this or none does. */
+  branch?: string[];
   orientation?: 'horizontal';
   angle?: number;
   /** One run of slanted or repeating stripes */
@@ -182,6 +186,7 @@ export function checkDesigns(written: Collection, official: OfficialDesigns): st
     }
     const list = (materials: string[] = []) => materials.join(', ') || 'none';
     if (list(device.materials) !== list(record.materials)) problems.push(`${type}: the materials are ${list(device.materials)}, not ${list(record.materials)}.`);
+    if (device.count !== (record.count ?? false)) problems.push(`${type}: a count ${device.count ? 'draws that many, but its record has no "count"' : 'does nothing, but its record has "count"'}.`);
     if (device.stack !== record.stack) problems.push(`${type}: it is worn ${device.stack ?? 'beside'} other devices, not ${record.stack ?? 'beside'} them.`);
     const fills = [...new Set(device.layers.flatMap(({ fill }) => fill ?? []))];
     const colors = record.colors ?? [];
@@ -243,6 +248,21 @@ export function checkDesigns(written: Collection, official: OfficialDesigns): st
     }
   }
 
+  // Who wears each award. A folder that records it for one records it for all.
+  if (Object.values(ribbons).some(record => record.branch)) {
+    const all = [...collection.branches.keys()];
+    const wearers = (codes: string[]) => (codes.includes('*') ? all : [...codes]).sort().join(', ');
+    const drawn = new Map(file.ribbons.map(r => [r.id, wearers(r.branch)]));
+    for (const { id, aliasOf } of file.ribbons) {
+      const record = ribbons[id];
+      if (record?.branch) {
+        if (drawn.get(id) !== wearers(record.branch)) problems.push(`${id}: it is worn by ${drawn.get(id)}, not ${wearers(record.branch)}.`);
+      } else if (record || (aliasOf && drawn.get(id) !== drawn.get(aliasOf))) {
+        problems.push(`${id}: there is no official record of the branches that wear it.`);
+      }
+    }
+  }
+
   const own = new Map(collection.ribbons.filter(r => !r.aliasOf).map(r => [r.id, r]));
   const recorded = new Set(Object.keys(ribbons));
   for (const id of own.keys()) if (!recorded.has(id)) problems.push(`${id}: there is no official record.`);
@@ -259,7 +279,7 @@ export function checkDesigns(written: Collection, official: OfficialDesigns): st
     const [may, wanted] = [list(authorizedOf.get(id)), list(record.authorizedDevices)];
     if (may !== wanted) problems.push(`${id}: the devices it may carry are ${may}, not ${wanted}.`);
   };
-  const aliases = new Set(collection.ribbons.filter(r => r.aliasOf && (devicesOf.get(r.id) !== undefined || authorizedOf.get(r.id) !== undefined)).map(r => r.id));
+  const aliases = new Set(collection.ribbons.filter(r => r.aliasOf && (devicesOf.get(r.id) !== undefined || authorizedOf.get(r.id) !== undefined || ribbons[r.id]?.branch)).map(r => r.id));
   for (const id of aliases) if (!recorded.has(id)) problems.push(`${id}: there is no official record of its devices.`);
 
   for (const [id, record] of Object.entries(ribbons)) {

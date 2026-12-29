@@ -120,7 +120,7 @@ describe('devices that share a place', () => {
   const file: Collection = {
     ...country({ 'qq-x': {}, 'qq-y': { deviceStyle: 'centered' } }),
     devices: {
-      'qq-main': shape(12), 'qq-top': shape(5, 'above'), 'qq-foot': shape(6, 'below'), 'qq-back': shape(16, 'behind'), 'qq-on': shape(8, 'front'),
+      'qq-main': shape(12), 'qq-top': shape(5, 'above'), 'qq-foot': shape(6, 'below'), 'qq-back': shape(16, 'behind'), 'qq-on': shape(8, 'front'), 'qq-full': shape(36), 'qq-tall': shape(23, 'below'),
     },
   };
   file.ribbons.push({ id: 'qq-built', name: 'built', branch: ['qq-x'], stripes: '[$white=1]', devices: 'qq-main' });
@@ -148,6 +148,17 @@ describe('devices that share a place', () => {
 
   it('go behind or in front, without moving it', () => {
     expect(drawn('qq-main.qq-on.qq-back')).toEqual([{ size: 16, x: 0, y: 0 }, { size: 12, x: 0, y: 0 }, { size: 8, x: 0, y: 0 }]);
+  });
+
+  it('keep their size when they fit the ribbon exactly, or lie on one another', () => {
+    expect(drawn('qq-full.qq-on')).toEqual([{ size: 36, x: 0, y: 0 }, { size: 8, x: 0, y: 0 }]);
+    expect(drawn('qq-main.qq-tall').map(d => d.size)).toEqual([12, 23]);
+  });
+
+  it.each([2, 3])('can lie on the middle of %i copies, without pushing them apart', n => {
+    const plain = drawn(`qq-main${n}`);
+    expect(drawn(`qq-on.qq-main${n}`)).toEqual([...plain, { size: 8, x: 0, y: 0 }]);
+    expect(drawn(`qq-main${n}.qq-back`)).toEqual([{ size: 16, x: 0, y: 0 }, ...plain]);
   });
 
   it('join a device that is built into the award', () => {
@@ -178,7 +189,7 @@ describe('devices that share a place', () => {
     for (const branch of ['qq-x', 'qq-y']) {
       const column = drawn('qq-main.qq-top6.qq-foot2', undefined, branch);
       expect(column).toHaveLength(9);
-      for (const { size, y } of column) expect(Math.abs(y) + size / 2).toBeLessThanOrEqual(17);
+      for (const { size, y } of column) expect(Math.abs(y) + size / 2).toBeLessThanOrEqual(18.05);
     }
   });
 });

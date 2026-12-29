@@ -512,8 +512,13 @@ A device with `stack` shares the place of the device written before it, or of th
 that are built into an award come before those that the rack adds. Any number can share one place: with a bar that goes
 `above`, `num:3.ex-crown.ex-bar3` is a 3 and, next to it, a crown under three bars. The bars are in the order written,
 from the nearest to the farthest. If it has a position such as `@l`, it only joins a device with the same one. With no
-other device to join, it is drawn as any other, and more of them form a column on it. A column that is too high
-for the ribbon is drawn smaller.
+other device to join, it is drawn as any other, and more of them form a column on it. A column that is higher
+than the ribbon is drawn smaller. Devices that only lie behind or in front of another keep their size.
+
+Give `stack` to the device that joins others, and leave it out of the one that is joined. `behind` and `front` put
+everything at the same center, so they suit a device that is worn once: two bars `behind` the swords would hide each
+other. To wear bars side by side with swords on top of them, give the swords `"stack": "front"` and the bars none:
+`ex-swords.ex-bar3` has the swords on the middle of the three. To wear the bars over one another, give them `above` or `below`.
 
 A code cannot equal another one with a material letter, such as `ex-crowns` beside a silver `ex-crown`.
 

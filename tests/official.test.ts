@@ -20,7 +20,7 @@ const collection = () => ({
   ribbon: { width: '36 mm', height: '11 mm', gap: '0 mm' },
   colors: { 'ex-sea': { hex: '#0B5563' } },
   devices: {
-    'ex-swords': { name: 'Swords', height: '7 mm', box: [12, 7], layers: [{ path: 'M0,0L12,7' }, { path: 'M0,0L6,7', fill: '$ex-sea' }], materials: ['g', 's'], stack: 'below' },
+    'ex-swords': { name: 'Swords', height: '7 mm', box: [12, 7], layers: [{ path: 'M0,0L12,7' }, { path: 'M0,0L6,7', fill: '$ex-sea' }], materials: ['g', 's'], count: true, stack: 'below' },
   } as Record<string, any>,
   branches: { ex: { name: 'Example', deviceStyle: 'centered', rows: { short: 'bottom', shift: '-2 mm', lapel: [1, 3] }, groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }], precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
   ribbons: [
@@ -36,7 +36,7 @@ const collection = () => ({
 });
 const official = () => ({
   dimensions: { unit: 'mm', ribbonWidth: '36', ribbonHeight: '11', ribbonGap: '0' } as Record<string, string>,
-  devices: { 'ex-swords': { status: 'official', source: 'S', height: '7', width: '12', materials: ['g', 's'], stack: 'below', colors: ['blue'] } } as Record<string, any>,
+  devices: { 'ex-swords': { status: 'official', source: 'S', height: '7', width: '12', materials: ['g', 's'], count: true, stack: 'below', colors: ['blue'] } } as Record<string, any>,
   branches: { ex: { source: 'S', deviceStyle: 'centered', rowLength: '3', shortRow: 'bottom', rowShift: '-2', lapel: [1, 3], groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }] } } as Record<string, any>,
   yarns: {
     blue: { name: 'Blue', palette: 'ex-sea', hex: '#0B5563' as string | null },
@@ -124,6 +124,8 @@ describe('checkDesigns', () => {
     ['a color that no part of a device has', (_, o) => { o.devices['ex-swords'].colors.push('white'); }, 'ex-swords: no part has the color white'],
     ['another usual material', c => { c.devices['ex-swords'].materials.reverse(); }, 'ex-swords: the materials are s, g, not g, s'],
     ['a device worn in another place', c => { c.devices['ex-swords'].stack = 'above'; }, 'ex-swords: it is worn above other devices, not below them'],
+    ['a device that lost its count', c => { delete c.devices['ex-swords'].count; }, 'ex-swords: a count does nothing, but its record has "count"'],
+    ['a count without a record', (_, o) => { delete o.devices['ex-swords'].count; }, 'ex-swords: a count draws that many, but its record has no "count"'],
     ['a device worn beside others', c => { delete c.devices['ex-swords'].stack; }, 'it is worn beside other devices, not below'],
     ['a status that does not exist', (_, o) => { o.ribbons['ex-a'].status = 'guessed'; }, 'ex-a: the status "guessed" is not one of'],
     ['a measured record without a source', (_, o) => { o.ribbons['ex-a'] = { ...o.ribbons['ex-a'], status: 'measured', source: undefined }; }, 'ex-a: the record has no source'],
@@ -164,6 +166,36 @@ it('takes a record for every branch, as the collection can', () => {
   expect(checkDesigns(structuredClone(country), records)).toEqual([
     'ex-b: a row has 5 ribbons, not 4.', expect.stringContaining('ex-b: place 1 in the order of precedence'),
   ]);
+});
+
+describe('who wears an award', () => {
+  const country = () => {
+    const [c, o] = [collection(), official()];
+    c.branches['ex-b'] = structuredClone(c.branches.ex);
+    o.branches['ex-b'] = o.branches.ex;
+    o.precedence['ex-b'] = o.precedence.ex;
+    c.ribbons.forEach(r => { r.branch = ['*']; });
+    Object.values(o.ribbons).forEach((r: any) => { r.branch = ['ex-b', 'ex']; });
+    return [c, o] as const;
+  };
+  const check = ([c, o]: ReturnType<typeof country>) => checkDesigns(c as unknown as Collection, o as unknown as OfficialDesigns);
+
+  it('is compared when the records say it', () => {
+    expect(check(country())).toEqual([]);
+    const wrong = country();
+    wrong[0].ribbons[0]!.branch = ['ex'];
+    expect(check(wrong)[0]).toBe('ex-a: it is worn by ex, not ex, ex-b.');
+  });
+
+  it('needs a record for every ribbon, and for a second code that others wear', () => {
+    const missing = country();
+    delete missing[1].ribbons['ex-b'].branch;
+    missing[0].ribbons[6]!.branch = ['ex'];
+    expect(check(missing)).toEqual(['ex-b', 'ex-a2'].map(id => `${id}: there is no official record of the branches that wear it.`));
+    missing[1].ribbons['ex-b'].branch = ['*'];
+    missing[1].ribbons['ex-a2'] = { status: 'official', source: 'S', branch: ['ex'] };
+    expect(check(missing)).toEqual([]);
+  });
 });
 
 it('leaves alone what the official side says nobody has compared', () => {

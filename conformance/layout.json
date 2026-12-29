@@ -1,0 +1,18 @@
+[
+  {"name": "full row", "text": "rack/v1;br:us-army;[#111111=1],[#222222=1],[#333333=1]", "ribbons": [{"box": [0, 0, 132, 36]}, {"box": [134, 0, 132, 36]}, {"box": [268, 0, 132, 36]}]},
+  {"name": "short row, centered", "text": "rack/v1;br:us-army;[#111111=1]|[#222222=1],[#333333=1]", "ribbons": [{"box": [134, 0, 132, 36]}, {"box": [67, 36, 132, 36]}, {"box": [201, 36, 132, 36]}]},
+  {"name": "short row, left", "text": "rack/v1;br:us-army;ra:l;[#111111=1]", "ribbons": [{"box": [0, 0, 132, 36]}]},
+  {"name": "short row, right", "text": "rack/v1;br:us-army;ra:r;[#111111=1]", "ribbons": [{"box": [268, 0, 132, 36]}]},
+  {"name": "short row in a rack four wide", "text": "rack/v1;br:us-army;rw:4;[#111111=1]", "ribbons": [{"box": [201, 0, 132, 36]}]},
+  {"name": "1/8 inch between rows", "text": "rack/v1;br:us-army;ra:l;sp:1;[#111111=1]|[#222222=1]", "ribbons": [{"box": [0, 0, 132, 36]}, {"box": [0, 48, 132, 36]}]},
+  {"name": "1/4 inch between rows", "text": "rack/v1;br:us-army;ra:l;sp:2;[#111111=1]|[#222222=1]", "ribbons": [{"box": [0, 0, 132, 36]}, {"box": [0, 60, 132, 36]}]},
+  {"name": "a row that is too long puts the short row on top", "text": "rack/v1;br:us-army;[#111111=1],[#222222=1],[#333333=1],[#444444=1]", "warnings": ["ROW_TOO_LONG"], "ribbons": [{"box": [134, 0, 132, 36]}, {"box": [0, 36, 132, 36]}, {"box": [134, 36, 132, 36]}, {"box": [268, 36, 132, 36]}]},
+  {"name": "top3 puts the first three in one row", "text": "rack/v1;br:us-navy;dm:top3;[#111111=1]|[#222222=1],[#333333=1]|[#444444=1]", "ribbons": [{"box": [0, 0, 132, 36]}, {"box": [134, 0, 132, 36]}, {"box": [268, 0, 132, 36]}]},
+  {"name": "a frame widens every column and centers the ribbon beside it", "text": "rack/v1;br:us-army;[#111111=1]~@f:gold,[#222222=1]", "ribbons": [{"box": [70, 0, 138, 54]}, {"box": [213, 9, 132, 36]}]},
+  {"name": "right breast", "text": "rack/v1;br:us-army;ra:l;[#111111=1];[#222222=1]", "ribbons": [{"box": [0, 0, 132, 36]}, {"box": [420, 0, 132, 36]}]},
+  {"name": "one device", "text": "rack/v1;br:us-army;ra:l;[#111111=1]~olcb1", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["olcb", 66]]}]},
+  {"name": "Army style: silver first, in one centered row", "text": "rack/v1;br:us-army;ra:l;[#111111=1]~stcb2.stcs1", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["stcs", 45], ["stcb", 66], ["stcb", 87]]}]},
+  {"name": "naval style: silver in the center", "text": "rack/v1;br:us-navy;ra:l;[#111111=1]~stcb2.stcs1", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["stcb", 45], ["stcs", 66], ["stcb", 87]]}]},
+  {"name": "naval style: two alike sit on either side of the center", "text": "rack/v1;br:us-navy;ra:l;[#111111=1]~stcb2", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["stcb", 55.5], ["stcb", 76.5]]}]},
+  {"name": "chosen positions", "text": "rack/v1;br:us-army;ra:l;[#111111=1]~stcb1@r.stcs1@l.stcg1@c", "ribbons": [{"box": [0, 0, 132, 36], "devices": [["stcs", 33], ["stcg", 66], ["stcb", 99]]}]}
+]

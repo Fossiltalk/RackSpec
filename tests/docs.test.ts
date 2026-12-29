@@ -73,10 +73,10 @@ describe('SPEC.md', () => {
     expect(new Set(devices.map(row => codes(row[0])[0]))).toEqual(offered);
   });
 
-  it.each(devices)('device %s', (code, _name, materials, defaultMaterial) => {
+  it.each(devices)('device %s', (code, _name, materials, defaultMaterial, detail) => {
     const [type] = codes(code);
     const draw = (device: string) => renderSpec(`rack/v1;br:us-army;[#000000=1]~${device}`);
-    expect(warningsFor(`rack/v1;br:us-army;[#000000=1]~${type}`)).toEqual([]);
+    expect(warningsFor(`rack/v1;br:us-army;[#000000=1]~${type}${detail.startsWith('text') ? ':3' : ''}`)).toEqual([]);
     const pictures = codes(materials).map(material => draw(type + material));
     expect(new Set(pictures).size).toBe(pictures.length);
     if (defaultMaterial) expect(draw(type)).toBe(draw(type + codes(defaultMaterial)[0]));

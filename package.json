@@ -20,7 +20,7 @@
       }
     }
   },
-  "files": ["dist"],
+  "files": ["dist", "conformance", "SPEC.md"],
   "scripts": {
     "build": "tsup",
     "prepare": "npm run build",

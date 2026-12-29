@@ -1,11 +1,27 @@
-export type WarningHandler = (message: string) => void;
+/** Stable names for warnings, listed in SPEC.md §7. Messages can change; these cannot. */
+export type WarningCode =
+  | 'UNKNOWN_FIELD'
+  | 'INVALID_FIELD_VALUE'
+  | 'EXTRA_BLOCK'
+  | 'UNKNOWN_COLOR'
+  | 'UNKNOWN_DECORATION'
+  | 'DEVICE_DETAIL'
+  | 'UNLISTED_DEVICE'
+  | 'UNKNOWN_RIBBON'
+  | 'UNKNOWN_BRANCH'
+  | 'ROW_TOO_LONG'
+  | 'TOO_MANY_DEVICES'
+  | 'DISPLAY'
+  | 'INVALID_REGISTRY_ENTRY';
+
+export type WarningHandler = (message: string, code: WarningCode) => void;
 
 const toConsole: WarningHandler = message => console.warn(`[rackspec] ${message}`);
 let handler = toConsole;
 
 /** Report a problem that does not stop rendering. */
-export function warn(message: string): void {
-  handler(message);
+export function warn(code: WarningCode, message: string): void {
+  handler(message, code);
 }
 
 /** Run `fn` (synchronously) with its warnings sent to `onWarning`, if one is given. */

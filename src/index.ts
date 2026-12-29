@@ -26,6 +26,7 @@ export type {
   ParseError,
   ParseErrorCode,
 } from './types.js';
+export type { WarningCode, WarningHandler } from './warnings.js';
 export { RackSpecParseError } from './types.js';
 
 // Convenience: parse + render in one call

@@ -6,7 +6,7 @@ export type { Award, AwardList } from './encode.js';
 export { serialize, serializeDecoration } from './serialize.js';
 export { renderLayout } from './renderer.js';
 export { loadRegistry, mergeRegistry, addCollections, resolveSlug, getDefaultRegistry } from './registry.js';
-export { ALL_RIBBONS, US, checkCollection } from './collections.js';
+export { ALL_RIBBONS, US, checkCollection, expandCollection } from './collections.js';
 export { PALETTE } from './palette.js';
 export { drawArtwork } from './artwork.js';
 export { checkDesigns } from './official.js';
@@ -28,6 +28,7 @@ export type {
   BranchRows,
   Collection,
   CollectionDevice,
+  DeviceStack,
   CollectionRibbon,
   Material,
   RibbonSize,

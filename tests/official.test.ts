@@ -17,12 +17,12 @@ const collection = () => ({
   format: 'rack-collection/v1',
   id: 'ex',
   name: 'Example',
-  ribbon: { width: '36 mm', height: '11 mm' },
+  ribbon: { width: '36 mm', height: '11 mm', gap: '0 mm' },
   colors: { 'ex-sea': { hex: '#0B5563' } },
   devices: {
-    'ex-swords': { name: 'Swords', height: '7 mm', box: [12, 7], layers: [{ path: 'M0,0L12,7' }], materials: ['g'] },
+    'ex-swords': { name: 'Swords', height: '7 mm', box: [12, 7], layers: [{ path: 'M0,0L12,7' }, { path: 'M0,0L6,7', fill: '$ex-sea' }], materials: ['g', 's'], stack: 'below' },
   } as Record<string, any>,
-  branches: { ex: { name: 'Example', rows: { short: 'bottom', shift: '-2 mm', lapel: [1, 3] }, groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }], precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
+  branches: { ex: { name: 'Example', deviceStyle: 'centered', rows: { short: 'bottom', shift: '-2 mm', lapel: [1, 3] }, groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }], precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
   ribbons: [
     { id: 'ex-a', name: 'A', branch: ['ex'], stripes: '[$ex-sea=125_$white=110_$ex-sea=125]', frame: 'gold' },
     { id: 'ex-b', name: 'B', branch: ['ex'], stripes: '[$white=1_$ex-sea=2]', angle: 45, repeat: '6 mm' },
@@ -35,9 +35,9 @@ const collection = () => ({
   ] as Record<string, any>[],
 });
 const official = () => ({
-  dimensions: { unit: 'mm', ribbonWidth: '36', ribbonHeight: '11' } as Record<string, string>,
-  devices: { 'ex-swords': { status: 'official', source: 'S', height: '7', width: '12' } } as Record<string, any>,
-  branches: { ex: { source: 'S', shortRow: 'bottom', rowShift: '-2', lapel: [1, 3], groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }] } } as Record<string, any>,
+  dimensions: { unit: 'mm', ribbonWidth: '36', ribbonHeight: '11', ribbonGap: '0' } as Record<string, string>,
+  devices: { 'ex-swords': { status: 'official', source: 'S', height: '7', width: '12', materials: ['g', 's'], stack: 'below', colors: ['blue'] } } as Record<string, any>,
+  branches: { ex: { source: 'S', deviceStyle: 'centered', rowLength: '3', shortRow: 'bottom', rowShift: '-2', lapel: [1, 3], groups: [{ name: 'Abc', awards: ['ex-a', 'ex-b', 'ex-c'], most: 2 }] } } as Record<string, any>,
   yarns: {
     blue: { name: 'Blue', palette: 'ex-sea', hex: '#0B5563' as string | null },
     white: { name: 'White', palette: 'white', hex: null as string | null, accepted: '#FFFFFF' },
@@ -117,9 +117,26 @@ describe('checkDesigns', () => {
     ['a missing record of the lapel', (_, o) => { delete o.branches.ex.lapel; }, 'the rows beside the lapel are 1, 3, not left out'],
     ['a group with another limit', c => { c.branches.ex.groups[0].most = 1; }, 'no official record of the group 1 of ex-a, ex-b, ex-c'],
     ['a group in another order', c => { c.branches.ex.groups[0].awards.reverse(); }, 'no official record of the group 2 of ex-c'],
+    ['a gap between ribbons', c => { c.ribbon.gap = '2 mm'; }, 'the gap between ribbons is 2, not 0'],
+    ['a gap of one branch', c => { c.branches.ex.ribbon = { gap: '2 mm' }; }, 'ex: there is no official record of the gap'],
+    ['a gap without a record', (_, o) => { delete o.dimensions.ribbonGap; }, 'no official record of the gap'],
+    ['a part of a device in another color', c => { c.devices['ex-swords'].layers[1].fill = '#FF69B4'; }, 'ex-swords: a part is #FF69B4'],
+    ['a color that no part of a device has', (_, o) => { o.devices['ex-swords'].colors.push('white'); }, 'ex-swords: no part has the color white'],
+    ['another usual material', c => { c.devices['ex-swords'].materials.reverse(); }, 'ex-swords: the materials are s, g, not g, s'],
+    ['a device worn in another place', c => { c.devices['ex-swords'].stack = 'above'; }, 'ex-swords: it is worn above other devices, not below them'],
+    ['a device worn beside others', c => { delete c.devices['ex-swords'].stack; }, 'it is worn beside other devices, not below'],
+    ['a status that does not exist', (_, o) => { o.ribbons['ex-a'].status = 'guessed'; }, 'ex-a: the status "guessed" is not one of'],
+    ['a measured record without a source', (_, o) => { o.ribbons['ex-a'] = { ...o.ribbons['ex-a'], status: 'measured', source: undefined }; }, 'ex-a: the record has no source'],
+    ['an unsourced size without a reason', (_, o) => { Object.assign(o.dimensions, { unsourced: { ribbonHeight: '' } }); }, 'ribbonHeight: an unsourced size needs a reason'],
+    ['an unsourced size that is not there', (_, o) => { Object.assign(o.dimensions, { unsourced: { ribbonHight: 'R' } }); }, 'there is no size "ribbonHight"'],
+    ['another device style', c => { delete c.branches.ex.deviceStyle; }, 'ex: the device style is "row", not "centered"'],
+    ['devices it may not carry', c => { c.ribbons[0]!.authorizedDevices = ['ex-swords']; }, 'ex-a: the devices it may carry are ex-swords, not left out'],
+    ['devices missing from what it may carry', (_, o) => { o.ribbons['ex-e'].authorizedDevices = []; }, 'ex-e: the devices it may carry are left out, not none'],
+    ['a second code that may carry others', c => { c.ribbons[6]!.authorizedDevices = ['vd']; }, 'ex-a2: there is no official record of its devices'],
+    ['an unsourced branch without a reason', (_, o) => { o.branches.ex.status = 'unsourced'; }, 'ex: an unsourced record needs a reason'],
     ['a missing group', c => { delete c.branches.ex.groups; }, 'the collection has no group 2 of ex-a'],
     ['rows without a record', (_, o) => { o.branches = {}; }, 'ex: rows are shifted -2, not 0'],
-    ['rows without a source', (_, o) => { delete o.branches.ex.source; }, 'ex: the record of its rows and groups has no source'],
+    ['rows without a source', (_, o) => { delete o.branches.ex.source; }, 'ex: the record has no source'],
     ['a record of rows without a branch', (_, o) => { o.branches['ex-navy'] = { source: 'S' }; }, 'ex-navy: the collection has no such branch'],
     ['an order without a record', (_, o) => { delete o.precedence.ex; }, 'no official record of its order'],
     ['a missing order', c => { delete c.branches.ex.precedence; }, 'the collection has no order'],
@@ -129,6 +146,30 @@ describe('checkDesigns', () => {
     edit(c, o);
     expect(check(c, o).join('\n')).toContain(message);
   });
+});
+
+it('takes a record for every branch, as the collection can', () => {
+  const [c, o] = [collection(), official()];
+  const { name, ...shared } = c.branches.ex;
+  const country = { ...c, everyBranch: shared, branches: { ex: { name }, 'ex-b': { name: 'B', rows: { length: 5 } } } } as unknown as Collection;
+  country.ribbons.forEach(r => { r.branch = ['*']; });
+  const records = {
+    ...o,
+    precedence: { '*': o.precedence.ex },
+    branches: { '*': o.branches.ex, 'ex-b': { shortRow: 'top', rowShift: '0', lapel: [], rowLength: 5 } },
+  } as unknown as OfficialDesigns;
+  expect([...checkDesigns(country, records), ...checkDrawing(country, records)]).toEqual([]);
+  country.branches!['ex-b']!.precedence = ['ex-b'];
+  records.branches!['ex-b']!.rowLength = 4;
+  expect(checkDesigns(structuredClone(country), records)).toEqual([
+    'ex-b: a row has 5 ribbons, not 4.', expect.stringContaining('ex-b: place 1 in the order of precedence'),
+  ]);
+});
+
+it('leaves alone what the official side says nobody has compared', () => {
+  const [c, o] = [collection(), official()];
+  c.ribbons[0]!.authorizedDevices = ['ex-swords'];
+  expect(checkDesigns(c as Collection, { ...o, unrecorded: { authorizedDevices: 'Not read yet' } } as OfficialDesigns)).toEqual([]);
 });
 
 /** Each change here is made to the official side, so that the drawing is what is wrong */
@@ -141,6 +182,7 @@ describe('checkDrawing', () => {
     ['another repeat', o => { o.ribbons['ex-b'].repeat = '7'; }, 'ex-b'],
     ['stripes the other way', o => { delete o.ribbons['ex-c'].orientation; }, 'ex-c'],
     ['another width', o => { o.ribbons['ex-d'].width = '21'; }, 'ex-d: is drawn'],
+    ['another gap', o => { o.dimensions.ribbonGap = '1'; }, 'ex: the gap is drawn'],
     ['another height', o => { o.dimensions.ribbonHeight = '10'; }, 'is drawn'],
     ['a frame', o => { delete o.ribbons['ex-a'].frame; }, 'ex-a: is drawn'],
     ['rows shifted the other way', o => { o.branches.ex.rowShift = '2'; }, 'ex: the upper row is drawn'],

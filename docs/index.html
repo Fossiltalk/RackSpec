@@ -598,7 +598,8 @@
     setTimeout(() => { copyBtn.textContent = prev; }, 1500);
   });
 
-  for (const { name, spec } of EXAMPLES) {
+  const countrySamples = countries.all.flatMap(c => (c.samples ?? []).map(({ name, rack }) => ({ name: `${c.name}: ${name}`, spec: rack })));
+  for (const { name, spec } of [...EXAMPLES, ...countrySamples]) {
     const btn = document.createElement('button');
     btn.className = 'example-btn';
     btn.textContent = name;

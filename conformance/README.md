@@ -22,8 +22,8 @@ In `rack`, a property with no value is left out:
 | `decorations` | `{ kind: "flag", key, value }` for a frame, or `{ kind: "device", typeCode, material, count, param, pos }` |
 | `unknown`, `unknownFields`, `unknownBlocks` | Text that this version does not know, kept to be written back |
 
-`canonical` always writes `br`, `ut`, `rw` and `ra`. It writes `dm`, `sp` and `tx` only when they are not the
-default. The known fields come first, in the order `br`, `ut`, `dm`, `rw`, `ra`, `sp`, `tx`, then the unknown ones.
+`canonical` always writes `br`, `ut`, `rw` and `ra`. It writes `dm`, `sp`, `tx` and `wd` only when they are not the
+default. The known fields come first, in the order `br`, `ut`, `dm`, `rw`, `ra`, `sp`, `tx`, `wd`, then the unknown ones.
 
 ## layout.json
 

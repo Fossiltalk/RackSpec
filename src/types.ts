@@ -22,6 +22,8 @@ export type DisplayMode = 'full' | 'top3' | 'fav9' | 'mini' | 'mini-full';
 export type RowAlignment = 'c' | 'l' | 'r' | 'tr';
 export type RowSpacing = 0 | 1 | 2;
 export type TextureCode = 'flat' | 'grille';
+/** Each ribbon at its own width, or all at the branch's `evenWidth` */
+export type RibbonWidths = 'own' | 'even';
 
 export interface Header {
   br: BranchCode;
@@ -32,6 +34,7 @@ export interface Header {
   ra: RowAlignment;
   sp: RowSpacing;
   tx: TextureCode;
+  wd: RibbonWidths;
 }
 
 // ─── Row / ribbon token ───────────────────────────────────────────────────────
@@ -185,6 +188,8 @@ export interface BranchRows {
   short?: 'top' | 'bottom';
   /** How far each main row sits to the viewer's right of the row below it, such as "2 mm" or "-2 mm" */
   shift?: string;
+  /** Side, as the viewer sees it, where the full main rows line up before they are shifted. Default: they are centered */
+  edge?: 'left' | 'right';
   /**
    * Most ribbons in each of the upper rows, from the top, in a rack that stays clear of the lapel (`ra:tr`).
    * The rows below these have `rw` ribbons. Default: only the usual short row
@@ -207,6 +212,8 @@ export interface RibbonSize {
   height?: string;
   /** Between ribbons in a row */
   gap?: string;
+  /** The one width that a rack can use for every ribbon, with `wd:even`. Default: the branch has none */
+  evenWidth?: string;
 }
 
 /** A device that a collection adds (SPEC.md §9.2) */

@@ -226,6 +226,7 @@
       flex-wrap: wrap;
     }
 
+    .settings-bar label[hidden] { display: none !important; }
     .settings-bar label, .setting-group {
       display: flex;
       align-items: center;
@@ -653,6 +654,13 @@
           <option value="flat">Flat</option>
         </select>
       </label>
+      <label id="ribbon-widths" hidden title="This branch can wear every ribbon at one width, instead of each at its own.">
+        Ribbon width
+        <select class="setting-select" id="dsl-widths">
+          <option value="own">Each its own</option>
+          <option value="even">All the same</option>
+        </select>
+      </label>
     </div>
 
     <div class="import-bar">
@@ -742,7 +750,7 @@ function ribbonArtwork(ref) {
 const BLOCKS = { left: 'Left breast', right: 'Right breast' };
 
 const state = {
-  header: { br: 'us-army', ut: 'service', dm: 'full', rw: 3, ra: 'c', sp: 0, tx: 'grille' },
+  header: { br: 'us-army', ut: 'service', dm: 'full', rw: 3, ra: 'c', sp: 0, tx: 'grille', wd: 'own' },
   blocks: { left: [], right: [] },
   activeBlock: 'left',  // where clicked ribbons go
   selected: null,       // { block, rowIdx, colIdx }
@@ -1233,14 +1241,22 @@ function syncBranch(br) {
   renderBrowser();
 }
 
+function evenWidthOf(br) {
+  const country = countries.countryOf(br);
+  return country?.branches[br].ribbon?.evenWidth ?? country?.ribbon?.evenWidth;
+}
+
 function syncSettings() {
-  const { br, ut, dm, rw, ra, sp, tx } = state.header;
+  const { br, ut, dm, rw, ra, sp, tx, wd } = state.header;
   syncBranch(br);
   document.getElementById('dsl-uniform').value = ut;
   document.getElementById('dsl-display').value = dm;
   document.getElementById('dsl-spacing').value = String(sp);
   document.getElementById('dsl-texture').value = tx;
   document.getElementById('dsl-row-width').value = rw;
+  document.getElementById('dsl-widths').value = wd;
+  // Only some branches have the choice, but an imported rack may ask for it anyway
+  document.getElementById('ribbon-widths').hidden = wd === 'own' && !evenWidthOf(br);
   document.querySelectorAll('[data-ra]').forEach(b => {
     b.classList.toggle('active', b.dataset.ra === ra);
     b.setAttribute('aria-pressed', String(b.dataset.ra === ra));
@@ -1295,6 +1311,7 @@ function setHeader(field, value) {
 
 function chooseBranch(br) {
   state.header.rw = countries.countryOf(br)?.branches[br].rows?.length ?? 3;
+  if (!evenWidthOf(br)) state.header.wd = 'own';
   setHeader('br', br);
 }
 
@@ -1308,6 +1325,7 @@ document.getElementById('dsl-uniform').addEventListener('change', e => setHeader
 document.getElementById('dsl-display').addEventListener('change', e => setHeader('dm', e.target.value));
 document.getElementById('dsl-spacing').addEventListener('change', e => setHeader('sp', Number(e.target.value)));
 document.getElementById('dsl-texture').addEventListener('change', e => setHeader('tx', e.target.value));
+document.getElementById('dsl-widths').addEventListener('change', e => setHeader('wd', e.target.value));
 document.getElementById('dsl-row-width').addEventListener('change', e => setHeader('rw', Number(e.target.value)));
 document.querySelectorAll('[data-ra]').forEach(btn => {
   btn.addEventListener('click', () => setHeader('ra', btn.dataset.ra));

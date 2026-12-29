@@ -11,7 +11,7 @@ const quiet = { onWarning() {} };
 const RACKS = [
   ...[...EXAMPLES, ...REFERENCE_RACKS].map(rack => rack.spec),
   // Every header field, both blocks
-  'rack/v1;br:uk;ut:mess;dm:top3;rw:4;ra:r;sp:2;tx:flat;army-ph;army-puc,army-vua|army-muc',
+  'rack/v1;br:uk;ut:mess;dm:top3;rw:4;ra:r;sp:2;tx:flat;wd:even;army-ph;army-puc,army-vua|army-muc',
   // Every device form: letters, materials, counts, parameters, positions, unknown codes
   'rack/v1;br:us-army;army-bsm~vd.cd.rd.od.md,army-am~num:12@l.num3',
   'rack/v1;br:us-army;army-arcom~olc.olc2.olcb1@l.olcs1@r.vd@c,army-ndsm~stc.stcb2.stcs@l',

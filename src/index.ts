@@ -5,6 +5,8 @@ export { loadRegistry, mergeRegistry, addCollections, resolveSlug, getDefaultReg
 export { ALL_RIBBONS, US, checkCollection } from './collections.js';
 export { PALETTE } from './palette.js';
 export { drawArtwork } from './artwork.js';
+export { checkDesigns } from './official.js';
+export type { OfficialDesigns, OfficialRibbon } from './official.js';
 
 export type {
   RackSpec,
@@ -20,7 +22,10 @@ export type {
   DeviceToken,
   Branch,
   Collection,
+  CollectionDevice,
   CollectionRibbon,
+  Material,
+  RibbonSize,
   DeviceStyle,
   RegistryEntry,
   RegistryStripe,

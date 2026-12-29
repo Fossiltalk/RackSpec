@@ -8,7 +8,7 @@ const HEAD = 'rack/v1;br:us-army;';
 /** A rack that gives each warning, and nothing else */
 const CASES: [code: string, spec: string, registry?: object[], collections?: object[]][] = [
   ['UNKNOWN_FIELD', 'rack/v1;br:us-army;precedence:auto;army-bsm'],
-  ['INVALID_FIELD_VALUE', `${HEAD}rw:5;army-bsm`],
+  ['INVALID_FIELD_VALUE', `${HEAD}rw:11;army-bsm`],
   ['EXTRA_BLOCK', `${HEAD}army-bsm;army-puc;army-muc`],
   ['UNKNOWN_COLOR', `${HEAD}[$nope=1]`],
   ['UNKNOWN_DECORATION', `${HEAD}army-bsm~!!`],

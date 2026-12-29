@@ -40,13 +40,18 @@ export interface ParseOptions {
 }
 
 export function parse(input: string, options: ParseOptions = {}): RackSpec {
-  const colorOf = colorResolver(loadCollections(options.collections ?? []));
-  return withWarnings(options.onWarning, () => parseSpec(input, colorOf));
+  const collections = loadCollections(options.collections ?? []);
+  const context = { colorOf: colorResolver(collections), materialDevice: materialDevicePattern(collections) };
+  return withWarnings(options.onWarning, () => parseSpec(input, context));
 }
 
-type ColorOf = (ref: string) => string;
+/** What the loaded collections add to the notation */
+interface Context {
+  colorOf: (ref: string) => string;
+  materialDevice: RegExp;
+}
 
-function parseSpec(input: string, colorOf: ColorOf): RackSpec {
+function parseSpec(input: string, context: Context): RackSpec {
   // Support base64url-encoded input (SPEC.md §1.1)
   const raw = maybeDecodeBase64url(input);
   if (raw.length > MAX_LENGTH) {
@@ -97,11 +102,11 @@ function parseSpec(input: string, colorOf: ColorOf): RackSpec {
   const header = buildHeader(branch, fields);
 
   // Remaining tokens are row blocks separated by ';'
-  const leftRows = parseRowBlock(tokens[i] ?? '', colorOf);
+  const leftRows = parseRowBlock(tokens[i] ?? '', context);
   if (leftRows.length === 0) {
     throw new RackSpecParseError('EMPTY_ROW_BLOCK', 'The rack has no ribbons in its main rows.');
   }
-  const rightRows = parseRowBlock(tokens[i + 1] ?? '', colorOf);
+  const rightRows = parseRowBlock(tokens[i + 1] ?? '', context);
 
   const unknownBlocks = tokens.slice(i + 2).filter(t => t.length > 0);
   if (unknownBlocks.length > 0) {
@@ -124,7 +129,7 @@ function parseSpec(input: string, colorOf: ColorOf): RackSpec {
 const HEADER_VALUES = {
   ut: ['service', 'dress', 'mess', 'parade', 'working', 'digital'],
   dm: ['full', 'top3', 'fav9', 'mini', 'mini-full'],
-  rw: ['3', '4'],
+  rw: Array.from({ length: 10 }, (_, i) => String(i + 1)),
   ra: ['c', 'l', 'r'],
   sp: ['0', '1', '2'],
   tx: ['flat', 'grille'],
@@ -142,7 +147,7 @@ function buildHeader(br: string, fields: Map<string, string>): Header {
     br,
     ut: parseUniformType(fields.get('ut')),
     dm: parseDisplayMode(fields.get('dm')),
-    rw: fields.get('rw') === '4' ? 4 : 3,
+    rw: HEADER_VALUES.rw.includes(fields.get('rw')!) ? Number(fields.get('rw')) : 3,
     ra: parseRowAlignment(fields.get('ra')),
     sp: parseRowSpacing(fields.get('sp')),
     tx: fields.get('tx') === 'flat' ? 'flat' : 'grille',
@@ -172,30 +177,30 @@ function parseRowSpacing(v: string | undefined): RowSpacing {
 // ─── Row block / ribbon token parsing ────────────────────────────────────────
 
 /** Empty rows and ribbons, such as those a stray comma leaves, are skipped */
-function parseRowBlock(block: string, colorOf: ColorOf): Row[] {
-  return block.split('|').map(row => parseRow(row, colorOf)).filter(row => row.length > 0);
+function parseRowBlock(block: string, context: Context): Row[] {
+  return block.split('|').map(row => parseRow(row, context)).filter(row => row.length > 0);
 }
 
-function parseRow(rowStr: string, colorOf: ColorOf): Row {
-  return rowStr.split(',').filter(t => t.trim().length > 0).map(token => parseRibbonToken(token, colorOf));
+function parseRow(rowStr: string, context: Context): Row {
+  return rowStr.split(',').filter(t => t.trim().length > 0).map(token => parseRibbonToken(token, context));
 }
 
-function parseRibbonToken(tokenStr: string, colorOf: ColorOf): RibbonToken {
+function parseRibbonToken(tokenStr: string, context: Context): RibbonToken {
   const tildeIdx = tokenStr.indexOf('~');
   const refStr = tildeIdx === -1 ? tokenStr : tokenStr.slice(0, tildeIdx);
   const decorStr = tildeIdx === -1 ? '' : tokenStr.slice(tildeIdx + 1);
 
-  const ref = parseRibbonRef(refStr.trim(), colorOf);
-  const { decorations, unknown } = parseDecorationList(decorStr);
+  const ref = parseRibbonRef(refStr.trim(), context);
+  const { decorations, unknown } = parseDecorationList(decorStr, context);
 
   return { ref, decorations, ...(unknown.length > 0 && { unknown }) };
 }
 
 // ─── Ribbon reference parsing ─────────────────────────────────────────────────
 
-function parseRibbonRef(refStr: string, colorOf: ColorOf): RibbonRef {
+function parseRibbonRef(refStr: string, context: Context): RibbonRef {
   if (refStr.startsWith('[')) {
-    return { kind: 'inline', stripes: parseStripes(refStr, colorOf) };
+    return { kind: 'inline', stripes: parseStripes(refStr, context.colorOf) };
   }
   // Slug ID — validate characters (SPEC.md §4.1)
   if (!SLUG_CHARS_RE.test(refStr)) {
@@ -220,12 +225,12 @@ function colorResolver(collections: LoadedCollection[]) {
 
 // ─── Decoration list parsing ──────────────────────────────────────────────────
 
-function parseDecorationList(decorStr: string): { decorations: Decoration[]; unknown: string[] } {
+function parseDecorationList(decorStr: string, context: Context): { decorations: Decoration[]; unknown: string[] } {
   const decorations: Decoration[] = [];
   const unknown: string[] = [];
   for (const token of decorStr.split('.').map(p => p.trim())) {
     if (token === '') continue;
-    const decoration = parseFlagToken(token) ?? parseDeviceToken(token);
+    const decoration = parseFlagToken(token) ?? parseDeviceToken(token, context);
     if (decoration) {
       decorations.push(decoration);
     } else {
@@ -243,15 +248,19 @@ function parseFlagToken(token: string): FlagToken | null {
   return match && { kind: 'flag', key: 'f', value: match[1] as FlagToken['value'] };
 }
 
-// Codes that can carry a material letter, longest first so that "stc" is tried before "st"
-const CODES_WITH_MATERIAL = [...DEVICE_CODES]
-  .filter(([, device]) => device.material)
-  .map(([code]) => code)
-  .sort((a, b) => b.length - a.length);
+const codesWith = (feature: 'material' | 'text') =>
+  [...DEVICE_CODES].filter(([, device]) => device.material && device[feature]).map(([code]) => code);
 
-const TEXT_DEVICE_RE = /^([a-z]{2,12}):([A-Za-z0-9-]+)(?:@([clr]))?$/;
-const MATERIAL_DEVICE_RE = new RegExp(`^(${CODES_WITH_MATERIAL.join('|')})([bsgw]?)([1-9]\\d*)?(?:@([clr]))?$`);
-const PLAIN_DEVICE_RE = /^([a-z]{2,12})([1-9]\d*)?(?:@([clr]))?$/;
+/** Matches devices that can carry a material letter, longest first so that "stc" is tried before "st" */
+function materialDevicePattern(collections: LoadedCollection[]): RegExp {
+  const added = collections.flatMap(c => [...c.devices].filter(([, d]) => d.materials.length > 0).map(([type]) => type));
+  const codes = [...codesWith('material'), ...added].sort((a, b) => b.length - a.length);
+  return new RegExp(`^(${codes.join('|')})([bsgw]?)([1-9]\\d*)?(?:@([clr]))?$`);
+}
+
+const TEXT_MATERIAL_RE = new RegExp(`^(${codesWith('text').join('|')})([bsgw])$`);
+const TEXT_DEVICE_RE = /^([a-z]{2,12}|[a-z0-9]+-[a-z]+):([\p{L}\p{M}\p{N}-]+(?: +[\p{L}\p{M}\p{N}-]+)*)(?:@([clr]))?$/u;
+const PLAIN_DEVICE_RE = /^([a-z]{2,12}|[a-z0-9]+-[a-z]+)([1-9]\d*)?(?:@([clr]))?$/;
 
 const MAX_COUNT = 9999;
 
@@ -262,14 +271,16 @@ function readCount(digits: string | undefined): number | undefined {
   return MAX_COUNT;
 }
 
-function parseDeviceToken(token: string): DeviceToken | null {
+function parseDeviceToken(token: string, context: Context): DeviceToken | null {
   const withText = TEXT_DEVICE_RE.exec(token);
   if (withText) {
-    const [, typeCode, param, pos] = withText;
-    return { kind: 'device', typeCode, param, pos: pos as DeviceToken['pos'] };
+    const [, type, param, pos] = withText;
+    const withLetter = DEVICE_CODES.has(type) ? undefined : TEXT_MATERIAL_RE.exec(type);
+    const [, typeCode, material] = withLetter ?? [type, type];
+    return { kind: 'device', typeCode, material: material as DeviceToken['material'], param, pos: pos as DeviceToken['pos'] };
   }
 
-  const withMaterial = MATERIAL_DEVICE_RE.exec(token);
+  const withMaterial = context.materialDevice.exec(token);
   if (withMaterial) {
     const [, typeCode, material, count, pos] = withMaterial;
     return {

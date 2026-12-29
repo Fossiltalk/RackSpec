@@ -634,8 +634,18 @@
       </label>
       <label>
         Row width
-        <button class="seg-btn active" data-rw="3">3</button>
-        <button class="seg-btn" data-rw="4">4</button>
+        <select class="setting-select" id="dsl-row-width">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3" selected>3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+          <option value="9">9</option>
+          <option value="10">10</option>
+        </select>
       </label>
       <label>
         Alignment
@@ -1148,7 +1158,7 @@ function syncSettings() {
   document.getElementById('dsl-display').value = dm;
   document.getElementById('dsl-spacing').value = String(sp);
   document.getElementById('dsl-texture').value = tx;
-  document.querySelectorAll('[data-rw]').forEach(b => b.classList.toggle('active', b.dataset.rw === String(rw)));
+  document.getElementById('dsl-row-width').value = rw;
   document.querySelectorAll('[data-ra]').forEach(b => b.classList.toggle('active', b.dataset.ra === ra));
 }
 
@@ -1200,9 +1210,7 @@ document.getElementById('dsl-uniform').addEventListener('change', e => setHeader
 document.getElementById('dsl-display').addEventListener('change', e => setHeader('dm', e.target.value));
 document.getElementById('dsl-spacing').addEventListener('change', e => setHeader('sp', Number(e.target.value)));
 document.getElementById('dsl-texture').addEventListener('change', e => setHeader('tx', e.target.value));
-document.querySelectorAll('[data-rw]').forEach(btn => {
-  btn.addEventListener('click', () => setHeader('rw', Number(btn.dataset.rw)));
-});
+document.getElementById('dsl-row-width').addEventListener('change', e => setHeader('rw', Number(e.target.value)));
 document.querySelectorAll('[data-ra]').forEach(btn => {
   btn.addEventListener('click', () => setHeader('ra', btn.dataset.ra));
 });

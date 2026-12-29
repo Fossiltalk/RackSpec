@@ -3,6 +3,9 @@ import { RackSpecParseError } from './types.js';
 
 // The [color=width_color=width] notation (SPEC.md §4.2), shared by racks and collections
 
+/** Most stripes drawn on one ribbon, so that a tiny repeat cannot freeze the page */
+export const MAX_BANDS = 500;
+
 const STRIPES_RE = /^\[([^\[\]]*)\]$/;
 const STRIPE_RE = /^([^=]*[^=\s])\s*=(.*)$/;
 const STRIPE_WIDTH_RE = /^[1-9]\d{0,3}$/;

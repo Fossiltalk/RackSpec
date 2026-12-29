@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { getDefaultRegistry, parse, serialize, RackSpecParseError } from '../src/index.js';
+import { addCollections } from '../src/registry.js';
 import { resolveLayout } from '../src/layout.js';
 import { withWarnings } from '../src/warnings.js';
 
@@ -24,6 +25,9 @@ interface LayoutCase {
 }
 const parseCases: ParseCase[] = JSON.parse(read('conformance/parse.json'));
 const layoutCases: LayoutCase[] = JSON.parse(read('conformance/layout.json'));
+
+/** The example in SPEC.md, which some layout cases use */
+const collections = [JSON.parse(read('SPEC.md').match(/```json\n([^]*?)```/)![1]!)];
 
 function attempt(text: string) {
   const warnings: string[] = [];
@@ -56,7 +60,7 @@ describe('conformance/parse.json', () => {
 describe('conformance/layout.json', () => {
   it.each(layoutCases)('$name', ({ text, ribbons, warnings = [] }) => {
     const seen: string[] = [];
-    const layout = withWarnings((_, code) => seen.push(code), () => resolveLayout(parse(text), getDefaultRegistry()));
+    const layout = withWarnings((_, code) => seen.push(code), () => resolveLayout(parse(text, { collections }), addCollections(getDefaultRegistry(), collections)));
     expect(seen).toEqual(warnings);
 
     const drawn = [layout.left, layout.right].flatMap(block => block?.ribbons ?? []);

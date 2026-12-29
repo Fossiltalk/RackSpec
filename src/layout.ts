@@ -10,7 +10,8 @@ import type {
 import { type Registry, resolveSlug } from './registry.js';
 import { applyDisplayMode } from './display.js';
 import { suggestRibbon } from './suggest.js';
-import { DEVICE_CODES } from './device-codes.js';
+import { type LoadedDevice, US_SIZE } from './collections.js';
+import { type DeviceCode, DEVICE_CODES } from './device-codes.js';
 import { warn } from './warnings.js';
 
 // ─── Physical constants (at 96 dpi) ───────────────────────────────────────────
@@ -45,6 +46,8 @@ export interface LayoutDevice {
   cx: number;
   /** Center y within the ribbon (ribbon-local coordinates) */
   cy: number;
+  /** Set for a device that a collection adds */
+  shape?: LoadedDevice;
   /** Size multiplier, below 1 when a crowded ribbon needs smaller devices (default 1) */
   size?: number;
 }
@@ -59,6 +62,8 @@ export interface LayoutRibbon {
   artwork: RibbonArtwork;
   frame?: 'gold' | 'silver';
   devices: LayoutDevice[];
+  /** Scale that the devices are drawn at */
+  deviceScale: number;
   /** Accessible name from registry */
   name?: string;
 }
@@ -132,48 +137,61 @@ function layoutBlock(
   scaleFactor: number,
 ): LayoutBlock {
   const ribbons: LayoutRibbon[] = [];
-  const rw = Math.round(RIBBON_W * scaleFactor);
-  const rh = Math.round(RIBBON_H * scaleFactor);
-  const frameW = Math.round(FRAME_W * scaleFactor);
-  const frameH = Math.round(FRAME_H * scaleFactor);
-  const gap = Math.round(RIBBON_GAP * scaleFactor);
+  const branch = registry.branches.get(header.br);
+  const size = branch?.size ?? US_SIZE;
+  const px = (inches: number, extra = 0) => Math.round((inches * 96 + extra) * scaleFactor);
+  const rh = px(size.height);
+  const frameH = px(size.height, FRAME_H - RIBBON_H);
+  const gap = px(size.gap);
   const rowSpacingPx = Math.round(ROW_SPACING[header.sp] * scaleFactor);
   const maxPerRow = header.rw;
-  const deviceStyle = registry.branches.get(header.br)?.deviceStyle;
+  // Devices shrink on ribbons that are lower than the US ones they are sized for
+  const deviceScale = scaleFactor * Math.min(1, (size.height * 96) / RIBBON_H);
 
   const rows = wrapRows(inputRows, maxPerRow).map(row =>
-    row.map(token => ({ token, visuals: resolveRibbonVisuals(token, registry, header.br) })),
+    row.map(token => {
+      const visuals = resolveRibbonVisuals(token, registry, header.br);
+      const { entry } = visuals;
+      const own = entry?.width !== undefined && (entry.collection === undefined || entry.collection === branch?.collection);
+      const inches = own ? entry!.width! : size.width;
+      return { token, visuals, own, width: px(inches, visuals.frame ? FRAME_W - RIBBON_W : 0) };
+    }),
   );
 
-  // One framed ribbon widens every column, so that columns stay aligned.
-  const cellW = rows.some(row => row.some(r => r.visuals.frame)) ? frameW : rw;
-  const rowWidth = (count: number) => count * cellW + (count - 1) * gap;
-  const fullRowWidth = rowWidth(maxPerRow);
+  // One framed ribbon widens every column, so that columns stay aligned. Ribbons of different
+  // widths have no columns, and sit side by side.
+  const all = rows.flat();
+  const cellW = px(size.width, all.some(r => r.visuals.frame) ? FRAME_W - RIBBON_W : 0);
+  const columns = !all.some(r => r.own);
+  const cell = (r: { width: number }) => (columns ? cellW : r.width);
+  const rowWidth = (row: { width: number }[]) => row.reduce((sum, r) => sum + cell(r), 0) + (row.length - 1) * gap;
+  const fullRowWidth = Math.max(maxPerRow * cellW + (maxPerRow - 1) * gap, ...rows.map(rowWidth));
 
   let currentY = offsetY;
 
   // Rows are ordered top-to-bottom (row[0] = topmost displayed)
   rows.forEach((row, rowIdx) => {
-    let rowOffsetX = offsetX;
-    if (row.length < maxPerRow) {
-      const spare = fullRowWidth - rowWidth(row.length);
-      if (header.ra === 'c') rowOffsetX += Math.round(spare / 2);
-      else if (header.ra === 'r') rowOffsetX += spare;
-    }
+    const spare = fullRowWidth - rowWidth(row);
+    let x = offsetX;
+    if (header.ra === 'c') x += Math.round(spare / 2);
+    else if (header.ra === 'r') x += spare;
 
     const rowH = row.some(r => r.visuals.frame) ? frameH : rh;
 
-    row.forEach(({ token, visuals }, colIdx) => {
-      const width = visuals.frame ? frameW : rw;
+    row.forEach(ribbon => {
+      const { token, width } = ribbon;
+      const { entry, ...visuals } = ribbon.visuals;
       const height = visuals.frame ? frameH : rh;
       ribbons.push({
-        x: rowOffsetX + colIdx * (cellW + gap) + Math.floor((cellW - width) / 2),
+        x: x + Math.floor((cell(ribbon) - width) / 2),
         y: currentY + (rowH - height) / 2,
         width,
         height,
         ...visuals,
-        devices: computeDevicePositions(token.decorations, width, height, scaleFactor, deviceStyle),
+        deviceScale,
+        devices: computeDevicePositions(token.decorations, width, height, deviceScale, branch?.deviceStyle, registry.devices),
       });
+      x += cell(ribbon) + gap;
     });
 
     currentY += rowH + (rowIdx < rows.length - 1 ? rowSpacingPx : 0);
@@ -185,6 +203,8 @@ function layoutBlock(
 // ─── Visual resolution ────────────────────────────────────────────────────────
 
 interface RibbonVisuals {
+  /** Set for a ribbon from the registry */
+  entry?: RegistryEntry;
   artwork: RibbonArtwork;
   frame?: 'gold' | 'silver';
   name?: string;
@@ -198,9 +218,10 @@ function resolveRibbonVisuals(
   let artwork: RibbonArtwork;
   let registryFrame: 'gold' | 'silver' | 'none' | undefined;
   let name: string | undefined;
+  let entry: RegistryEntry | undefined;
 
   if (token.ref.kind === 'slug') {
-    const entry = resolveSlug(registry, token.ref.id);
+    entry = resolveSlug(registry, token.ref.id) ?? undefined;
     if (!entry) {
       const suggestion = suggestRibbon(token.ref.id, registry.entries.values(), branch);
       warn('UNKNOWN_RIBBON', `Unknown ribbon "${token.ref.id}", drawn as a gray bar.${suggestion ? ` Did you mean "${suggestion}"?` : ''}`);
@@ -210,7 +231,7 @@ function resolveRibbonVisuals(
       artwork = entry;
       registryFrame = entry.frame as 'gold' | 'silver' | 'none' | undefined;
       name = entry.name;
-      warnUnauthorizedDevices(token, entry);
+      warnUnauthorizedDevices(token, entry, registry);
     }
   } else {
     artwork = { stripes: token.ref.stripes };
@@ -225,7 +246,7 @@ function resolveRibbonVisuals(
     }
   }
 
-  warnDeviceDetails(token);
+  warnDeviceDetails(token, registry);
 
   let frame: 'gold' | 'silver' | undefined;
   if (explicitFrame !== null) {
@@ -235,14 +256,19 @@ function resolveRibbonVisuals(
     frame = registryFrame;
   }
 
-  return { artwork, frame, name };
+  return { artwork, frame, name, entry };
 }
 
 /** A count or text that the device cannot show, or one it needs and lacks */
-function warnDeviceDetails(token: RibbonToken): void {
+function warnDeviceDetails(token: RibbonToken, registry: Registry): void {
   for (const d of token.decorations) {
-    const known = d.kind === 'device' ? DEVICE_CODES.get(d.typeCode) : undefined;
-    if (d.kind !== 'device' || !known) continue;
+    if (d.kind !== 'device') continue;
+    const added = registry.devices.get(d.typeCode);
+    const known: DeviceCode | undefined = added ? { count: added.count || undefined } : DEVICE_CODES.get(d.typeCode);
+    if (!known) continue;
+    if (added && d.material && !added.materials.includes(d.material)) {
+      warn('DEVICE_DETAIL', `Device "${d.typeCode}" does not come in the material "${d.material}", so "${added.materials[0]}" is used.`);
+    }
     if (d.count !== undefined && !known.count) {
       warn('DEVICE_DETAIL', `Device "${d.typeCode}" has no count, so ${d.count} was ignored.`);
     }
@@ -255,12 +281,12 @@ function warnDeviceDetails(token: RibbonToken): void {
   }
 }
 
-function warnUnauthorizedDevices(token: RibbonToken, entry: RegistryEntry): void {
+function warnUnauthorizedDevices(token: RibbonToken, entry: RegistryEntry, registry: Registry): void {
   const { authorizedDevices } = entry;
   if (!authorizedDevices) return;
   const types = token.decorations.flatMap(d => (d.kind === 'device' ? [d.typeCode] : []));
   for (const type of new Set(types)) {
-    if (DEVICE_CODES.has(type) && !authorizedDevices.includes(type)) {
+    if ((DEVICE_CODES.has(type) || registry.devices.has(type)) && !authorizedDevices.includes(type)) {
       const allowed = authorizedDevices.length > 0 ? authorizedDevices.join(', ') : 'none';
       warn('UNLISTED_DEVICE', `Device "${type}" is not listed for ${entry.id} (listed: ${allowed}).`);
     }
@@ -281,7 +307,7 @@ function warnUnauthorizedDevices(token: RibbonToken, entry: RegistryEntry): void
 // Regulations, articles 5316, 5317 and 5319.)
 
 /** Devices where a count means "draw this many". */
-const REPEATED_TYPES = new Set(['st', 'stc', 'olc', 'hg']);
+const REPEATED_TYPES = new Set(['st', 'stc', 'olc', 'hg', 'ros']);
 /** Types where a count is drawn as part of one device */
 const COUNTED_TYPES = new Set(['knt', 'mbr']);
 const MAX_REPEAT = 10;
@@ -298,16 +324,18 @@ export function computeDevicePositions(
   ribbonH: number,
   scaleFactor: number = 1,
   style: DeviceStyle = 'row',
+  added: Map<string, LoadedDevice> = new Map(),
 ): LayoutDevice[] {
-  let devices = decorations
+  let devices: PinnedDevice[] = decorations
     .filter((d): d is DeviceToken => d.kind === 'device')
+    .map(d => (added.has(d.typeCode) ? { ...d, shape: added.get(d.typeCode) } : d))
     .flatMap(expandCount);
   if (devices.length > MAX_DEVICES) {
     warn('TOO_MANY_DEVICES', `A ribbon has ${devices.length} devices — drawing ${MAX_DEVICES}.`);
     devices = devices.slice(0, MAX_DEVICES);
   }
   const cx = ribbonW / 2;
-  const width = (d: DeviceToken) => deviceWidth(d, ribbonW, ribbonH, scaleFactor);
+  const width = (d: PinnedDevice) => deviceWidth(d, ribbonW, ribbonH, scaleFactor);
   const space: DeviceSpace = {
     min: DEVICE_MARGIN * scaleFactor,
     max: ribbonW - DEVICE_MARGIN * scaleFactor,
@@ -329,16 +357,18 @@ export function computeDevicePositions(
   return placed;
 }
 
+type PinnedDevice = DeviceToken & { shape?: LoadedDevice };
+
 interface DeviceSpace {
   min: number;
   max: number;
   gap: number;
   cy: number;
-  width: (d: DeviceToken) => number;
+  width: (d: PinnedDevice) => number;
 }
 
-function expandCount(d: DeviceToken): DeviceToken[] {
-  if (!REPEATED_TYPES.has(d.typeCode) && !COUNTED_TYPES.has(d.typeCode)) return [d];
+function expandCount(d: PinnedDevice): PinnedDevice[] {
+  if (!d.shape?.count && !REPEATED_TYPES.has(d.typeCode) && !COUNTED_TYPES.has(d.typeCode)) return [d];
   let n = d.count ?? 1;
   if (n > MAX_REPEAT) {
     warn('TOO_MANY_DEVICES', `Device count ${n} is too large — drawing ${MAX_REPEAT}.`);
@@ -349,7 +379,8 @@ function expandCount(d: DeviceToken): DeviceToken[] {
   return Array.from({ length: n }, () => ({ ...d, count: 1 }));
 }
 
-function deviceWidth(d: DeviceToken, ribbonW: number, ribbonH: number, scaleFactor: number): number {
+function deviceWidth(d: PinnedDevice, ribbonW: number, ribbonH: number, scaleFactor: number): number {
+  if (d.shape) return d.shape.width * 96 * scaleFactor;
   switch (d.typeCode) {
     case 'st':   return STAR_PERSONAL_D * scaleFactor;
     case 'stc':  return STAR_CAMPAIGN_D * scaleFactor;
@@ -372,12 +403,12 @@ function deviceWidth(d: DeviceToken, ribbonW: number, ribbonH: number, scaleFact
   }
 }
 
-function isSilverAward(d: DeviceToken): boolean {
+function isSilverAward(d: PinnedDevice): boolean {
   return d.material === 's' && ['olc', 'st', 'stc'].includes(d.typeCode);
 }
 
 /** Sort key, from the viewer's left to right. */
-function deviceRank(d: DeviceToken): number {
+function deviceRank(d: PinnedDevice): number {
   if (d.typeCode === 'arr') return 0;
   if (d.typeCode === 'hg') return 1;
   if (LETTER_ORDER.includes(d.typeCode)) return 2 + LETTER_ORDER.indexOf(d.typeCode) / 10;
@@ -387,7 +418,7 @@ function deviceRank(d: DeviceToken): number {
 }
 
 /** Place devices side by side, centered on `anchor`, shrinking them if they do not fit. */
-function placeInRow(devices: DeviceToken[], anchor: number, space: DeviceSpace): LayoutDevice[] {
+function placeInRow(devices: PinnedDevice[], anchor: number, space: DeviceSpace): LayoutDevice[] {
   if (devices.length === 0) return [];
   const sorted = [...devices].sort((a, b) => deviceRank(a) - deviceRank(b));
   const natural = sorted.reduce((sum, d) => sum + space.width(d), 0) + (sorted.length - 1) * space.gap;
@@ -405,7 +436,7 @@ function placeInRow(devices: DeviceToken[], anchor: number, space: DeviceSpace):
 }
 
 /** Center the senior device and alternate the rest around it, wearer's right first. */
-function placeAroundCenter(devices: DeviceToken[], cx: number, space: DeviceSpace): LayoutDevice[] {
+function placeAroundCenter(devices: PinnedDevice[], cx: number, space: DeviceSpace): LayoutDevice[] {
   const numerals = devices.filter(d => d.typeCode === 'num');
   const others = devices.filter(d => d.typeCode !== 'num');
   const letters = others
@@ -425,15 +456,15 @@ function placeAroundCenter(devices: DeviceToken[], cx: number, space: DeviceSpac
     around = [...silver.slice(1), ...rest];
   }
 
-  const left: DeviceToken[] = [];
-  const right: DeviceToken[] = [];
+  const left: PinnedDevice[] = [];
+  const right: PinnedDevice[] = [];
   if (center.length === 0 && around.length % 2 === 1) center = [around.shift()!];
   around.forEach((d, i) => (i % 2 === 0 ? left.unshift(d) : right.push(d)));
 
-  const span = (row: DeviceToken[]) =>
+  const span = (row: PinnedDevice[]) =>
     row.reduce((sum, d) => sum + space.width(d), 0) + Math.max(0, row.length - 1) * space.gap;
   const centerSpan = span(center);
-  const reach = (row: DeviceToken[]) =>
+  const reach = (row: PinnedDevice[]) =>
     centerSpan / 2 + (row.length ? span(row) + (center.length ? space.gap : space.gap / 2) : 0);
   const numeralSpan = numerals.length ? span(numerals) + space.gap : 0;
 
@@ -442,7 +473,7 @@ function placeAroundCenter(devices: DeviceToken[], cx: number, space: DeviceSpac
   const size = Math.min(1, half / reach(left), half / (reach(right) + numeralSpan));
 
   const out: LayoutDevice[] = [];
-  const lay = (row: DeviceToken[], start: number) => {
+  const lay = (row: PinnedDevice[], start: number) => {
     let x = start;
     for (const d of row) {
       const w = space.width(d) * size;

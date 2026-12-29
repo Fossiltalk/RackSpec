@@ -66,6 +66,7 @@ Polish sources, in the [Journal of Laws](https://isap.sejm.gov.pl/) (Dz.U.):
 - Ministry of National Defence medals: 2023 items 2158, 2177 and 2181. How soldiers wear ribbons: 2021 item 1436.
 
 The regulations name colors without a code, so `yarns.json` uses the Polish names. Screen colors are in the notes of the
-collection, sampled from the official drawings where there is one. The collection lists its ribbons in order of
-precedence. The order of the stars, and the place of the Polish Army Medal after the other two ministry medals, are not stated.
+collection, sampled from the official drawings where there is one. The regulations rank the stars
+together, and do not say where the Polish Army Medal goes among the ministry's medals. It is placed last. Upper rows shift to the
+viewer's left, because the 2021 rules have each row stand out 2 mm further, parallel to the sleeve seam.
 Stripes "on the sides" (*po bokach*) are read as lying at the very edge, which the drawings of the Military, Naval and Air Force Crosses of Merit show.

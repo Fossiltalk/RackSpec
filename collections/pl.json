@@ -33,7 +33,64 @@
     "pl-white": {"hex": "#FFFFFF", "note": "biały"}
   },
   "branches": {
-    "pl-army": {"name": "Polish Land Forces", "deviceStyle": "row"}
+    "pl-army": {
+      "name": "Polish Land Forces",
+      "deviceStyle": "row",
+      "rows": {"length": 3, "short": "bottom", "shift": "-2 mm"},
+      "precedence": [
+        "pl-white-eagle",
+        "pl-virtuti-militari-1",
+        "pl-virtuti-militari-2",
+        "pl-virtuti-militari-3",
+        "pl-virtuti-militari-4",
+        "pl-virtuti-militari-5",
+        "pl-polonia-restituta-1",
+        "pl-polonia-restituta-2",
+        "pl-polonia-restituta-3",
+        "pl-polonia-restituta-4",
+        "pl-polonia-restituta-5",
+        "pl-military-cross-order-1",
+        "pl-military-cross-order-2",
+        "pl-military-cross-order-3",
+        "pl-independence-cross-1",
+        "pl-independence-cross-2",
+        "pl-merit-order-1",
+        "pl-merit-order-2",
+        "pl-merit-order-3",
+        "pl-merit-order-4",
+        "pl-merit-order-5",
+        "pl-cross-of-valor",
+        "pl-military-cross",
+        "pl-merit-cross-bravery",
+        "pl-merit-cross-swords-gold",
+        "pl-freedom-solidarity",
+        "pl-virtus-et-fraternitas",
+        "pl-merit-cross-gold",
+        "pl-merit-cross-swords-silver",
+        "pl-merit-cross-silver",
+        "pl-merit-cross-swords-bronze",
+        "pl-merit-cross-bronze",
+        ["pl-military-merit-cross-swords", "pl-naval-merit-cross-swords", "pl-air-merit-cross-swords"],
+        ["pl-military-merit-cross", "pl-naval-merit-cross", "pl-air-merit-cross"],
+        "pl-saint-florian",
+        "pl-sacrifice-courage",
+        "pl-long-service-gold",
+        "pl-long-service-silver",
+        "pl-long-service-bronze",
+        "pl-long-marriage",
+        ["pl-star-afghanistan", "pl-star-iraq", "pl-star-congo", "pl-star-chad", "pl-star-mediterranean", "pl-star-aircrew"],
+        "pl-armed-forces-gold",
+        "pl-armed-forces-silver",
+        "pl-armed-forces-bronze",
+        "pl-defense-merit-gold",
+        "pl-defense-merit-silver",
+        "pl-defense-merit-bronze",
+        "pl-polish-army-gold",
+        "pl-polish-army-silver",
+        "pl-polish-army-bronze",
+        "*"
+      ]
+    }
   },
   "devices": {
     "pl-vmros": {
@@ -443,60 +500,6 @@
       "count": true,
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 7(3), 7a(3), 10a(3) to 10c(3), 28(8)"
     },
-    "pl-swordsbar": {
-      "name": "Crossed swords over a smooth bar, for a second award",
-      "height": "9 mm",
-      "box": [
-        7,
-        9
-      ],
-      "layers": [
-        {
-          "path": "M1,0H6V9H1Z"
-        },
-        {
-          "path": "M0.3,7.2L0.8,7.7L1.75,6.75L2.35,7.35L2.8,6.9L2.2,6.3L6.5,2L6.8,1.2L6,1.5L1.7,5.8L1.1,5.2L0.65,5.65L1.25,6.25Z"
-        },
-        {
-          "path": "M6.7,7.2L6.2,7.7L5.25,6.75L4.65,7.35L4.2,6.9L4.8,6.3L0.5,2L0.2,1.2L1,1.5L5.3,5.8L5.9,5.2L6.35,5.65L5.75,6.25Z"
-        }
-      ],
-      "materials": [
-        "b",
-        "s",
-        "g"
-      ],
-      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(8)",
-      "note": "One device, because two devices cannot be drawn one over the other."
-    },
-    "pl-swordsoak": {
-      "name": "Crossed swords over a bar with oak leaves, for a second award",
-      "height": "9 mm",
-      "box": [
-        7,
-        9
-      ],
-      "layers": [
-        {
-          "path": "M1,0H6V9H1Z"
-        },
-        {
-          "path": "M3.5,0.4C2,1.2 2,2.2 3.5,3C5,2.2 5,1.2 3.5,0.4ZM3.5,3.2C2,4 2,5 3.5,5.8C5,5 5,4 3.5,3.2ZM3.5,6C2,6.8 2,7.8 3.5,8.6C5,7.8 5,6.8 3.5,6Z"
-        },
-        {
-          "path": "M0.3,7.2L0.8,7.7L1.75,6.75L2.35,7.35L2.8,6.9L2.2,6.3L6.5,2L6.8,1.2L6,1.5L1.7,5.8L1.1,5.2L0.65,5.65L1.25,6.25Z"
-        },
-        {
-          "path": "M6.7,7.2L6.2,7.7L5.25,6.75L4.65,7.35L4.2,6.9L4.8,6.3L0.5,2L0.2,1.2L1,1.5L5.3,5.8L5.9,5.2L6.35,5.65L5.75,6.25Z"
-        }
-      ],
-      "materials": [
-        "b",
-        "s"
-      ],
-      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(8)",
-      "note": "One device, because two devices cannot be drawn one over the other."
-    },
     "pl-xxx": {
       "name": "Roman numeral XXX, gold grade",
       "height": "7 mm",
@@ -569,35 +572,44 @@
       "stripes": "[$pl-black=9_$pl-blue=22_$pl-black=9]",
       "width": "40 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 2, § 28(3)",
-      "authorizedDevices": ["pl-vmros"]
+      "devices": "pl-vmrosg",
+      "authorizedDevices": []
     },
     {
       "id": "pl-virtuti-militari-2",
       "name": "Order Wojenny Virtuti Militari, klasa II (War Order of Virtuti Militari, class II)",
       "branch": ["pl-army"],
       "aliasOf": "pl-virtuti-militari-1",
-      "authorizedDevices": ["pl-vmroshalf"]
+      "devices": "pl-vmroshalf",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-virtuti-militari-3",
       "name": "Order Wojenny Virtuti Militari, klasa III (War Order of Virtuti Militari, class III)",
       "branch": ["pl-army"],
       "aliasOf": "pl-virtuti-militari-1",
-      "authorizedDevices": ["pl-vmros"]
+      "devices": "pl-vmross",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-virtuti-militari-4",
       "name": "Order Wojenny Virtuti Militari, klasa IV (War Order of Virtuti Militari, class IV)",
       "branch": ["pl-army"],
       "aliasOf": "pl-virtuti-militari-1",
-      "authorizedDevices": ["pl-vmrosplain"]
+      "devices": "pl-vmrosplain",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-virtuti-militari-5",
       "name": "Order Wojenny Virtuti Militari, klasa V (War Order of Virtuti Militari, class V)",
       "branch": ["pl-army"],
       "aliasOf": "pl-virtuti-militari-1",
-      "authorizedDevices": []
+      "devices": "",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-polonia-restituta-1",
@@ -606,35 +618,44 @@
       "stripes": "[$pl-white=2_$pl-red=32_$pl-white=2]",
       "width": "36 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 3, § 28(3)",
-      "authorizedDevices": ["pl-prros"]
+      "devices": "pl-prrosg",
+      "authorizedDevices": []
     },
     {
       "id": "pl-polonia-restituta-2",
       "name": "Order Odrodzenia Polski, klasa II (Order of Polonia Restituta, class II)",
       "branch": ["pl-army"],
       "aliasOf": "pl-polonia-restituta-1",
-      "authorizedDevices": ["pl-prroshalf"]
+      "devices": "pl-prroshalf",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-polonia-restituta-3",
       "name": "Order Odrodzenia Polski, klasa III (Order of Polonia Restituta, class III)",
       "branch": ["pl-army"],
       "aliasOf": "pl-polonia-restituta-1",
-      "authorizedDevices": ["pl-prros"]
+      "devices": "pl-prross",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-polonia-restituta-4",
       "name": "Order Odrodzenia Polski, klasa IV (Order of Polonia Restituta, class IV)",
       "branch": ["pl-army"],
       "aliasOf": "pl-polonia-restituta-1",
-      "authorizedDevices": ["pl-prrosplain"]
+      "devices": "pl-prrosplain",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-polonia-restituta-5",
       "name": "Order Odrodzenia Polski, klasa V (Order of Polonia Restituta, class V)",
       "branch": ["pl-army"],
       "aliasOf": "pl-polonia-restituta-1",
-      "authorizedDevices": []
+      "devices": "",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-military-cross-order-1",
@@ -643,21 +664,26 @@
       "stripes": "[$pl-navy=3_$pl-crimson=9_$pl-navy=16_$pl-crimson=9_$pl-navy=3]",
       "width": "40 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 3a, § 28(3)",
-      "authorizedDevices": ["pl-okwros"]
+      "devices": "pl-okwros",
+      "authorizedDevices": []
     },
     {
       "id": "pl-military-cross-order-2",
       "name": "Order Krzyża Wojskowego, klasa II (Order of the Military Cross, class II)",
       "branch": ["pl-army"],
       "aliasOf": "pl-military-cross-order-1",
-      "authorizedDevices": ["pl-okwrosplain"]
+      "devices": "pl-okwrosplain",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-military-cross-order-3",
       "name": "Order Krzyża Wojskowego, klasa III (Order of the Military Cross, class III)",
       "branch": ["pl-army"],
       "aliasOf": "pl-military-cross-order-1",
-      "authorizedDevices": []
+      "devices": "",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-independence-cross-1",
@@ -666,14 +692,17 @@
       "stripes": "[$pl-dark-blue=3_$pl-gold=3_$pl-red=2_$pl-gold=3_$pl-dark-blue=18_$pl-gold=3_$pl-red=2_$pl-gold=3_$pl-dark-blue=3]",
       "width": "40 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 3b, § 28(3)",
-      "authorizedDevices": ["pl-oknros"]
+      "devices": "pl-oknros",
+      "authorizedDevices": []
     },
     {
       "id": "pl-independence-cross-2",
       "name": "Order Krzyża Niepodległości, klasa II (Order of the Cross of Independence, class II)",
       "branch": ["pl-army"],
       "aliasOf": "pl-independence-cross-1",
-      "authorizedDevices": []
+      "devices": "",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-merit-order-1",
@@ -682,35 +711,44 @@
       "stripes": "[$pl-cobalt=36]",
       "width": "36 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 4, § 28(3)",
-      "authorizedDevices": ["pl-ozros"]
+      "devices": "pl-ozrosg",
+      "authorizedDevices": []
     },
     {
       "id": "pl-merit-order-2",
       "name": "Order Zasługi Rzeczypospolitej Polskiej, klasa II (Order of Merit of the Republic of Poland, class II)",
       "branch": ["pl-army"],
       "aliasOf": "pl-merit-order-1",
-      "authorizedDevices": ["pl-ozroshalf"]
+      "devices": "pl-ozroshalf",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-merit-order-3",
       "name": "Order Zasługi Rzeczypospolitej Polskiej, klasa III (Order of Merit of the Republic of Poland, class III)",
       "branch": ["pl-army"],
       "aliasOf": "pl-merit-order-1",
-      "authorizedDevices": ["pl-ozros"]
+      "devices": "pl-ozross",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-merit-order-4",
       "name": "Order Zasługi Rzeczypospolitej Polskiej, klasa IV (Order of Merit of the Republic of Poland, class IV)",
       "branch": ["pl-army"],
       "aliasOf": "pl-merit-order-1",
-      "authorizedDevices": ["pl-ozrosplain"]
+      "devices": "pl-ozrosplain",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-merit-order-5",
       "name": "Order Zasługi Rzeczypospolitej Polskiej, klasa V (Order of Merit of the Republic of Poland, class V)",
       "branch": ["pl-army"],
       "aliasOf": "pl-merit-order-1",
-      "authorizedDevices": []
+      "devices": "",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(5) and (5a)"
     },
     {
       "id": "pl-cross-of-valor",
@@ -746,7 +784,8 @@
       "stripes": "[$pl-blue=3_$pl-ponceau=34_$pl-blue=3]",
       "width": "40 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 8",
-      "authorizedDevices": ["pl-swords", "pl-swordsbar"]
+      "devices": "pl-swordsg",
+      "authorizedDevices": ["pl-bar"]
     },
     {
       "id": "pl-freedom-solidarity",
@@ -773,35 +812,44 @@
       "stripes": "[$pl-blue=3_$pl-ponceau=34_$pl-blue=3]",
       "width": "40 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 9",
-      "authorizedDevices": ["pl-bar", "pl-grade"]
+      "devices": "pl-gradeg",
+      "authorizedDevices": ["pl-bar"]
     },
     {
       "id": "pl-merit-cross-swords-silver",
       "name": "Srebrny Krzyż Zasługi z Mieczami (Silver Cross of Merit with Swords)",
       "branch": ["pl-army"],
       "aliasOf": "pl-merit-cross-swords-gold",
-      "authorizedDevices": ["pl-swords", "pl-swordsbar"]
+      "devices": "pl-swordss",
+      "authorizedDevices": ["pl-bar"],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(7) and (7a)"
     },
     {
       "id": "pl-merit-cross-silver",
       "name": "Srebrny Krzyż Zasługi (Silver Cross of Merit)",
       "branch": ["pl-army"],
       "aliasOf": "pl-merit-cross-gold",
-      "authorizedDevices": ["pl-bar", "pl-grade"]
+      "devices": "pl-grades",
+      "authorizedDevices": ["pl-bar"],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(6)"
     },
     {
       "id": "pl-merit-cross-swords-bronze",
       "name": "Brązowy Krzyż Zasługi z Mieczami (Bronze Cross of Merit with Swords)",
       "branch": ["pl-army"],
       "aliasOf": "pl-merit-cross-swords-gold",
-      "authorizedDevices": ["pl-swords", "pl-swordsbar"]
+      "devices": "pl-swordsb",
+      "authorizedDevices": ["pl-bar"],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(7) and (7a)"
     },
     {
       "id": "pl-merit-cross-bronze",
       "name": "Brązowy Krzyż Zasługi (Bronze Cross of Merit)",
       "branch": ["pl-army"],
       "aliasOf": "pl-merit-cross-gold",
-      "authorizedDevices": ["pl-bar"]
+      "devices": "",
+      "authorizedDevices": ["pl-bar"],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(6)"
     },
     {
       "id": "pl-military-merit-cross-swords",
@@ -810,7 +858,8 @@
       "stripes": "[$pl-white=2_$pl-crimson=10_$pl-white=2_$pl-crimson=10_$pl-white=2_$pl-crimson=10_$pl-white=2]",
       "width": "38 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 10a",
-      "authorizedDevices": ["pl-swords", "pl-swordsoak"]
+      "devices": "pl-swordsb",
+      "authorizedDevices": ["pl-oakbar"]
     },
     {
       "id": "pl-naval-merit-cross-swords",
@@ -819,7 +868,8 @@
       "stripes": "[$pl-white=2_$pl-dark-blue=10_$pl-white=2_$pl-dark-blue=10_$pl-white=2_$pl-dark-blue=10_$pl-white=2]",
       "width": "38 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 10b",
-      "authorizedDevices": ["pl-swords", "pl-swordsoak"]
+      "devices": "pl-swordss",
+      "authorizedDevices": ["pl-oakbar"]
     },
     {
       "id": "pl-air-merit-cross-swords",
@@ -828,7 +878,8 @@
       "stripes": "[$pl-white=2_$pl-light-blue=10_$pl-white=2_$pl-light-blue=10_$pl-white=2_$pl-light-blue=10_$pl-white=2]",
       "width": "38 mm",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 10c",
-      "authorizedDevices": ["pl-swords", "pl-swordsoak"]
+      "devices": "pl-swordss",
+      "authorizedDevices": ["pl-oakbar"]
     },
     {
       "id": "pl-military-merit-cross",
@@ -880,21 +931,26 @@
       "branch": ["pl-army"],
       "stripes": "[$pl-amaranth=25_$pl-white=20_$pl-amaranth=25]",
       "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 10g",
-      "authorizedDevices": ["pl-xxx"]
+      "devices": "pl-xxx",
+      "authorizedDevices": []
     },
     {
       "id": "pl-long-service-silver",
       "name": "Srebrny Medal za Długoletnią Służbę (Silver Medal for Long Service)",
       "branch": ["pl-army"],
       "aliasOf": "pl-long-service-gold",
-      "authorizedDevices": ["pl-xx"]
+      "devices": "pl-xx",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(7b)"
     },
     {
       "id": "pl-long-service-bronze",
       "name": "Brązowy Medal za Długoletnią Służbę (Bronze Medal for Long Service)",
       "branch": ["pl-army"],
       "aliasOf": "pl-long-service-gold",
-      "authorizedDevices": ["pl-x"]
+      "devices": "pl-x",
+      "authorizedDevices": [],
+      "source": "Regulation of the President of 10 Nov 1992 (Dz.U. 1992 no. 90 item 452, as amended), § 28(7b)"
     },
     {
       "id": "pl-long-marriage",
@@ -1005,21 +1061,26 @@
       "width": "38 mm",
       "source": "Regulation of the Minister of National Defence of 25 Sep 2023 (Dz.U. 2023 item 2177), § 8(2)",
       "note": "The text of § 8(2) puts the steel stripes beside the white and red center and the khaki at the edges. The photographs and ribbon drawings in annex 3 show the reverse, which is used here.",
-      "authorizedDevices": ["pl-grade"]
+      "devices": "pl-gradeg",
+      "authorizedDevices": []
     },
     {
       "id": "pl-polish-army-silver",
       "name": "Srebrny Medal Wojska Polskiego (Silver Polish Army Medal)",
       "branch": ["pl-army"],
       "aliasOf": "pl-polish-army-gold",
-      "authorizedDevices": ["pl-grade"]
+      "devices": "pl-grades",
+      "authorizedDevices": [],
+      "source": "Dz.U. 2023 item 2177, annex 3"
     },
     {
       "id": "pl-polish-army-bronze",
       "name": "Brązowy Medal Wojska Polskiego (Bronze Polish Army Medal)",
       "branch": ["pl-army"],
       "aliasOf": "pl-polish-army-gold",
-      "authorizedDevices": []
+      "devices": "",
+      "authorizedDevices": [],
+      "source": "Dz.U. 2023 item 2177, annex 3"
     }
   ]
 }

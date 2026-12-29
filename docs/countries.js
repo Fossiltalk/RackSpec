@@ -2,7 +2,7 @@
  * The countries that the pages offer: the US one in the library, and every file that the site build found in
  * collections/. Nothing here or in the pages names a country, so a new file appears by itself.
  */
-import { US, addCollections, getDefaultRegistry } from './rackspec.js';
+import { US, addCollections, expandCollection, getDefaultRegistry } from './rackspec.js';
 
 const FOLDER = 'collections/';
 
@@ -36,7 +36,7 @@ async function getJson(path) {
 }
 
 export function countriesFrom(collections, problems = []) {
-  const all = [US, ...collections];
+  const all = [US, ...collections].map(expandCollection);
   const { entries } = addCollections(getDefaultRegistry(), collections);
   const ribbonsOf = new Map(all.map(({ id }) => [id, []]));
   for (const ribbon of entries.values()) ribbonsOf.get(ribbon.collection)?.push(ribbon);
@@ -77,6 +77,14 @@ export function groupRibbons(countries, country, ribbons = countries.ribbonsOf(c
   }
   return [...groups].map(([label, list]) => ({ label, ribbons: list }));
 }
+
+/** For searching: small letters without accents, so that "zaslugi" finds "Zasługi" */
+export function plain(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[łđøħıßæœðþ]/g, letter => PLAIN[letter]);
+}
+
+/** Letters that are not made of a plain one and an accent */
+const PLAIN = { ł: 'l', đ: 'd', ø: 'o', ħ: 'h', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe', ð: 'd', þ: 'th' };
 
 const MATERIAL_NAMES = { b: 'Bronze', s: 'Silver', g: 'Gold', w: 'White' };
 

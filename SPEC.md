@@ -455,14 +455,16 @@ an unknown code shows which collection is missing. The US ribbons and colors cam
 | `ribbon` | Size of its ribbons, see 9.1 |
 | `colors` | Each color's `hex`, as `#RRGGBB` in uppercase, and an optional `note` |
 | `branches` | Each value of `br`, with its `name`, its own `ribbon` size if it differs, its `rows` (see 9.3), its `precedence`, `rightBreast` and `groups` (see 9.4), and `deviceStyle`: `row` (default) is the Army style and `centered` the naval style of 5.3. A country with one service can use its `id` as the only branch |
+| `everyBranch` | What all branches share, with the same properties except `name`, such as one national `precedence`. A branch that sets one of them has its own instead, and keeps the others |
 | `devices` | Devices that are not in 5.2, see 9.2 |
 | `ribbons` | List of ribbons. Required |
+| `samples` | Racks to start from, each with a `name` and a `rack`, the text of a rack with a `br` of this collection. The website offers them |
 
 A ribbon has the properties in section 8, with these differences:
 
 - `stripes` is written as in a rack (see 4.2). It can use the collection's colors, the standard colors of 4.3
   and hex.
-- `branch` lists codes from `branches`.
+- `branch` lists codes from `branches`. `["*"]` stands for all of them.
 - `repeat` and `width` are lengths, such as `"6 mm"`.
 - `devices` is text, written as after the `~` in a rack, such as `"ros"` or `"ex-crowns2.vd"`. It cannot hold a
   frame. A rack does not repeat these devices: `ex-merit-1~stcb1` draws the crown and a star.
@@ -503,7 +505,15 @@ devices in 5.2: `ex-crowns2@l` is two silver crowns at the left quarter.
 | `layers` | One to 10 paths, from back to front. Each has a `path`, in the commands of an SVG path, and can have a `fill` color. One without a `fill` is drawn in the material, with an outline. Required |
 | `materials` | List of the material letters it comes in. The first is the default. Without it, every layer needs a `fill` |
 | `count` | `true` if a count draws that many |
+| `stack` | Where it goes on a ribbon with another device: `above` or `below` it in a column, or centered `behind` it or in `front` of it. Without `stack` it goes beside it |
 | `source`, `note` | As for ribbons |
+
+A device with `stack` shares the place of the device written before it, or of the next one if it comes first. Devices
+that are built into an award come before those that the rack adds. Any number can share one place: with a bar that goes
+`above`, `num:3.ex-crown.ex-bar3` is a 3 and, next to it, a crown under three bars. The bars are in the order written,
+from the nearest to the farthest. If it has a position such as `@l`, it only joins a device with the same one. With no
+other device to join, it is drawn as any other, and more of them form a column on it. A column that is too high
+for the ribbon is drawn smaller.
 
 A code cannot equal another one with a material letter, such as `ex-crowns` beside a silver `ex-crown`.
 

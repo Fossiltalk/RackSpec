@@ -10,7 +10,7 @@ export { ALL_RIBBONS, US, checkCollection } from './collections.js';
 export { PALETTE } from './palette.js';
 export { drawArtwork } from './artwork.js';
 export { checkDesigns } from './official.js';
-export type { OfficialDesigns, OfficialRibbon } from './official.js';
+export type { OfficialBranch, OfficialColor, OfficialDesigns, OfficialDevice, OfficialRibbon } from './official.js';
 
 export type {
   RackSpec,

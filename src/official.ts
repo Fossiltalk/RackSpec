@@ -15,10 +15,43 @@ export interface OfficialDesigns {
     [name: string]: string | undefined;
   };
   /** The source's own color numbers or names, each with the palette or collection color that shows it */
-  yarns: Record<string, { name: string; palette: string; hex: string | null }>;
+  yarns: Record<string, OfficialColor>;
   ribbons: Record<string, OfficialRibbon>;
+  /** Every device that the collection adds */
+  devices?: Record<string, OfficialDevice>;
+  /** Every branch with rows or a ribbon size of its own */
+  branches?: Record<string, OfficialBranch>;
   /** Each branch's order of precedence, written as in its collection */
   precedence?: Record<string, { source: string; order: (string | string[])[]; rightBreast?: string[] }>;
+}
+
+export interface OfficialColor {
+  name: string;
+  /** The palette or collection color that shows it */
+  palette: string;
+  /** The published screen color, or null if there is none */
+  hex: string | null;
+  /** The screen color chosen when none is published. It guards against changes, and is not official. */
+  accepted?: string;
+}
+
+export interface OfficialDevice {
+  status: 'official' | 'secondary' | 'unsourced';
+  source?: string;
+  reason?: string;
+  height?: string;
+  width?: string;
+}
+
+/** How a branch wears its rows. What is left out has the usual value. */
+export interface OfficialBranch {
+  source: string;
+  rowLength?: number;
+  shortRow?: 'top' | 'bottom';
+  /** How far each row sits to the viewer's right of the one below it, or to the left with a minus sign */
+  rowShift?: string;
+  ribbonWidth?: string;
+  ribbonHeight?: string;
 }
 
 export interface OfficialRibbon {
@@ -70,7 +103,53 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
   for (const [number, yarn] of Object.entries(yarns)) {
     const hex = colorOf(yarn.palette);
     if (!hex) problems.push(`Color ${number}: there is no color "${yarn.palette}".`);
-    else if (yarn.hex && hex !== yarn.hex) problems.push(`Color ${number}: "${yarn.palette}" is ${hex}, not ${yarn.hex}.`);
+    const expected = yarn.hex ?? yarn.accepted;
+    if (!expected) problems.push(`Color ${number}: it needs a published "hex", or an "accepted" screen color.`);
+    else if (hex && hex !== expected) problems.push(`Color ${number}: "${yarn.palette}" is ${hex}, not ${expected}.`);
+  }
+  const listed = new Set(Object.values(yarns).map(yarn => yarn.palette));
+  for (const name of collection.colors.keys()) if (!listed.has(name)) problems.push(`Color "${name}": there is no record of it in the official colors.`);
+
+  // A size here would look checked without being so
+  for (const name of Object.keys(dimensions)) {
+    if (name.startsWith(`${collection.id}-`)) problems.push(`${name}: the size of a device belongs in "devices", not "dimensions".`);
+  }
+  const devices = official.devices ?? {};
+  for (const type of collection.devices.keys()) if (!(type in devices)) problems.push(`${type}: there is no official record of this device.`);
+  for (const [type, record] of Object.entries(devices)) {
+    const device = collection.devices.get(type);
+    if (!device) {
+      problems.push(`${type}: the collection has no such device.`);
+      continue;
+    }
+    if (record.status === 'unsourced') {
+      if (!record.reason) problems.push(`${type}: an unsourced device needs a reason.`);
+    } else {
+      if (!record.source) problems.push(`${type}: the record has no source.`);
+      if (!record.height) problems.push(`${type}: the record has no height.`);
+    }
+    for (const side of ['height', 'width'] as const) {
+      const text = record[side];
+      if (text && differs(device[side], length(text, type))) {
+        problems.push(`${type}: the ${side} is ${Number((device[side] * (dimensions.unit === 'mm' ? 25.4 : 1)).toFixed(4))}, not ${text}.`);
+      }
+    }
+  }
+
+  for (const code of Object.keys(official.branches ?? {})) if (!collection.branches.has(code)) problems.push(`${code}: the collection has no such branch.`);
+  for (const [code, branch] of collection.branches) {
+    const record = official.branches?.[code];
+    if (record && !record.source) problems.push(`${code}: the record of its rows has no source.`);
+    const inUnit = (inches: number) => Number((inches * (dimensions.unit === 'mm' ? 25.4 : 1)).toFixed(4));
+    const back = record?.rowShift?.startsWith('-');
+    const shift = record?.rowShift ? length(record.rowShift.replace(/^-/, ''), code) * (back ? -1 : 1) : 0;
+    if (branch.rowLength !== (record?.rowLength ?? 3)) problems.push(`${code}: a row has ${branch.rowLength} ribbons, not ${record?.rowLength ?? 3}.`);
+    if (branch.shortRow !== (record?.shortRow ?? 'top')) problems.push(`${code}: the short row is at the ${branch.shortRow}, not the ${record?.shortRow ?? 'top'}.`);
+    if (differs(branch.rowShift, shift)) problems.push(`${code}: rows are shifted ${inUnit(branch.rowShift)}, not ${record?.rowShift ?? 0}.`);
+    for (const [side, text, usual] of [['width', record?.ribbonWidth, width], ['height', record?.ribbonHeight, height]] as const) {
+      const wanted = text ? length(text, code) : usual;
+      if (differs(branch.size[side], wanted)) problems.push(`${code}: the ribbon ${side} is ${inUnit(branch.size[side])}, not ${inUnit(wanted)}.`);
+    }
   }
 
   const orders = official.precedence ?? {};

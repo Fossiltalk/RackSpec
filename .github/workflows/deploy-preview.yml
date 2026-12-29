@@ -41,11 +41,8 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Build library
-        run: npm run build
-
-      - name: Copy bundle into docs
-        run: cp dist/index.js docs/rackspec.js
+      - name: Build library and site
+        run: npm run site
 
       - name: Configure Pages
         uses: actions/configure-pages@v6

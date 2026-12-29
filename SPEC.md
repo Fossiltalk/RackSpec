@@ -4,7 +4,7 @@ RackSpec describes a military ribbon rack as one line of text. This document def
 
 The original specification was lost. This one was rebuilt from the code and its tests, and
 `tests/docs.test.ts` keeps the two in step. Where the code does not show what was intended, the
-text carries a mark such as **[Q1]**. Those questions are listed in [section 10](#10-open-questions).
+text carries a mark such as **[Q2]**. Those questions are listed in [section 10](#10-open-questions).
 
 ## 1. Format
 
@@ -41,8 +41,8 @@ Each field is `key:value`, in lowercase. Fields can come in any order, before th
 | Field | Meaning | Values | Default |
 | --- | --- | --- | --- |
 | `br` | Branch | see 2.1 | required |
-| `ut` | Uniform **[Q1]** | `service`, `dress`, `mess`, `parade`, `working`, `digital` | `service` |
-| `dm` | Display mode **[Q2]** | `full`, `top3`, `fav9`, `mini`, `mini-full` | `full` |
+| `ut` | Uniform, see 2.3 | `service`, `dress`, `mess`, `parade`, `working`, `digital` | `service` |
+| `dm` | Display mode, see 2.2 | `full`, `top3`, `fav9`, `mini`, `mini-full` | `full` |
 | `rw` | Most ribbons in a row | `3`, `4` | `3` |
 | `ra` | Alignment of a short top row: center, left or right | `c`, `l`, `r` | `c` |
 | `sp` | Space between rows: none, 1/8 inch or 1/4 inch **[Q3]** | `0`, `1`, `2` | `0` |
@@ -52,18 +52,6 @@ A value that is not listed
 gives a warning and the default is used. An unknown field gives a warning and is ignored. If a
 field appears twice, the last one counts.
 
-`ut` and `dm` are checked and kept, but do not change the picture yet. The display modes match
-choices that uniform regulations give:
-
-| Mode | Meaning |
-| --- | --- |
-| `full` | Every ribbon |
-| `top3` | The three senior ribbons, a choice in the Navy and Coast Guard |
-| `fav9` | Up to nine ribbons of the wearer's choice, a Coast Guard option |
-| `mini`, `mini-full` | Miniature medals, which hang from their ribbons and replace ribbon bars on mess and dinner dress |
-
-There is no mode for full-size medals, which some dress uniforms use.
-
 ### 2.1 Branch codes
 
 `br` accepts any value made of `a-z`, `0-9` and `-` **[Q4]**. It affects two things:
@@ -71,6 +59,30 @@ There is no mode for full-size medals, which some dress uniforms use.
 - `us-navy`, `us-usmc` and `us-uscg` arrange devices in the naval style. All others use the Army
   style (see 5.3).
 - A suggestion for a mistyped ribbon code prefers ribbons worn by that branch.
+
+### 2.2 Display mode
+
+`dm` says which awards of the main rows to show. The right breast is always drawn in full.
+
+| Mode | Shows |
+| --- | --- |
+| `full` | Every ribbon |
+| `top3` | The three senior ribbons: the first three listed, in one row. A choice in the Navy and Coast Guard |
+| `fav9` | Up to nine ribbons of the wearer's choice, a Coast Guard option. More than nine gives a warning |
+| `mini`, `mini-full` | Miniature medals, which hang from their ribbons **[Q2]**. Not drawn yet: ribbon bars are shown, with a warning |
+
+There is no mode for full-size medals, which some dress uniforms use.
+
+### 2.3 Uniform
+
+`ut` does not change the picture. It gives a warning when the rack does not suit the uniform:
+
+- `mess` without a miniature mode, because mess uniforms take miniature medals instead of ribbons.
+- `working`, because ribbons are not worn on working uniforms.
+
+Sources for both sections: [Navy Uniform Regulations 5312 to 5315](https://www.mynavyhr.navy.mil/References/US-Navy-Uniforms/Uniform-Regulations/Chapter-5/5301-Awards/),
+[DA PAM 670-1, 22-8](https://ar670.com/guide/da-pam-670-1-22-8-miniature-decorations-and-service-medals/)
+and [Coast Guard Auxiliary ribbon options](https://ribbons.cgaux.org/basics/).
 
 ## 3. Rows
 
@@ -246,8 +258,6 @@ rack/v1;br:us-army;ut:service;army-afrm~hgb.hgs.md
 
 These points are described as the code behaves today. The intent behind them needs confirming.
 
-- **Q1.** Should `ut` warn when a rack does not suit the uniform, such as ribbon bars on mess
-  dress? Uniform rules differ in whether ribbons or medals are worn.
 - **Q2.** How do `mini` and `mini-full` differ? The Navy lets the wearer choose the five senior
   medals or all of them, which may be the difference.
 - **Q3.** Are 1/8 and 1/4 inch the intended row spacings for `sp:1` and `sp:2`?

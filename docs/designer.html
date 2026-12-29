@@ -612,6 +612,27 @@
         </select>
       </label>
       <label>
+        Uniform
+        <select class="setting-select" id="dsl-uniform">
+          <option value="service">Service</option>
+          <option value="dress">Dress</option>
+          <option value="mess">Mess</option>
+          <option value="parade">Parade</option>
+          <option value="working">Working</option>
+          <option value="digital">Digital</option>
+        </select>
+      </label>
+      <label>
+        Show
+        <select class="setting-select" id="dsl-display">
+          <option value="full">All ribbons</option>
+          <option value="top3">Top 3</option>
+          <option value="fav9">Favorite 9</option>
+          <option value="mini">Miniature medals</option>
+          <option value="mini-full">Miniature medals, full</option>
+        </select>
+      </label>
+      <label>
         Row width
         <button class="seg-btn active" data-rw="3">3</button>
         <button class="seg-btn" data-rw="4">4</button>
@@ -1108,10 +1129,12 @@ function importDSL(dslString) {
 }
 
 function syncSettings() {
-  const { br, rw, ra, sp, tx } = state.header;
+  const { br, ut, dm, rw, ra, sp, tx } = state.header;
   const branch = document.getElementById('dsl-branch');
   if (![...branch.options].some(o => o.value === br)) branch.add(new Option(br, br));
   branch.value = br;
+  document.getElementById('dsl-uniform').value = ut;
+  document.getElementById('dsl-display').value = dm;
   document.getElementById('dsl-spacing').value = String(sp);
   document.getElementById('dsl-texture').value = tx;
   document.querySelectorAll('[data-rw]').forEach(b => b.classList.toggle('active', b.dataset.rw === String(rw)));
@@ -1140,6 +1163,8 @@ function setHeader(field, value) {
 }
 
 document.getElementById('dsl-branch').addEventListener('change', e => setHeader('br', e.target.value));
+document.getElementById('dsl-uniform').addEventListener('change', e => setHeader('ut', e.target.value));
+document.getElementById('dsl-display').addEventListener('change', e => setHeader('dm', e.target.value));
 document.getElementById('dsl-spacing').addEventListener('change', e => setHeader('sp', Number(e.target.value)));
 document.getElementById('dsl-texture').addEventListener('change', e => setHeader('tx', e.target.value));
 document.querySelectorAll('[data-rw]').forEach(btn => {

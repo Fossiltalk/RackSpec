@@ -7,6 +7,7 @@ import type {
   RibbonArtwork,
 } from './types.js';
 import { type Registry, resolveSlug } from './registry.js';
+import { applyDisplayMode } from './display.js';
 import { suggestRibbon } from './suggest.js';
 import { warn } from './warnings.js';
 
@@ -79,7 +80,7 @@ export function resolveLayout(
 ): RackLayout {
   const scaleFactor = scale / 96;
 
-  const left = layoutBlock(rack.leftRows, rack.header, registry, 0, 0, scaleFactor);
+  const left = layoutBlock(applyDisplayMode(rack), rack.header, registry, 0, 0, scaleFactor);
   let right: LayoutBlock | undefined;
 
   if (rack.rightRows) {

@@ -146,7 +146,7 @@ A device is written in one of these ways, and can end in a position (see 5.3):
 | type, `:`, text | `num:3` | the numeral 3 |
 
 Materials are `b` bronze, `s` silver, `g` gold and `w` white. Material and count can be left out.
-A device is drawn once unless it has a count, up to 10 times (`mbr` has no limit).
+A device is drawn once unless it has a count, up to 10 times. See 7.1 for the limits.
 
 | Code | Device | Materials | Default | Count or text |
 | --- | --- | --- | --- | --- |
@@ -224,8 +224,20 @@ An error stops the rack from being drawn. It is a `RackSpecParseError` with one 
 | `INVALID_STRIPE_WIDTH` | A stripe width that is not above zero | `rack/v1;br:us-army;[$white=0]` |
 | `INVALID_HEX_COLOR` | A color that is not uppercase `#RRGGBB` | `rack/v1;br:us-army;[#ffffff=1]` |
 
+One more code, `TOO_LONG`, is for a rack over the length in 7.1.
+
 Every other problem is a warning. The rack is still drawn, and the message goes to the `onWarning`
 option, or to the console without one.
+
+### 7.1 Limits
+
+Racks often arrive in links, so a short text must not be able to freeze the page that draws it:
+
+| Limit | Most | Beyond it |
+| --- | --- | --- |
+| Length of the rack, after base64url decoding | 10,000 characters | `TOO_LONG` error |
+| Count of one device | 10 | 10 are drawn, with a warning |
+| Devices on one ribbon | 20 | The first 20 are drawn, with a warning |
 
 ## 8. Registry entries
 
@@ -235,7 +247,7 @@ An application can add ribbons, or replace built-in ones with the same `id`, thr
 | Property | Meaning |
 | --- | --- |
 | `id`, `name`, `branch` | Code, award name and list of branch codes. Required |
-| `stripes` | List of `{ color, width }`, with colors as in 4.3. Required |
+| `stripes` | List of `{ color, width }`, with colors as in 4.3. Required. Any other color is drawn as `#CCCCCC`, with a warning |
 | `orientation` | `vertical` (default) or `horizontal` stripes |
 | `stars` | Stars woven into the ribbon, as on the Medal of Honor |
 | `authorizedDevices` | Device codes that give no warning. Leave out to allow all |

@@ -1,6 +1,6 @@
 import type { RegistryEntry } from './types.js';
 import { ALL_RIBBONS } from './data/ribbons/index.js';
-import { PALETTE } from './data/palette.js';
+import { paletteColor } from './data/palette.js';
 import { warn } from './warnings.js';
 
 export interface Registry {
@@ -42,20 +42,18 @@ export function resolveSlug(registry: Registry, id: string): RegistryEntry | nul
 
 // ─── Stripe color resolution ──────────────────────────────────────────────────
 
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+
 /**
- * Resolves a stripe color string ($palette-name or #RRGGBB) to a hex value.
+ * Resolves a stripe color string ($palette-name or #RRGGBB) to a hex value. Anything else
+ * becomes gray, because the result is written into the SVG as it is.
  */
 export function resolveStripeColor(color: string): string {
-  if (color.startsWith('$')) {
-    const name = color.slice(1);
-    const hex = PALETTE[name];
-    if (!hex) {
-      warn(`Unknown palette color "${name}" in registry — using #CCCCCC.`);
-      return '#CCCCCC';
-    }
-    return hex;
-  }
-  return color; // already hex
+  const name = String(color);
+  const hex = name.startsWith('$') ? paletteColor(name.slice(1)) : name;
+  if (hex !== undefined && HEX_COLOR_RE.test(hex)) return hex;
+  warn(`Unknown color "${name}" in a ribbon, so #CCCCCC is used. Colors are #RRGGBB or a palette name such as $white.`);
+  return '#CCCCCC';
 }
 
 // ─── Default registry singleton ───────────────────────────────────────────────

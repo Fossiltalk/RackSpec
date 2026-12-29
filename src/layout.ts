@@ -257,7 +257,10 @@ const NAVAL_BRANCHES = new Set(['us-navy', 'us-usmc', 'us-uscg']);
 
 /** Devices where a count means "draw this many". */
 const REPEATED_TYPES = new Set(['st', 'stc', 'olc', 'hg']);
+/** Types where a count is drawn as part of one device */
+const COUNTED_TYPES = new Set(['knt', 'mbr']);
 const MAX_REPEAT = 10;
+const MAX_DEVICES = 20; // on one ribbon
 
 const LETTER_ORDER = ['vd', 'cd', 'rd', 'od', 'md'];
 
@@ -271,9 +274,13 @@ export function computeDevicePositions(
   scaleFactor: number = 1,
   branch: string = 'us-army',
 ): LayoutDevice[] {
-  const devices = decorations
+  let devices = decorations
     .filter((d): d is DeviceToken => d.kind === 'device')
     .flatMap(expandCount);
+  if (devices.length > MAX_DEVICES) {
+    warn(`A ribbon has ${devices.length} devices — drawing ${MAX_DEVICES}.`);
+    devices = devices.slice(0, MAX_DEVICES);
+  }
   const cx = ribbonW / 2;
   const width = (d: DeviceToken) => deviceWidth(d, ribbonW, ribbonH, scaleFactor);
   const space: DeviceSpace = {
@@ -306,14 +313,14 @@ interface DeviceSpace {
 }
 
 function expandCount(d: DeviceToken): DeviceToken[] {
-  if (!REPEATED_TYPES.has(d.typeCode) && d.typeCode !== 'knt') return [d];
+  if (!REPEATED_TYPES.has(d.typeCode) && !COUNTED_TYPES.has(d.typeCode)) return [d];
   let n = d.count ?? 1;
   if (n > MAX_REPEAT) {
     warn(`Device count ${n} is too large — drawing ${MAX_REPEAT}.`);
     n = MAX_REPEAT;
   }
-  // Good Conduct loops share one bar
-  if (d.typeCode === 'knt') return [{ ...d, count: n }];
+  // Good Conduct loops share one bar, and medal bars are drawn as one stack
+  if (COUNTED_TYPES.has(d.typeCode)) return [{ ...d, count: n }];
   return Array.from({ length: n }, () => ({ ...d, count: 1 }));
 }
 

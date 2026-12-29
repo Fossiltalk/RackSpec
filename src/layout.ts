@@ -338,7 +338,7 @@ export function computeDevicePositions(
   }
   const cx = ribbonW / 2;
   const own = (d: PinnedDevice): Box => ({ w: deviceWidth(d, ribbonW, ribbonH, scaleFactor), h: deviceHeight(d, ribbonH, scaleFactor) });
-  const room = ribbonH - 2 * STACK_MARGIN * scaleFactor;
+  const room = ribbonH;
   devices = stackDevices(devices);
   const width = (d: PinnedDevice) => (d.stacked ? columnBox(d, own, scaleFactor, room).w : own(d).w);
   const space: DeviceSpace = {
@@ -359,18 +359,28 @@ export function computeDevicePositions(
   for (const [pos, anchor] of groups) {
     placed.push(...placeInRow(devices.filter(d => d.pos === pos), anchor, space));
   }
-  return placed.flatMap(d => unstack(d, own, scaleFactor, room));
+  if (!placed.some(d => (d as PinnedDevice & LayoutDevice).stacked)) return placed;
+
+  // What lies behind or in front of a device with a count is centered on all of its copies
+  const layers = placed.map(d => {
+    const { copyOf } = d as LayoutDevice & PinnedDevice;
+    const copies = copyOf ? placed.filter(p => (p as LayoutDevice & PinnedDevice).copyOf === copyOf).map(p => p.cx) : [d.cx];
+    return unstack(d, (Math.min(...copies) + Math.max(...copies)) / 2, own, scaleFactor, room);
+  });
+  return [...layers.flatMap(l => l.behind), ...layers.flatMap(l => l.level), ...layers.flatMap(l => l.front)];
 }
 
-/** `stacked` has the devices that share this one's place, from the nearest to the farthest */
-type PinnedDevice = DeviceToken & { shape?: LoadedDevice; stacked?: PinnedDevice[] };
+/**
+ * `stacked` has the devices that share this one's place, from the nearest to the farthest. `copyOf` is the same for
+ * all devices that one count draws.
+ */
+type PinnedDevice = DeviceToken & { shape?: LoadedDevice; stacked?: PinnedDevice[]; copyOf?: DeviceToken };
 
 // ─── Stacks (SPEC.md §9.2) ────────────────────────────────────────────────────
 
 interface Box { w: number; h: number }
 
 const STACK_GAP = 1;    // px between the devices of a column
-const STACK_MARGIN = 2; // px kept clear above and below a column
 
 /**
  * Gives each device that is worn above, below, behind or in front of another to the one before it in the rack, or
@@ -403,14 +413,17 @@ function columnBox(d: PinnedDevice, own: (d: PinnedDevice) => Box, scaleFactor: 
   const column = d.stacked!.filter(inColumn);
   const core = Math.max(...all.filter(x => !column.includes(x)).map(x => own(x).h));
   const h = core + column.reduce((sum, x) => sum + own(x).h + STACK_GAP * scaleFactor, 0);
-  const fit = Math.min(1, room / h);
-  return { w: Math.max(...all.map(x => own(x).w)) * fit, h: h * fit, core, fit };
+  // Devices that only lie on one another are as large as each is alone
+  const fit = column.length > 0 ? Math.min(1, room / h) : 1;
+  // Something that lies on several copies must not push them apart
+  const wide = d.copyOf ? [d, ...column] : all;
+  return { w: Math.max(...wide.map(x => own(x).w)) * fit, h: h * fit, core, fit };
 }
 
-/** The devices of a placed column, from back to front */
-function unstack(d: LayoutDevice & { stacked?: PinnedDevice[] }, own: (d: PinnedDevice) => Box, scaleFactor: number, room: number): LayoutDevice[] {
+/** The devices that share a place. Those behind and in front are centered on `middle`. */
+function unstack(d: LayoutDevice & { stacked?: PinnedDevice[] }, middle: number, own: (d: PinnedDevice) => Box, scaleFactor: number, room: number): Record<'behind' | 'level' | 'front', LayoutDevice[]> {
   const { stacked, ...base } = d;
-  if (!stacked) return [d];
+  if (!stacked) return { behind: [], level: [d], front: [] };
   const { h, core, fit } = columnBox(d as unknown as PinnedDevice, own, scaleFactor, room);
   const size = (d.size ?? 1) * fit;
   const gap = STACK_GAP * scaleFactor * size;
@@ -418,23 +431,21 @@ function unstack(d: LayoutDevice & { stacked?: PinnedDevice[] }, own: (d: Pinned
 
   const above = of('above').reduce((sum, x) => sum + own(x).h * size + gap, 0);
   const cy = d.cy - (h * (d.size ?? 1)) / 2 + above + (core * size) / 2;
-  const at = (x: PinnedDevice, y: number): LayoutDevice => ({ ...x, cx: d.cx, cy: y, size });
+  const at = (x: PinnedDevice, y: number, cx = d.cx): LayoutDevice => ({ ...x, cx, cy: y, size });
   const column = (devices: PinnedDevice[], direction: 1 | -1) => {
     let edge = cy + (direction * core * size) / 2;
     return devices.map(x => {
       const height = own(x).h * size;
-      const middle = edge + direction * (gap + height / 2);
+      const y = edge + direction * (gap + height / 2);
       edge += direction * (gap + height);
-      return at(x, middle);
+      return at(x, y);
     });
   };
-  return [
-    ...of('behind').map(x => at(x, cy)),
-    { ...base, cy, size },
-    ...of('front').map(x => at(x, cy)),
-    ...column(of('above'), -1),
-    ...column(of('below'), 1),
-  ];
+  return {
+    behind: of('behind').map(x => at(x, cy, middle)),
+    level: [{ ...base, cy, size }, ...column(of('above'), -1), ...column(of('below'), 1)],
+    front: of('front').map(x => at(x, cy, middle)),
+  };
 }
 
 interface DeviceSpace {
@@ -454,7 +465,7 @@ function expandCount(d: PinnedDevice): PinnedDevice[] {
   }
   // Good Conduct loops share one bar, and medal bars are drawn as one stack
   if (COUNTED_TYPES.has(d.typeCode)) return [{ ...d, count: n }];
-  return Array.from({ length: n }, () => ({ ...d, count: 1 }));
+  return Array.from({ length: n }, () => ({ ...d, count: 1, ...(n > 1 && { copyOf: d }) }));
 }
 
 function deviceWidth(d: PinnedDevice, ribbonW: number, ribbonH: number, scaleFactor: number): number {

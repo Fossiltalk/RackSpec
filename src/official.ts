@@ -55,6 +55,8 @@ export interface OfficialDevice {
   width?: string;
   /** Materials it comes in, the usual one first */
   materials?: string[];
+  /** Whether a count draws that many, as in the collection */
+  count?: boolean;
   /** Where it is worn beside another device, as in the collection */
   stack?: DeviceStack;
   /** Color numbers of the parts that are the same in every material */
@@ -184,6 +186,7 @@ export function checkDesigns(written: Collection, official: OfficialDesigns): st
     }
     const list = (materials: string[] = []) => materials.join(', ') || 'none';
     if (list(device.materials) !== list(record.materials)) problems.push(`${type}: the materials are ${list(device.materials)}, not ${list(record.materials)}.`);
+    if (device.count !== (record.count ?? false)) problems.push(`${type}: a count ${device.count ? 'draws that many, but its record has no "count"' : 'does nothing, but its record has "count"'}.`);
     if (device.stack !== record.stack) problems.push(`${type}: it is worn ${device.stack ?? 'beside'} other devices, not ${record.stack ?? 'beside'} them.`);
     const fills = [...new Set(device.layers.flatMap(({ fill }) => fill ?? []))];
     const colors = record.colors ?? [];

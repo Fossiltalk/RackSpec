@@ -1,5 +1,6 @@
 {
   "white": {"name": "White", "palette": "white", "pantone": null, "hex": null, "accepted": "#FFFFFF"},
+  "black": {"name": "Black", "palette": "black", "pantone": null, "hex": null, "accepted": "#000000"},
   "purple": {"name": "Purple", "palette": "sg-purple", "pantone": null, "hex": null, "accepted": "#3E106B"},
   "violet": {"name": "Purple (Gallantry, Military)", "palette": "sg-violet", "pantone": null, "hex": null, "accepted": "#32276C"},
   "overseas": {"name": "Purple (Overseas Service)", "palette": "sg-overseas", "pantone": null, "hex": null, "accepted": "#30275C"},

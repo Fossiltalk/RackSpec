@@ -1,5 +1,7 @@
 {
   "unit": "mm",
   "ribbonWidth": "35",
-  "ribbonHeight": "10"
+  "ribbonHeight": "10",
+  "source": "Width: S 718/2026, S 335/1997, S 336/1997, S 207/2005 and S 251/2006",
+  "unsourced": {"ribbonHeight": "No source found. 10 mm is a guess, close to the shape of the ribbon pictures on Wikimedia Commons."}
 }

@@ -125,6 +125,10 @@ describe('checkDesigns', () => {
     ['another usual material', c => { c.devices['ex-swords'].materials.reverse(); }, 'ex-swords: the materials are s, g, not g, s'],
     ['a device worn in another place', c => { c.devices['ex-swords'].stack = 'above'; }, 'ex-swords: it is worn above other devices, not below them'],
     ['a device worn beside others', c => { delete c.devices['ex-swords'].stack; }, 'it is worn beside other devices, not below'],
+    ['a status that does not exist', (_, o) => { o.ribbons['ex-a'].status = 'guessed'; }, 'ex-a: the status "guessed" is not one of'],
+    ['a measured record without a source', (_, o) => { o.ribbons['ex-a'] = { ...o.ribbons['ex-a'], status: 'measured', source: undefined }; }, 'ex-a: the record has no source'],
+    ['an unsourced size without a reason', (_, o) => { Object.assign(o.dimensions, { unsourced: { ribbonHeight: '' } }); }, 'ribbonHeight: an unsourced size needs a reason'],
+    ['an unsourced size that is not there', (_, o) => { Object.assign(o.dimensions, { unsourced: { ribbonHight: 'R' } }); }, 'there is no size "ribbonHight"'],
     ['another device style', c => { delete c.branches.ex.deviceStyle; }, 'ex: the device style is "row", not "centered"'],
     ['devices it may not carry', c => { c.ribbons[0]!.authorizedDevices = ['ex-swords']; }, 'ex-a: the devices it may carry are ex-swords, not left out'],
     ['devices missing from what it may carry', (_, o) => { o.ribbons['ex-e'].authorizedDevices = []; }, 'ex-e: the devices it may carry are left out, not none'],
@@ -142,6 +146,24 @@ describe('checkDesigns', () => {
     edit(c, o);
     expect(check(c, o).join('\n')).toContain(message);
   });
+});
+
+it('takes a record for every branch, as the collection can', () => {
+  const [c, o] = [collection(), official()];
+  const { name, ...shared } = c.branches.ex;
+  const country = { ...c, everyBranch: shared, branches: { ex: { name }, 'ex-b': { name: 'B', rows: { length: 5 } } } } as unknown as Collection;
+  country.ribbons.forEach(r => { r.branch = ['*']; });
+  const records = {
+    ...o,
+    precedence: { '*': o.precedence.ex },
+    branches: { '*': o.branches.ex, 'ex-b': { shortRow: 'top', rowShift: '0', lapel: [], rowLength: 5 } },
+  } as unknown as OfficialDesigns;
+  expect([...checkDesigns(country, records), ...checkDrawing(country, records)]).toEqual([]);
+  country.branches!['ex-b']!.precedence = ['ex-b'];
+  records.branches!['ex-b']!.rowLength = 4;
+  expect(checkDesigns(structuredClone(country), records)).toEqual([
+    'ex-b: a row has 5 ribbons, not 4.', expect.stringContaining('ex-b: place 1 in the order of precedence'),
+  ]);
 });
 
 it('leaves alone what the official side says nobody has compared', () => {

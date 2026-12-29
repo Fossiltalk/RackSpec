@@ -10,8 +10,9 @@ applications can read the same files.
   `palette` key that shows it, and `hex`, its published screen color. If none is published, `hex` is `null` and
   `accepted` is the screen color that was chosen. The tests hold a color to either one, but only `hex` is official.
 - `dimensions.json`: `unit`, which is `in` or `mm`, then `ribbonWidth` and `ribbonHeight`, and
-  `ribbonGap` if the collection sets a `gap`. If the source forbids a gap, write `"0"` here and `"0 mm"` there. The
-  US file also has the sizes of the built-in devices.
+  `ribbonGap` if the collection sets a `gap`. If the source forbids a gap, write `"0"` here and `"0 mm"` there. It can
+  also have a `source`, and `unsourced`, with the reason for each size that no source gives, such as
+  `{"ribbonHeight": "No source found. Taken from a similar country."}`. The US file also has the sizes of the built-in devices.
 - `devices.json`, if the collection adds devices: each one's `status` and `source` as for ribbons, `height`,
   `width` if the source gives it, `materials` and `stack` as in the collection, and `colors`, the color numbers of the parts that
   have a `fill`.
@@ -23,6 +24,9 @@ applications can read the same files.
   reason. It is then not checked, so a new country should not need it.
 - `precedence.json`, if the collection has any order of precedence: for each branch its `source`, and `order` as
   in the collection.
+
+In `branches.json` and `precedence.json`, a record named `*` is for every branch. A branch's own record adds to it or
+replaces parts of it.
 
 Every width and size is text without its unit, such as `"1 3/8"` or `"32"`.
 
@@ -57,6 +61,8 @@ Names are not checked at all.
 - `official`: transcribed from the regulation or specification itself. For the US, 32 CFR 578 or a
   MIL-DTL-11589 sheet.
 - `secondary`: transcribed from a source that is not official.
+- `measured`: measured from an official picture or a real ribbon, because no source gives the numbers. The `source` says
+  which one.
 - `unsourced`: no reliable widths found. The `reason` is given, and the stripes are left out. For the US, only
   the picture in `tests/country-us/gallery` guards these designs.
 

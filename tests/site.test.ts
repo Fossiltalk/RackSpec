@@ -82,6 +82,13 @@ describe('choosing by country and branch', () => {
     expect(labels(example)).toEqual(['All branches', 'Example Navy']);
   });
 
+  it('reads what the branches of a country share', () => {
+    const { branches, ...rest } = example;
+    const shared = countriesFrom([{ ...rest, everyBranch: { rows: { length: 5 } }, branches, ribbons: example.ribbons.map(r => ({ ...r, branch: ['*'] })) }]);
+    expect(shared.countryOf('ex-navy')?.branches?.['ex-navy']?.rows?.length).toBe(5);
+    expect(labels(shared.all[1], shared)).toEqual(['All branches']);
+  });
+
   it('says what is missing for a script it has no country for', () => {
     expect(missingBranch(countries, 'ex-army')).toBeNull();
     expect(missingBranch(countries, 'ex-space')).toContain('Example has no branch “ex-space”');

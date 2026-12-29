@@ -455,14 +455,16 @@ an unknown code shows which collection is missing. The US ribbons and colors cam
 | `ribbon` | Size of its ribbons, see 9.1 |
 | `colors` | Each color's `hex`, as `#RRGGBB` in uppercase, and an optional `note` |
 | `branches` | Each value of `br`, with its `name`, its own `ribbon` size if it differs, its `rows` (see 9.3), its `precedence`, `rightBreast` and `groups` (see 9.4), and `deviceStyle`: `row` (default) is the Army style and `centered` the naval style of 5.3. A country with one service can use its `id` as the only branch |
+| `everyBranch` | What all branches share, with the same properties except `name`, such as one national `precedence`. A branch that sets one of them has its own instead, and keeps the others |
 | `devices` | Devices that are not in 5.2, see 9.2 |
 | `ribbons` | List of ribbons. Required |
+| `samples` | Racks to start from, each with a `name` and a `rack`, the text of a rack with a `br` of this collection. The website offers them |
 
 A ribbon has the properties in section 8, with these differences:
 
 - `stripes` is written as in a rack (see 4.2). It can use the collection's colors, the standard colors of 4.3
   and hex.
-- `branch` lists codes from `branches`.
+- `branch` lists codes from `branches`. `["*"]` stands for all of them.
 - `repeat` and `width` are lengths, such as `"6 mm"`.
 - `devices` is text, written as after the `~` in a rack, such as `"ros"` or `"ex-crowns2.vd"`. It cannot hold a
   frame. A rack does not repeat these devices: `ex-merit-1~stcb1` draws the crown and a star.

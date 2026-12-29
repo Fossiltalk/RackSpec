@@ -2,7 +2,7 @@
  * The countries that the pages offer: the US one in the library, and every file that the site build found in
  * collections/. Nothing here or in the pages names a country, so a new file appears by itself.
  */
-import { US, addCollections, getDefaultRegistry } from './rackspec.js';
+import { US, addCollections, expandCollection, getDefaultRegistry } from './rackspec.js';
 
 const FOLDER = 'collections/';
 
@@ -36,7 +36,7 @@ async function getJson(path) {
 }
 
 export function countriesFrom(collections, problems = []) {
-  const all = [US, ...collections];
+  const all = [US, ...collections].map(expandCollection);
   const { entries } = addCollections(getDefaultRegistry(), collections);
   const ribbonsOf = new Map(all.map(({ id }) => [id, []]));
   for (const ribbon of entries.values()) ribbonsOf.get(ribbon.collection)?.push(ribbon);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render } from '../src/index.js';
+import { checkCollection, expandCollection, render } from '../src/index.js';
 import type { Branch, Collection, CollectionDevice, DeviceStack } from '../src/index.js';
 import { run } from './encoding.js';
 
@@ -180,5 +180,40 @@ describe('devices that share a place', () => {
       expect(column).toHaveLength(9);
       for (const { size, y } of column) expect(Math.abs(y) + size / 2).toBeLessThanOrEqual(17);
     }
+  });
+});
+
+describe('what branches share', () => {
+  const shared = { precedence: ['qq-b', 'qq-a', '*'], rows: { length: 2 } };
+  const file: Collection = { ...country({ 'qq-x': {}, 'qq-y': { rows: { length: 4 } }, 'qq-z': { precedence: ['qq-a', 'qq-b'] } }), everyBranch: shared };
+  file.ribbons.forEach(ribbon => { ribbon.branch = ['*']; });
+  const encoded = (branch: string) => run({ branch, awards: ['qq-a', 'qq-b', 'qq-c', 'qq-d'] }, [file]);
+
+  it('is written once, and a branch can have its own instead', () => {
+    expect(encoded('qq-x').main).toEqual([['qq-b', 'qq-a'], ['qq-c', 'qq-d']]);
+    expect(encoded('qq-y').main).toEqual([['qq-b', 'qq-a', 'qq-c', 'qq-d']]);
+    expect(encoded('qq-z').main).toEqual([['qq-a', 'qq-b'], ['qq-c', 'qq-d']]);
+  });
+
+  it('gives a ribbon to every branch', () => {
+    const { ribbons, everyBranch } = expandCollection(file);
+    expect(ribbons[0]!.branch).toEqual(['qq-x', 'qq-y', 'qq-z']);
+    expect(everyBranch).toBeUndefined();
+  });
+
+  it.each<[object, string]>([
+    [{ everyBranch: [] }, '"everyBranch" must be an object'],
+    [{ everyBranch: { name: 'All' } }, '"everyBranch": "name" is not known'],
+    [{ everyBranch: { precedence: ['qq-none'] } }, 'there is no ribbon "qq-none"'],
+    [{ samples: {} }, '"samples" must be a list'],
+    [{ samples: [{ name: 'S' }] }, 'needs a "name" and a "rack"'],
+    [{ samples: [{ name: 'S', rack: 'rack/v1;br:us-army;army-ph' }] }, 'have a "br" of this collection'],
+    [{ samples: [{ name: 'S', rack: 'br:qq-x;qq-a' }] }, 'must start with "rack/v1;"'],
+  ])('refuses %j', (change, message) => {
+    expect(checkCollection({ ...file, ...change } as Collection).join('\n')).toContain(message);
+  });
+
+  it('accepts a sample with the fields in any order', () => {
+    expect(checkCollection({ ...file, samples: [{ name: 'S', rack: 'rack/v1;rw:4;br:qq-x;qq-a' }] })).toEqual([]);
   });
 });

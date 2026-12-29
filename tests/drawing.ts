@@ -1,5 +1,6 @@
-import { renderSpec } from '../src/index.js';
+import { expandCollection, renderSpec } from '../src/index.js';
 import type { Collection, OfficialDesigns, OfficialRibbon } from '../src/index.js';
+import { recordOf } from '../src/official.js';
 import { readLength } from '../src/lengths.js';
 
 type Point = [x: number, y: number];
@@ -35,7 +36,8 @@ function covers({ points }: Shape, x: number, y: number): boolean {
  * Reads the finished drawing of every ribbon and device back, and compares its size and its color at many
  * points with the official designs. It does not look at how the drawing was made.
  */
-export function checkDrawing(file: Collection, official: OfficialDesigns): string[] {
+export function checkDrawing(written: Collection, official: OfficialDesigns): string[] {
+  const file = expandCollection(written);
   const { dimensions, yarns, ribbons, devices = {}, branches = {} } = official;
   const length = (text: string) => readLength(`${text} ${dimensions.unit}`)! * PX;
   const colorOf = (yarn: string) => yarns[yarn]?.hex ?? yarns[yarn]?.accepted;
@@ -80,7 +82,7 @@ export function checkDrawing(file: Collection, official: OfficialDesigns): strin
   }
 
   for (const code of Object.keys(file.branches ?? {})) {
-    const record = branches[code];
+    const record = recordOf(branches, code);
     const [width, height] = [record?.ribbonWidth ?? dimensions.ribbonWidth, record?.ribbonHeight ?? dimensions.ribbonHeight].map(length) as [number, number];
     const blank = '[$white=1]';
     // From the top row down: where each row starts, and how many ribbons it has

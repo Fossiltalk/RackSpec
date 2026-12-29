@@ -145,8 +145,19 @@ export interface Collection {
   ribbon?: RibbonSize;
   colors?: Record<string, { hex: string; note?: string }>;
   branches?: Record<string, Branch>;
+  /** What all branches have in common. A branch that sets one of these itself has its own instead. */
+  everyBranch?: Omit<Branch, 'name'>;
   devices?: Record<string, CollectionDevice>;
+  /** Racks to start from, for a program that shows this country */
+  samples?: SampleRack[];
   ribbons: CollectionRibbon[];
+}
+
+export interface SampleRack {
+  name: string;
+  /** The rack as text, "rack/v1;…" */
+  rack: string;
+  note?: string;
 }
 
 export interface Branch {

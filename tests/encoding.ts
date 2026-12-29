@@ -28,8 +28,8 @@ export function run(list: AwardList, collections: Collection[]) {
 /** What every branch of every country must do, whatever is in its file */
 export function testBranch(file: Collection, branch: string): void {
   const collections = file.id === US.id ? [] : [file];
-  const { precedence, rightBreast = [], groups = [], rows: { length = 3, short = 'top', lapel = [] } = {} } = file.branches![branch]!;
-  const awards = file.ribbons.filter(r => r.branch.includes(branch));
+  const { precedence, rightBreast = [], groups = [], rows: { length = 3, short = 'top', lapel = [] } = {} } = { ...file.everyBranch, ...file.branches![branch]! };
+  const awards = file.ribbons.filter(r => r.branch.includes(branch) || r.branch.includes('*'));
   const ids = awards.map(r => r.id);
   const aliasOf = new Map(file.ribbons.map(r => [r.id, r.aliasOf]));
 

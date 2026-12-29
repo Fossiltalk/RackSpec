@@ -1,8 +1,12 @@
 import type { AwardGroup, Collection, DeviceStack } from './types.js';
-import { loadCollection } from './collections.js';
+import { expandCollection, loadCollection } from './collections.js';
 import { paletteColor } from './palette.js';
 import { readLength } from './lengths.js';
 import { RIBBON_UNITS } from './artwork.js';
+
+/** Where a record comes from (specifications/README.md) */
+export type OfficialStatus = (typeof STATUSES)[number];
+const STATUSES = ['official', 'secondary', 'measured', 'unsourced'] as const;
 
 /** Official designs, transcribed from their sources and never from a collection (specifications/README.md) */
 export interface OfficialDesigns {
@@ -14,7 +18,11 @@ export interface OfficialDesigns {
     ribbonGap?: string;
     /** Width of ribbon that is woven with horizontal stripes, if it differs */
     horizontalWeaveWidth?: string;
-    [name: string]: string | undefined;
+    /** Where the sizes come from */
+    source?: string;
+    /** Sizes that no source gives, by name, each with the reason for the value */
+    unsourced?: Record<string, string>;
+    [name: string]: string | Record<string, string> | undefined;
   };
   /** The source's own color numbers or names, each with the palette or collection color that shows it */
   yarns: Record<string, OfficialColor>;
@@ -40,7 +48,7 @@ export interface OfficialColor {
 }
 
 export interface OfficialDevice {
-  status: 'official' | 'secondary' | 'unsourced';
+  status: OfficialStatus;
   source?: string;
   reason?: string;
   height?: string;
@@ -57,7 +65,7 @@ export interface OfficialDevice {
 export interface OfficialBranch {
   /** Required, unless `status` is `unsourced` and there is a `reason` */
   source?: string;
-  status?: 'official' | 'secondary' | 'unsourced';
+  status?: OfficialStatus;
   reason?: string;
   deviceStyle?: 'row' | 'centered';
   rowLength?: number | string;
@@ -74,7 +82,7 @@ export interface OfficialBranch {
 }
 
 export interface OfficialRibbon {
-  status: 'official' | 'secondary' | 'unsourced';
+  status: OfficialStatus;
   source?: string;
   reason?: string;
   orientation?: 'horizontal';
@@ -93,13 +101,18 @@ export interface OfficialRibbon {
   stripes?: [width: string, yarn: string][];
 }
 
+/** The record of a branch. What it leaves out comes from "*", the record that all branches share. */
+export const recordOf = <T extends object>(records: Record<string, T> | undefined, code: string): T | undefined =>
+  records && (records[code] || records['*']) ? { ...records['*'], ...records[code] } as T : undefined;
+
 /** Half of the smallest step that sources use, 1/64 inch or 0.1 mm, would hide a wrong stripe. This is far below it. */
 const TOLERANCE = 1e-6;
 
 /** Every way in which a collection differs from the official designs, one line each */
-export function checkDesigns(file: Collection, official: OfficialDesigns): string[] {
+export function checkDesigns(written: Collection, official: OfficialDesigns): string[] {
   const { dimensions, yarns, ribbons } = official;
-  const collection = loadCollection(file);
+  const file = expandCollection(written);
+  const collection = loadCollection(written);
   const colorOf = (name: string) => collection.colors.get(name) ?? paletteColor(name);
   const problems: string[] = [];
 
@@ -144,6 +157,15 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
   for (const name of Object.keys(dimensions)) {
     if (name.startsWith(`${collection.id}-`)) problems.push(`${name}: the size of a device belongs in "devices", not "dimensions".`);
   }
+  for (const [name, reason] of Object.entries(dimensions.unsourced ?? {})) {
+    if (typeof dimensions[name] !== 'string') problems.push(`"unsourced": there is no size "${name}".`);
+    if (!reason) problems.push(`${name}: an unsourced size needs a reason.`);
+  }
+  for (const records of [ribbons, official.devices ?? {}, official.branches ?? {}]) {
+    for (const [id, { status }] of Object.entries(records)) {
+      if (status !== undefined && !STATUSES.includes(status)) problems.push(`${id}: the status "${status}" is not one of ${STATUSES.join(', ')}.`);
+    }
+  }
   const devices = official.devices ?? {};
   for (const type of collection.devices.keys()) if (!(type in devices)) problems.push(`${type}: there is no official record of this device.`);
   for (const [type, record] of Object.entries(devices)) {
@@ -173,9 +195,9 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
     }
   }
 
-  for (const code of Object.keys(official.branches ?? {})) if (!collection.branches.has(code)) problems.push(`${code}: the collection has no such branch.`);
+  for (const code of Object.keys(official.branches ?? {})) if (code !== '*' && !collection.branches.has(code)) problems.push(`${code}: the collection has no such branch.`);
   for (const [code, branch] of collection.branches) {
-    const record = official.branches?.[code];
+    const record = recordOf(official.branches, code);
     if (record?.status === 'unsourced') {
       if (!record.reason) problems.push(`${code}: an unsourced record needs a reason.`);
     } else if (record && !record.source) problems.push(`${code}: the record has no source.`);
@@ -201,9 +223,9 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
   }
 
   const orders = official.precedence ?? {};
-  for (const code of new Set([...collection.branches.keys(), ...Object.keys(orders)])) {
+  for (const code of new Set([...collection.branches.keys(), ...Object.keys(orders).filter(code => code !== '*')])) {
     const drawn = file.branches?.[code]?.precedence;
-    const record = orders[code];
+    const record = recordOf(orders, code);
     if (!drawn && !record) continue;
     const right = (codes: string[] = []) => [...codes].sort().join(', ');
     if (record && right(record.rightBreast) !== right(file.branches?.[code]?.rightBreast)) {

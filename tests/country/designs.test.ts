@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { describe, it, expect, inject } from 'vitest';
-import { checkCollection, checkDesigns } from '../../src/index.js';
+import { checkCollection, checkDesigns, render } from '../../src/index.js';
 import type { OfficialDesigns } from '../../src/index.js';
 import { isSkipped, readCountry, readJson } from '../countries.js';
 import { checkDrawing } from '../drawing.js';
@@ -32,6 +32,12 @@ describe.skipIf(isSkipped(id))(`${id}: official designs`, () => {
 
   it('has the official stripes, colors, sizes, devices, rows, groups and order of precedence', () => {
     expect(checkDesigns(file, official)).toEqual([]);
+  });
+
+  it.each((file.samples ?? []).map(sample => [sample.name, sample.rack]))('has a sample "%s" that draws without warnings', (_, rack) => {
+    const warnings: string[] = [];
+    render(rack, { collections: id === 'us' ? [] : [file], onWarning: message => warnings.push(message) });
+    expect(warnings).toEqual([]);
   });
 
   it('draws every ribbon, device and row to match', () => {

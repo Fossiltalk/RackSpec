@@ -1264,7 +1264,9 @@ document.getElementById('import-input').addEventListener('paste', e => {
 
 const samplePicker = document.getElementById('sample-rack');
 
-for (const [label, racks] of [['Examples', EXAMPLES], ['Real people', REFERENCE_RACKS]]) {
+const countrySamples = countries.all.filter(c => c.samples?.length > 0)
+  .map(c => [c.name, c.samples.map(({ name, rack }) => ({ name, spec: rack }))]);
+for (const [label, racks] of [['Examples', EXAMPLES], ['Real people', REFERENCE_RACKS], ...countrySamples]) {
   const group = document.createElement('optgroup');
   group.label = label;
   group.append(...racks.map(({ name, spec }) => new Option(name, spec)));

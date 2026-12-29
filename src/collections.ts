@@ -17,7 +17,8 @@ const HEX_COLOR_RE = /^#[0-9A-F]{6}$/;
 
 /** What each part of a collection can hold */
 const KEYS = {
-  collection: ['format', 'id', 'name', 'ribbon', 'colors', 'branches', 'devices', 'ribbons'],
+  collection: ['format', 'id', 'name', 'ribbon', 'colors', 'branches', 'everyBranch', 'devices', 'ribbons', 'samples'],
+  sample: ['name', 'rack', 'note'],
   size: ['width', 'height', 'gap'],
   color: ['hex', 'note'],
   branch: ['name', 'deviceStyle', 'ribbon', 'rows', 'precedence', 'rightBreast', 'groups'],
@@ -98,8 +99,31 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v !== '';
 const isRowLength = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 10;
 const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText);
 
+/** Stands for all of a collection's branches in a ribbon's `branch` */
+const EVERY_BRANCH = '*';
+
+/**
+ * The same collection with what its branches share written out in each one: `everyBranch`, and "*" in a ribbon's
+ * `branch`. What a branch sets itself comes before what is shared.
+ */
+export function expandCollection(file: Collection): Collection {
+  if (!isObject(file)) return file;
+  const { everyBranch, ...rest } = file;
+  const { branches, ribbons } = rest;
+  if (isObject(branches) && isObject(everyBranch)) {
+    rest.branches = Object.fromEntries(Object.entries(branches).map(([code, branch]) => [code, isObject(branch) ? { ...everyBranch, ...branch } : branch]));
+  }
+  if (isObject(branches) && Array.isArray(ribbons)) {
+    const all = Object.keys(branches);
+    const isEvery = (ribbon: CollectionRibbon) => isObject(ribbon) && Array.isArray(ribbon.branch) && ribbon.branch.includes(EVERY_BRANCH);
+    rest.ribbons = ribbons.map(ribbon => (isEvery(ribbon) ? { ...ribbon, branch: all } : ribbon));
+  }
+  return rest as Collection;
+}
+
 /** Reads a collection file. It may come from anyone, so nothing in it is taken on trust. */
-function read(file: unknown): LoadedCollection {
+function read(written: unknown): LoadedCollection {
+  const file: unknown = expandCollection(written as Collection);
   const errors: string[] = [];
   const unknown: string[] = [];
   const colors = new Map<string, string>();
@@ -194,6 +218,10 @@ function read(file: unknown): LoadedCollection {
     colors.set(name, color.hex);
   }
 
+  const { everyBranch, samples = [] } = written as Record<string, unknown>;
+  if (everyBranch !== undefined && !isObject(everyBranch)) errors.push('"everyBranch" must be an object.');
+  else if (everyBranch) checkKeys('"everyBranch"', everyBranch, KEYS.branch.filter(key => key !== 'name'));
+
   if (file.branches !== undefined && !isObject(file.branches)) errors.push('"branches" must be an object.');
   for (const [code, branch] of Object.entries(isObject(file.branches) ? file.branches : {})) {
     // A country with one service can use its id alone
@@ -202,7 +230,8 @@ function read(file: unknown): LoadedCollection {
       errors.push(`Branch "${code}" needs a "name".`);
       continue;
     }
-    checkKeys(`Branch "${code}"`, branch, KEYS.branch);
+    // What it has from "everyBranch" was reported there
+    checkKeys(`Branch "${code}"`, (written as { branches: Record<string, object> }).branches[code]!, KEYS.branch);
     const { deviceStyle = 'row' } = branch;
     if (deviceStyle !== 'row' && deviceStyle !== 'centered') {
       unknown.push(`Branch "${code}": deviceStyle "${deviceStyle}" is not known, so "row" is used.`);
@@ -291,6 +320,18 @@ function read(file: unknown): LoadedCollection {
       return [d];
     });
   };
+
+  if (!Array.isArray(samples)) errors.push('"samples" must be a list.');
+  for (const sample of Array.isArray(samples) ? samples as unknown[] : []) {
+    if (!isObject(sample) || !isText(sample.name) || !isText(sample.rack)) {
+      errors.push('Each of "samples" needs a "name" and a "rack".');
+      continue;
+    }
+    const where = `Sample "${sample.name}"`;
+    checkKeys(where, sample, KEYS.sample);
+    const br = /^rack\/v1;(?:[^;]*;)*?\s*br:([^;]*);/.exec(sample.rack)?.[1]?.trim();
+    if (!br || !branches.has(br)) errors.push(`${where}: its "rack" must start with "rack/v1;" and have a "br" of this collection.`);
+  }
 
   if (!Array.isArray(file.ribbons)) {
     errors.push('"ribbons" must be a list.');

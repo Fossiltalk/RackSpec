@@ -96,12 +96,17 @@ It is not built in, so load it with `collections`.
 
 ```sh
 npm ci              # installs and builds
-npm test            # includes the official ribbon designs
+npm test            # everything, in groups that run at the same time
+npm test -- --project country-us     # one group: "shared", or a country
+SKIP_COUNTRIES=us npm test           # turns countries off, and shows them as skipped
 npm run typecheck
 npx vitest run -u   # accept an intended change to the pictures in tests/gallery
 ```
 
-To run the site locally, run `npm run build`, then copy `dist/index.js` to `docs/rackspec.js` and serve `docs/`.
+The tests of each country file are a group of their own. A new file in `collections/` gets one automatically.
+
+To run the site locally, run `npm run site`, then serve `docs/`. This puts the library and every file in `collections/`
+where the pages find them, so a new country appears in the Designer, the editor and the code list by itself.
 Pull requests must pass the tests before they can merge, and `main` deploys to the site.
 
 To add a ribbon, follow [specifications/README.md](specifications/README.md#changing-a-file-here).

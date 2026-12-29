@@ -1,13 +1,21 @@
 # Ribbon specifications
 
 The official designs that RackSpec's ribbons must match, in one folder for each collection, such as
-[us/](us/ribbons.json) for `collections/us.json`. The tests check the ribbon data against these files on every
-pull request and before every deploy, and the finished US drawings too. Other applications can read the
-same files.
+[us/](us/ribbons.json) for `collections/us.json`. On every pull request and before every deploy, the tests
+check each collection against these files, and then the finished drawing of every ribbon, device and row. Other
+applications can read the same files.
 
 - `ribbons.json`: each ribbon's stripes in order, as width and color number, with the source.
-- `yarns.json`: the source's own color numbers or names, with their name, palette key and screen color.
-- `dimensions.json`: `unit`, which is `in` or `mm`, then ribbon and device sizes.
+- `yarns.json`: every color of the collection, by the source's own number or name. Each has a `name`, the
+  `palette` key that shows it, and `hex`, its published screen color. If none is published, `hex` is `null` and
+  `accepted` is the screen color that was chosen. The tests hold a color to either one, but only `hex` is official.
+- `dimensions.json`: `unit`, which is `in` or `mm`, then `ribbonWidth` and `ribbonHeight`. The US file also has the
+  sizes of the built-in devices.
+- `devices.json`, if the collection adds devices: each one's `status` and `source` as for ribbons, `height`, and
+  `width` if the source gives it.
+- `branches.json`, if a branch has rows or a ribbon size of its own: for each one its `source`, and any of `rowLength`,
+  `shortRow` (`top` or `bottom`), `rowShift` (with a minus sign if the upper rows sit to the left), `ribbonWidth` and
+  `ribbonHeight`. What a record leaves out must have the usual value.
 - `precedence.json`, if the collection has any order of precedence: for each branch its `source`, and `order` as
   in the collection.
 
@@ -42,11 +50,14 @@ without stripes.
 ## Adding a country
 
 1. Write `<id>/dimensions.json`, `<id>/yarns.json` and `<id>/ribbons.json` here from the sources. A source with
-   no color numbers can use its color names. `hex` is `null` when no screen color is published.
+   no color numbers can use its color names. Add `devices.json`, `branches.json` and `precedence.json` if the country needs them.
 2. Write `collections/<id>.json` (see [SPEC.md, section 9](../SPEC.md#9-collections)).
-3. Run `npm test`. It finds both by their name, and lists every difference between them.
+3. Run `npm test -- --project country-<id>`. It finds both by their name, and lists every difference between them.
+   Tests that only this country needs go in `tests/country-<id>/`.
 
-An application with its own collection can compare the two with `checkDesigns(collection, { dimensions, yarns, ribbons })`.
+An application with its own collection can compare the two with `checkDesigns(collection, official)`, where
+`official` has the content of each file under its name: `dimensions`, `yarns`, `ribbons`, `devices`, `branches`
+and `precedence`.
 
 ## Changing a file here
 
@@ -56,7 +67,8 @@ ribbon, add its record here from the source first, then the artwork in the colle
 US sources: [32 CFR 578](https://www.govinfo.gov/content/pkg/CFR-2007-title32-vol3/pdf/CFR-2007-title32-vol3-part578.pdf),
 [MIL-DTL-11589 sheets](https://badgesinsignia.emilspec.com/MIL-DTL-11589-101/index.html) (the number after the slash is the sheet) and
 [yarn colors](https://generalstaff.org/BBOW/Colors/US_Military_Heraldic_Colors.htm).
-Yarn numbers with no `hex` are metallic golds, whose published match looks brown on a screen.
+Yarn numbers with no `hex` are metallic golds, whose published match looks brown on a screen. Colors under
+"no yarn" are in the palette for custom ribbons, and match no yarn number.
 
 Polish sources, in the [Journal of Laws](https://isap.sejm.gov.pl/) (Dz.U.):
 
@@ -65,8 +77,8 @@ Polish sources, in the [Journal of Laws](https://isap.sejm.gov.pl/) (Dz.U.):
 - Stars: 2007 no. 151 item 1074, 2010 no. 32 item 170 and 2012 item 625.
 - Ministry of National Defence medals: 2023 items 2158, 2177 and 2181. How soldiers wear ribbons: 2021 item 1436.
 
-The regulations name colors without a code, so `yarns.json` uses the Polish names. Screen colors are in the notes of the
-collection, sampled from the official drawings where there is one. The regulations rank the stars
+The regulations name colors without a code, so `yarns.json` uses the Polish names. The screen colors are
+sampled from the official drawings where there is one, and the notes in the collection say which. The regulations rank the stars
 together, and do not say where the Polish Army Medal goes among the ministry's medals. It is placed last. Upper rows shift to the
 viewer's left, because the 2021 rules have each row stand out 2 mm further, parallel to the sleeve seam.
 Stripes "on the sides" (*po bokach*) are read as lying at the very edge, which the drawings of the Military, Naval and Air Force Crosses of Merit show.

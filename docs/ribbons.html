@@ -45,7 +45,9 @@
     #filter {
       flex: 1 1 200px;
       max-width: 360px;
-      margin-left: auto;
+    }
+    #country { margin-left: auto; }
+    #filter, #country {
       padding: 6px 10px;
       font: inherit;
       color: var(--text);
@@ -93,6 +95,7 @@
   <a href="index.html">Editor</a>
   <a href="designer.html">Designer</a>
   <a href="https://github.com/Fossiltalk/RackSpec/blob/main/SPEC.md">Specification</a>
+  <select id="country" aria-label="Country"></select>
   <input id="filter" type="search" placeholder="Filter by name or code" aria-label="Filter by name or code">
 </header>
 
@@ -103,8 +106,12 @@
 </main>
 
 <script type="module">
-  import { ALL_RIBBONS, PALETTE, render } from './rackspec.js';
+  import { PALETTE, render } from './rackspec.js';
   import { DEVICE_CONTROLS } from './designer-model.js';
+  import { deviceControls, groupRibbons, loadCountries } from './countries.js';
+
+  const countries = await loadCountries();
+  const { collections } = countries;
 
   // Everything on this page is drawn from the library, so it always matches the code.
 
@@ -116,6 +123,7 @@
   };
 
   const status = document.getElementById('status');
+  status.textContent = countries.problems.join(' ');
 
   function codeButton(code) {
     const button = el('button', 'code', code);
@@ -144,15 +152,9 @@
     return node;
   }
 
-  // A rack row has room for three ribbons, so crop the picture to the only one in it
-  function drawing(ribbon) {
+  function drawing(ribbon, br = 'us-army') {
     const node = el('div', 'picture');
-    node.innerHTML = render(`rack/v1;br:us-army;rw:3;ra:l;${ribbon}`, { onWarning() {} });
-    const svg = node.querySelector('svg');
-    const padding = 8, gaps = 4;
-    const width = (svg.viewBox.baseVal.width - padding - gaps) / 3 + padding;
-    svg.setAttribute('viewBox', `0 0 ${width} ${svg.viewBox.baseVal.height}`);
-    svg.setAttribute('width', width);
+    node.innerHTML = render(`rack/v1;br:${br};rw:1;${ribbon}`, { collections, onWarning() {} });
     return node;
   }
 
@@ -175,41 +177,51 @@
     const details = [];
     if (aliasOf) details.push(`Same ribbon as ${aliasOf}`);
     if (devices) details.push(devices.length ? `Devices: ${devices.join(', ')}` : 'No devices');
-    return card(drawing(ribbon.id), ribbon.name, [ribbon.id], details);
+    return card(drawing(ribbon.id, ribbon.branch[0]), ribbon.name, [ribbon.id], details);
   }
-
-  const isJoint = r => r.branch.length >= 4;
-  const ribbons = matches => ALL_RIBBONS.filter(matches).map(ribbonCard);
-  section('joint', 'Joint and all branches', ribbons(isJoint));
-  section('army', 'US Army', ribbons(r => !isJoint(r) && r.branch.includes('us-army')));
-  section('navy', 'US Navy and Marine Corps', ribbons(r => !isJoint(r) && !r.branch.includes('us-army')));
 
   // ── Devices ────────────────────────────────────────────────────────────────
 
   const SAMPLE_TEXT = { num: 'num:3', dsk: 'dsk:30', clsp: 'clsp:ISAF' };
   const deviceCard = (code, name, details) => card(drawing(`[$navy-blue=1]~${code}`), name, [code], details);
-
-  section('devices', 'Devices and frames', [
-    ...DEVICE_CONTROLS.map(({ type, material = '', label, kind }) =>
-      deviceCard(SAMPLE_TEXT[type] ?? type + material, label,
-        kind === 'count' ? [`Add a number for more, such as ${type}${material}2`] : [])),
-    deviceCard('@f:gold', 'Gold frame'),
-    deviceCard('@f:silver', 'Silver frame'),
-    deviceCard('@f:none', 'No frame', ['Removes the frame a unit award has by default']),
-  ]);
+  const controlCard = ({ type, material = '', label, kind }) =>
+    deviceCard(SAMPLE_TEXT[type] ?? type + material, label,
+      kind === 'count' ? [`Add a number for more, such as ${type}${material}2`] : []);
 
   // ── Colors ─────────────────────────────────────────────────────────────────
 
-  section('colors', 'Colors for custom ribbons', Object.entries(PALETTE).map(([name, hex]) => {
+  function colorCard([name, hex]) {
     const swatch = el('div', 'swatch');
     swatch.style.background = hex;
     return card(swatch, hex, [`$${name}`]);
-  }));
+  }
+
+  // ── Country ────────────────────────────────────────────────────────────────
+
+  function showCountry(country) {
+    sections.replaceChildren();
+    groupRibbons(countries, country).forEach(({ label, ribbons }, i) => section(`ribbons-${i + 1}`, label, ribbons.map(ribbonCard)));
+    section('devices', 'Devices and frames', [
+      ...deviceControls(country).map(controlCard),
+      ...DEVICE_CONTROLS.map(controlCard),
+      deviceCard('@f:gold', 'Gold frame'),
+      deviceCard('@f:silver', 'Silver frame'),
+      deviceCard('@f:none', 'No frame', ['Removes the frame a unit award has by default']),
+    ]);
+    // Every country can use the US colors
+    const own = Object.entries(country.colors ?? {}).map(([name, { hex }]) => [name, hex]);
+    section('colors', 'Colors for custom ribbons', [...new Map([...own, ...Object.entries(PALETTE)])].map(colorCard));
+    applyFilter();
+  }
+
+  const picker = document.getElementById('country');
+  picker.append(...countries.all.map(c => new Option(c.name, c.id)));
+  picker.addEventListener('change', () => showCountry(countries.all.find(c => c.id === picker.value)));
 
   // ── Filter ─────────────────────────────────────────────────────────────────
 
   const filter = document.getElementById('filter');
-  filter.addEventListener('input', () => {
+  function applyFilter() {
     const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
     for (const group of sections.children) {
@@ -222,7 +234,10 @@
       shown += inGroup;
     }
     document.getElementById('none').hidden = shown > 0;
-  });
+  }
+  filter.addEventListener('input', applyFilter);
+
+  showCountry(countries.all[0]);
 
   // The sections did not exist yet when the browser looked for a linked one
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

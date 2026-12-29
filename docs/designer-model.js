@@ -105,6 +105,6 @@ export function setPosition(decorations, value) {
 }
 
 /** Devices the form has no control for */
-export function unlistedDevices(decorations) {
-  return decorations.filter(d => d.kind === 'device' && !DEVICE_CONTROLS.some(c => matches(c, d)));
+export function unlistedDevices(decorations, controls = DEVICE_CONTROLS) {
+  return decorations.filter(d => d.kind === 'device' && !controls.some(c => matches(c, d)));
 }

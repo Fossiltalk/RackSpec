@@ -2,8 +2,8 @@
   "67101": {"name": "White", "palette": "white", "pantone": null, "hex": "#FFFFFF"},
   "67103": {"name": "Air Force Yellow", "palette": "air-force-yellow", "pantone": "116", "hex": "#FFCD00"},
   "67104": {"name": "Golden Yellow", "palette": "golden-yellow", "pantone": "116", "hex": "#FFCD00"},
-  "67105": {"name": "Old Gold", "palette": "old-gold", "pantone": "871", "hex": null},
-  "67106": {"name": "Gold", "palette": "gold", "pantone": "872", "hex": null},
+  "67105": {"name": "Old Gold", "palette": "old-gold", "pantone": "871", "hex": null, "accepted": "#C5A028"},
+  "67106": {"name": "Gold", "palette": "gold", "pantone": "872", "hex": null, "accepted": "#C5A028"},
   "67107": {"name": "Goldenlight", "palette": "goldenlight", "pantone": "135", "hex": "#FFC658"},
   "67108": {"name": "Yellow", "palette": "yellow", "pantone": "136", "hex": "#FFBF3F"},
   "67109": {"name": "Golden Orange", "palette": "golden-orange", "pantone": "1375", "hex": "#FF9E1B"},
@@ -44,5 +44,10 @@
   "67189": {"name": "Irish Green", "palette": "irish-green", "pantone": "348", "hex": "#00843D"},
   "67190": {"name": "Myrtle Green", "palette": "myrtle-green", "pantone": "356", "hex": "#007A33"},
   "67191": {"name": "Jungle Green", "palette": "jungle-green", "pantone": "343", "hex": "#115740"},
-  "67196": {"name": "Spice Brown", "palette": "spice-brown", "pantone": "168", "hex": "#73391D"}
+  "67196": {"name": "Spice Brown", "palette": "spice-brown", "pantone": "168", "hex": "#73391D"},
+  "no yarn: purple-violet": {"name": "Purple violet", "palette": "purple-violet", "pantone": null, "hex": null, "accepted": "#4B2D7F"},
+  "no yarn: sky-blue": {"name": "Sky blue", "palette": "sky-blue", "pantone": null, "hex": null, "accepted": "#87CEEB"},
+  "no yarn: persian-orange": {"name": "Persian orange", "palette": "persian-orange", "pantone": null, "hex": null, "accepted": "#DC7B39"},
+  "no yarn: buff": {"name": "Buff", "palette": "buff", "pantone": null, "hex": null, "accepted": "#F0DC82"},
+  "no yarn: silver": {"name": "Silver", "palette": "silver", "pantone": null, "hex": null, "accepted": "#A8A9AD"}
 }

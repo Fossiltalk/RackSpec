@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { describe, it, expect } from 'vitest';
-import { ALL_RIBBONS, PALETTE, renderSpec } from '../src/index.js';
+import { describe as group, it, expect } from 'vitest';
+import { ALL_RIBBONS, PALETTE, renderSpec } from '../../src/index.js';
+import { isSkipped } from '../countries.js';
 
-// What every collection must match is in tests/official.test.ts. These tests go further for the US ones.
+const describe = group.skipIf(isSkipped('us'));
+
+// What every collection must match is in tests/country/designs.test.ts. These tests go further for the US ones.
 
 /**
  * Hard rules: every ribbon must match the official specification transcribed in
@@ -23,7 +26,7 @@ interface RibbonRecord {
 }
 
 function read<T>(file: string): Record<string, T> {
-  return JSON.parse(readFileSync(new URL(`../specifications/us/${file}`, import.meta.url), 'utf8'));
+  return JSON.parse(readFileSync(new URL(`../../specifications/us/${file}`, import.meta.url), 'utf8'));
 }
 
 const yarns = read<{ name: string; palette: string; pantone: string | null; hex: string | null }>('yarns.json');

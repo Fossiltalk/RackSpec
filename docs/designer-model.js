@@ -29,6 +29,7 @@ export const DEVICE_CONTROLS = [
   { type: 'knt', material: 's', label: 'Silver knots', kind: 'count' },
   { type: 'knt', material: 'g', label: 'Gold knots', kind: 'count' },
   { type: 'num',  label: 'Numeral', kind: 'text' },
+  { type: 'dsk',  label: 'Numbered disk', kind: 'text' },
   { type: 'arr',  label: 'Arrowhead', kind: 'check' },
   { type: 'clsp', label: 'Clasp text', kind: 'text' },
   { type: 'ros',  label: 'Rosette', kind: 'check' },

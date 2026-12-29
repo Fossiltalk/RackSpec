@@ -44,7 +44,7 @@ Each field is `key:value`, in lowercase. Fields can come in any order, before th
 | `ut` | Uniform, see 2.3 | `service`, `dress`, `mess`, `parade`, `working`, `digital` | `service` |
 | `dm` | Display mode, see 2.2 | `full`, `top3`, `fav9`, `mini`, `mini-full` | `full` |
 | `rw` | Most ribbons in a row | `3`, `4` | `3` |
-| `ra` | Alignment of a short top row: center, left or right | `c`, `l`, `r` | `c` |
+| `ra` | Alignment of rows with fewer than `rw` ribbons: center, left or right | `c`, `l`, `r` | `c` |
 | `sp` | Space between rows: none, 1/8 inch or 1/4 inch **[Q3]** | `0`, `1`, `2` | `0` |
 | `tx` | Texture: smooth or woven | `flat`, `grille` | `grille` |
 
@@ -161,6 +161,7 @@ A device is drawn once unless it has a count, up to 10 times (`mbr` has no limit
 | `od` | O **[Q6]** | | | |
 | `md` | M, mobilized | | | |
 | `num` | Numeral | | | text, or a count such as `num3` |
+| `dsk` | Round disk with a number, such as years of service | | | text |
 | `arr` | Arrowhead | | | |
 | `clsp` | Clasp with text | | | text |
 | `ros` | Rosette **[Q6]** | | | |

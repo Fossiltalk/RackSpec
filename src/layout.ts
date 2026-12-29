@@ -30,6 +30,7 @@ export const HOURGLASS_W = 20;
 export const HOURGLASS_H = 30;       // 5/16 in
 export const CLASP_W = 116;          // Good Conduct clasp as worn; the official 1-3/8 in would span the ribbon
 export const CLASP_H = 12;           // 1/8 in
+export const DISK_D = 20;            // numbered disk, estimated from a photograph
 
 // ─── Layout types ─────────────────────────────────────────────────────────────
 
@@ -145,9 +146,8 @@ function layoutBlock(
 
   // Rows are ordered top-to-bottom (row[0] = topmost displayed)
   rows.forEach((row, rowIdx) => {
-    // Row alignment only applies to the topmost incomplete row
     let rowOffsetX = offsetX;
-    if (rowIdx === 0 && row.length < maxPerRow) {
+    if (row.length < maxPerRow) {
       const spare = fullRowWidth - rowWidth(row.length);
       if (header.ra === 'c') rowOffsetX += Math.round(spare / 2);
       else if (header.ra === 'r') rowOffsetX += spare;
@@ -333,6 +333,7 @@ function deviceWidth(d: DeviceToken, ribbonW: number, ribbonH: number, scaleFact
     case 'rd':
     case 'od':   return ribbonH * 0.65 * 0.78;
     case 'num':  return ribbonH * 0.7 * 0.6 * (d.param ?? String(d.count ?? '?')).length;
+    case 'dsk':  return DISK_D * scaleFactor;
     case 'clsp': return ribbonW * 0.75;
     case 'mbr':  return ribbonW * 0.4;
     default:     return 0; // unknown devices are skipped by the renderer
@@ -349,7 +350,7 @@ function deviceRank(d: DeviceToken): number {
   if (d.typeCode === 'hg') return 1;
   if (LETTER_ORDER.includes(d.typeCode)) return 2 + LETTER_ORDER.indexOf(d.typeCode) / 10;
   if (isSilverAward(d)) return 3;
-  if (d.typeCode === 'num') return 5;
+  if (d.typeCode === 'num' || d.typeCode === 'dsk') return 5;
   return 4;
 }
 

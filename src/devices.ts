@@ -1,5 +1,5 @@
 import type { LayoutDevice } from './layout.js';
-import { STAR_PERSONAL_D, STAR_CAMPAIGN_D, OLC_SIZE, HOURGLASS_W, HOURGLASS_H, CLASP_W, CLASP_H } from './layout.js';
+import { STAR_PERSONAL_D, STAR_CAMPAIGN_D, OLC_SIZE, HOURGLASS_W, HOURGLASS_H, CLASP_W, CLASP_H, DISK_D } from './layout.js';
 import { drawOakLeaf, drawOakLeafCluster } from './oakleaf.js';
 import { starPoints } from './star.js';
 import { warn } from './warnings.js';
@@ -79,6 +79,17 @@ function renderNumeral(d: LayoutDevice, ribbonH: number, scaleFactor: number): s
   const fontSize = Math.round(ribbonH * 0.7);
   const { fill, stroke } = matColor(undefined, 'b');
   return `<text x="${d.cx.toFixed(2)}" y="${(d.cy + fontSize * 0.35).toFixed(2)}" font-family="sans-serif" font-size="${fontSize}" font-weight="bold" fill="${fill}" stroke="${stroke}" stroke-width="0.5" text-anchor="middle">${n}</text>`;
+}
+
+// ─── Numbered disk ────────────────────────────────────────────────────────────
+
+function renderDisk(d: LayoutDevice, scaleFactor: number): string {
+  const { fill, stroke, highlight } = matColor(undefined, 'b');
+  const label = d.param ?? String(d.count ?? '?');
+  const r = (DISK_D * scaleFactor) / 2;
+  const fontSize = r * (label.length > 2 ? 0.8 : 1.05);
+  return `<circle cx="${d.cx.toFixed(2)}" cy="${d.cy.toFixed(2)}" r="${(r * 0.95).toFixed(2)}" fill="${stroke}" stroke="${fill}" stroke-width="${(r * 0.1).toFixed(2)}"/>` +
+    `<text x="${d.cx.toFixed(2)}" y="${(d.cy + fontSize * 0.36).toFixed(2)}" font-family="sans-serif" font-size="${fontSize.toFixed(2)}" font-weight="bold" fill="${highlight}" text-anchor="middle">${label}</text>`;
 }
 
 // ─── Good Conduct clasp ───────────────────────────────────────────────────────
@@ -193,6 +204,10 @@ export function renderDevice(
     // Good Conduct clasp — type code 'knt', material b (SPEC.md §5.2)
     case 'knt':
       return renderKnotClasp(d, scaleFactor);
+
+    // Numbered disk
+    case 'dsk':
+      return renderDisk(d, scaleFactor);
 
     // Named clasp
     case 'clsp':

@@ -18,7 +18,7 @@ export const EXAMPLES = [
   },
   {
     name: 'Henry',
-    spec: 'rack/v1;br:us-army;ut:service;rw:3;army-msm|army-arcom~olcb1,army-aam,army-gcm~kntb3|army-arcam~olcb1,army-ndsm,army-afrm~hgb|army-ncopdr~num:3,army-asr,army-osr',
+    spec: 'rack/v1;br:us-army;ut:service;rw:3;army-msm|army-arcom~olcb1,army-aam,army-gcm~kntb3|army-arcam~olcb1,army-ndsm,army-afrm~hgb|army-ncopdr~num:3,army-asr,army-osr|in-long-service~dsk:30',
   },
 ];
 

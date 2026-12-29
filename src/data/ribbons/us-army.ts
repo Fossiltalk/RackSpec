@@ -388,4 +388,31 @@ export const ARMY_RIBBONS: RibbonDefinition[] = [
     aliasOf: 'joint-meritorious-unit',
     authorizedDevices: ['olc'],
   },
+
+  // ─── STATE NATIONAL GUARD AWARDS ──────────────────────────────────────────
+
+  {
+    id: 'in-long-service',
+    name: 'Indiana Long Service Medal',
+    branch: ['us-army'],
+    // Color order: HQ-INNG 600-8-22, 3-2. Its widths add up to 1-9/16", more than the ribbon,
+    // so these are estimated from a photograph.
+    stripes: [
+      { color: '$myrtle-green',  width: 9 },
+      { color: '$old-glory-red', width: 9 },
+      { color: '$goldenlight',   width: 5 },
+      { color: '$myrtle-green',  width: 8 },
+      { color: '$goldenlight',   width: 6 },
+      { color: '$myrtle-green',  width: 5 },
+      { color: '$black',         width: 4 },
+      { color: '$myrtle-green',  width: 5 },
+      { color: '$goldenlight',   width: 6 },
+      { color: '$myrtle-green',  width: 8 },
+      { color: '$goldenlight',   width: 5 },
+      { color: '$old-glory-red', width: 9 },
+      { color: '$myrtle-green',  width: 9 },
+    ],
+    authorizedDevices: ['dsk'],
+    frame: 'none',
+  },
 ];

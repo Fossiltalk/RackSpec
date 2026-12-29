@@ -151,6 +151,16 @@ describe('layout — row alignment', () => {
     const topRibbon = layout.left.ribbons[0];
     expect(topRibbon.x).toBe(0);
   });
+
+  it('aligns a short lower row the same way', () => {
+    const x = (ra: string) => resolveLayout(
+      parse(`rack/v1;br:us-army;ra:${ra};army-bsm,army-ph,army-arcom|army-ndsm`), registry,
+    ).left.ribbons.map(r => r.x);
+    const [left, middle, right] = x('l');
+    expect(x('l')[3]).toBe(left);
+    expect(x('c')[3]).toBe(middle);
+    expect(x('r')[3]).toBe(right);
+  });
 });
 
 describe('layout — frames', () => {

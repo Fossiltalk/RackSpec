@@ -1,20 +1,15 @@
-import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { ALL_RIBBONS, parse, renderSpec, serialize } from '../src/index.js';
 import {
   DEVICE_CONTROLS, getDevice, setDevice, getFrame, setFrame, getPosition, setPosition, unlistedDevices,
   // @ts-expect-error the Designer's own script has no type declarations
 } from '../docs/designer-model.js';
+import { EXAMPLES, REFERENCE_RACKS } from '../docs/samples.js';
 
 const quiet = { onWarning() {} };
 
-function pageSpecs(page: string): string[] {
-  const html = readFileSync(new URL(`../docs/${page}`, import.meta.url), 'utf8');
-  return [...html.matchAll(/rack\/v1;[^"'`<$]+(?=["'])/g)].map(m => m[0]);
-}
-
 const RACKS = [
-  ...new Set(pageSpecs('index.html')),
+  ...[...EXAMPLES, ...REFERENCE_RACKS].map(rack => rack.spec),
   // Every header field, both blocks
   'rack/v1;br:uk;ut:mess;dm:top3;rw:4;ra:r;sp:2;tx:flat;army-ph;army-puc,army-vua|army-muc',
   // Every device form: letters, materials, counts, parameters, positions, unknown codes

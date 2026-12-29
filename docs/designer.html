@@ -661,6 +661,9 @@
     </div>
 
     <div class="import-bar">
+      <select class="setting-select" id="sample-rack" aria-label="Load a sample rack">
+        <option value="">Load a sample…</option>
+      </select>
       <input type="text" id="import-input" placeholder="Paste a DSL string to import…" autocomplete="off" spellcheck="false">
       <button class="import-btn" id="import-btn">Import</button>
     </div>
@@ -695,6 +698,7 @@ import { ALL_RIBBONS, drawArtwork, render, parse, serialize, serializeDecoration
 import {
   DEVICE_CONTROLS, MAX_COUNT, getDevice, setDevice, getFrame, setFrame, getPosition, setPosition, unlistedDevices,
 } from './designer-model.js';
+import { EXAMPLES, REFERENCE_RACKS } from './samples.js';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -1152,6 +1156,28 @@ document.getElementById('import-input').addEventListener('keydown', e => {
 // Auto-import on paste if the field is empty or matches a DSL pattern
 document.getElementById('import-input').addEventListener('paste', e => {
   setTimeout(() => importDSL(e.target.value), 0);
+});
+
+// ── Sample racks ─────────────────────────────────────────────────────────────
+
+const samplePicker = document.getElementById('sample-rack');
+
+for (const [label, racks] of [['Examples', EXAMPLES], ['Real people', REFERENCE_RACKS]]) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  group.append(...racks.map(({ name, spec }) => new Option(name, spec)));
+  samplePicker.append(group);
+}
+
+samplePicker.addEventListener('change', () => {
+  const previous = generateDSL();
+  importDSL(samplePicker.value);
+  samplePicker.value = '';
+  // A sample replaces the rack, so leave a way back
+  document.getElementById('import-input').value = previous;
+  if (previous) {
+    document.getElementById('import-notes').textContent = 'Your previous rack is in the import box. Select Import to bring it back.';
+  }
 });
 
 // ── Settings wiring ──────────────────────────────────────────────────────────

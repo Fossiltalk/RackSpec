@@ -174,3 +174,79 @@ describe('device sizes', () => {
     expect(Math.abs(2 * (middle - tipY!) - px(dimensions[dimension]!))).toBeLessThan(0.05);
   });
 });
+
+/** Points along the curves of an SVG path that uses absolute M, L, Q and C commands */
+function pathPoints(d: string): [number, number][] {
+  const out: [number, number][] = [];
+  let from: number[] = [];
+  for (const [, command, args] of d.matchAll(/([MLQC])([^A-Z]*)/g)) {
+    const numbers = (args!.match(/-?[\d.]+/g) ?? []).map(Number);
+    const step = { M: 2, L: 2, Q: 4, C: 6 }[command as 'M'];
+    for (let i = 0; i < numbers.length; i += step) {
+      const points = command === 'M' ? numbers.slice(i, i + 2) : [...from, ...numbers.slice(i, i + step)];
+      for (let t = 0; t <= 1; t += 0.05) {
+        // De Casteljau: average neighboring points until one is left
+        let left = points;
+        while (left.length > 2) left = left.slice(2).map((v, j) => left[j]! * (1 - t) + v * t);
+        out.push([left[0]!, left[1]!]);
+      }
+      from = numbers.slice(i + step - 2, i + step);
+    }
+  }
+  return out;
+}
+
+// 32 CFR 578.61: "a bronze or silver twig of four oak leaves with three acorns on the stem",
+// 5/16 inch long on a service ribbon. DA PAM 670-1, 22-11: stem to the wearer's right.
+describe('oak leaf cluster', () => {
+  const svg = renderSpec('rack/v1;br:us-army;tx:flat;army-arcom~olcb1');
+  const [, cx, scale, drawing] = svg.match(/<g transform="translate\(([\d.]+) [\d.]+\) scale\(([\d.]+)\)">(.*)<\/g>/)!;
+  const paths = [...drawing!.replace(/<g transform.*?<\/g>/g, '').matchAll(/<path d="([^"]+)" fill="([^"]+)"[^>]*stroke-width="([\d.]+)"/g)]
+    .map(([, d, fill, stroke]) => ({ points: pathPoints(d!), closed: d!.endsWith('Z') && fill !== 'none', stroke: Number(stroke) }));
+  const left = (path: (typeof paths)[number]) => Math.min(...path.points.map(p => p[0])) - path.stroke / 2;
+  const right = (path: (typeof paths)[number]) => Math.max(...path.points.map(p => p[0])) + path.stroke / 2;
+
+  it('has four leaves and three acorns', () => {
+    expect(paths.filter(p => p.closed)).toHaveLength(4);
+    expect(drawing!.match(/<ellipse/g)).toHaveLength(3);
+  });
+
+  it('is the specified length, and centered', () => {
+    const [from, to] = [Math.min(...paths.map(left)), Math.max(...paths.map(right))].map(x => x * Number(scale));
+    expect(Math.abs(to! - from! - px(dimensions.oakLeafCluster!))).toBeLessThan(0.5);
+    expect(Math.abs(to! + from!)).toBeLessThan(0.5);
+    expect(Number(cx)).toBeGreaterThan(0);
+  });
+
+  it("has its stem to the wearer's right", () => {
+    const stem = paths.find(p => !p.closed && p.stroke > 1)!;
+    expect(left(stem)).toBeLessThan(Math.min(...paths.filter(p => p.closed).map(left)));
+  });
+});
+
+// Heights from DA PAM 670-1, 22-11
+describe('hourglass and Good Conduct clasp', () => {
+  /** Height of the first shape in the device, outline included */
+  function height(spec: string, shape: RegExp): number {
+    const svg = renderSpec(`rack/v1;br:us-army;tx:flat;${spec}`);
+    const [, scale, y] = svg.match(new RegExp(`scale\\(([\\d.]+)\\)">${shape.source}`))!;
+    return (2 * Math.abs(Number(y)) + 1) * Number(scale);
+  }
+
+  it('hourglass is the specified height', () => {
+    const drawn = height('army-afrm~hgb', /<rect x="[-\d.]+" y="([-\d.]+)"/);
+    expect(Math.abs(drawn - px(dimensions.hourglassHeight!))).toBeLessThan(0.05);
+  });
+
+  it('clasp bar fits the specified height', () => {
+    const bar = height('army-gcm~kntb1', /<path d="M[-\d.]+,([-\d.]+)H/);
+    const specified = px(dimensions.goodConductClaspHeight!);
+    expect(bar).toBeLessThanOrEqual(specified);
+    expect(bar).toBeGreaterThan(specified * 0.75);
+  });
+
+  it.each([1, 3, 5])('clasp has %i loops', count => {
+    const strands = (n: number) => renderSpec(`rack/v1;br:us-army;army-gcm~kntb${n}`).match(/stroke-width="3.6"/g)!.length;
+    expect(strands(count)).toBe(count);
+  });
+});

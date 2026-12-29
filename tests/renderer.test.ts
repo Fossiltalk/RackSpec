@@ -44,11 +44,15 @@ describe('layout — device positions', () => {
       }
     });
 
-  it.each([['olcb3', 3], ['stcb2', 2], ['stg4', 4], ['kntb3', 3], ['olcs1.olcb2', 3]])(
+  it.each([['olcb3', 3], ['stcb2', 2], ['stg4', 4], ['olcs1.olcb2', 3]])(
     'draws every device requested by %s', (code, count) => {
       expect(place(code as string)).toHaveLength(count as number);
       expect(place(code as string, 'us-navy')).toHaveLength(count as number);
     });
+
+  it('puts Good Conduct loops on one bar', () => {
+    expect(place('kntb3')).toMatchObject([{ typeCode: 'knt', count: 3 }]);
+  });
 
   it('caps absurd device counts', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -83,10 +87,10 @@ describe('layout — device positions', () => {
     expect(new Set(place('stcb2@l').map(d => d.cx)).size).toBe(2);
   });
 
-  const HALF_WIDTH: Record<string, number> = { st: 15, stc: 9, olc: 13, num: 7, vd: 9, md: 11, hg: 7, arr: 6, knt: 9 };
+  const HALF_WIDTH: Record<string, number> = { st: 15, stc: 9, olc: 15, num: 7, vd: 9, md: 11, hg: 10, arr: 6, knt: 58 };
   it.each([
     'num:3.olcb1', 'hgb.num:2.md', 'olcb4.vd', 'olcs1.olcb4.vd', 'olcb9', 'stg9', 'stcb4.arr',
-    'stg3.num:5.vd', 'stcb3@r',
+    'stg3.num:5.vd', 'stcb3@r', 'hgg.hgb.num:2.md', 'kntb5',
   ])('keeps devices apart and on the ribbon (%s)', code => {
     for (const branch of ['us-army', 'us-navy']) {
       const devices = [...place(code, branch)].sort((a, b) => a.cx - b.cx);
@@ -146,6 +150,16 @@ describe('layout — row alignment', () => {
     const layout = resolveLayout(rack, registry);
     const topRibbon = layout.left.ribbons[0];
     expect(topRibbon.x).toBe(0);
+  });
+
+  it('aligns a short lower row the same way', () => {
+    const x = (ra: string) => resolveLayout(
+      parse(`rack/v1;br:us-army;ra:${ra};army-bsm,army-ph,army-arcom|army-ndsm`), registry,
+    ).left.ribbons.map(r => r.x);
+    const [left, middle, right] = x('l');
+    expect(x('l')[3]).toBe(left);
+    expect(x('c')[3]).toBe(middle);
+    expect(x('r')[3]).toBe(right);
   });
 });
 

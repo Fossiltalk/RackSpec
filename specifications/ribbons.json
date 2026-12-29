@@ -186,5 +186,6 @@
   "inherent-resolve-campaign": {"status": "unsourced", "reason": "No official widths found. Only the colors are confirmed (Secretary of Defense approval memo, 2016)."},
   "korea-defense-service": {"status": "unsourced", "reason": "Widths are from Wikipedia, and no source states which thin stripe is nearer the center."},
   "wwii-victory": {"status": "unsourced", "reason": "The official rainbow (MIL-DTL-11589/149) is woven thread by thread and is drawn simplified."},
-  "un-medal": {"status": "unsourced", "reason": "Each UN mission has its own ribbon, so there is no single design."}
+  "un-medal": {"status": "unsourced", "reason": "Each UN mission has its own ribbon, so there is no single design."},
+  "in-long-service": {"status": "unsourced", "reason": "The Indiana National Guard regulation (HQ-INNG 600-8-22, 3-2) gives the color order, but its widths add up to 1 9/16 inches on a 1 3/8 inch ribbon."}
 }

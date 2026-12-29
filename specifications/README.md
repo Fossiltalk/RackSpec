@@ -34,6 +34,7 @@ A record in `ribbons.json` can also have these. What it leaves out, the ribbon m
 
 | Property | Meaning |
 | --- | --- |
+| `branch` | Branches that wear it, or `["*"]` for all. Give it in every record or in none: without it, nothing checks who wears an award |
 | `orientation` | `horizontal`, with the stripes from top to bottom |
 | `angle` | Degrees that the stripes lean clockwise from vertical |
 | `repeat` | Width of one run of the stripes, measured across them. The stripes must add up to it |
@@ -46,15 +47,16 @@ A record in `ribbons.json` can also have these. What it leaves out, the ribbon m
 Without a `repeat`, stripes must add up to the width of the ribbon. Horizontal ones add up to
 `horizontalWeaveWidth`, or the height if there is none, and slanted ones to any total.
 
-A second code for a ribbon needs a record only if it sets its own `devices` or `authorizedDevices`: a `status`, a
-`source` and those, without stripes.
+A second code for a ribbon needs a record only if it sets its own `devices` or `authorizedDevices`, or if other branches wear it:
+a `status`, a `source` and those, without stripes.
 
 ## What the records do not cover
 
 The shape of a device, the design of an `unsourced` ribbon and the names of awards and devices have nothing to be compared
 with here. The first two are guarded by pictures in `tests/country-<id>/gallery/`. The first run on your computer makes
 them. Compare them with the source yourself and commit them, because after that the tests only notice a change.
-Names are not checked at all.
+Names are not checked at all. Who wears an award is checked only in a folder whose records have `branch`, which
+the US ones do not have yet.
 
 ## Status
 

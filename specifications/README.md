@@ -52,24 +52,14 @@ US sources: [32 CFR 578](https://www.govinfo.gov/content/pkg/CFR-2007-title32-vo
 [yarn colors](https://generalstaff.org/BBOW/Colors/US_Military_Heraldic_Colors.htm).
 Yarn numbers with no `hex` are metallic golds, whose published match looks brown on a screen.
 
-## Poland
+Polish sources, in the [Journal of Laws](https://isap.sejm.gov.pl/) (Dz.U.):
 
-`pl-ribbons.json` holds the designs in [collections/pl.json](../collections/pl.json), checked by `tests/pl.test.ts`.
-It is a separate file because `ribbons.json` works in inches and US yarn numbers. Each stripe is its width in
-millimeters, the color as the Polish regulation names it, and its name in the collection without `pl-`.
+- State awards: Dz.U. 1992 no. 90 item 452, changed by 2006 no. 196 item 1445, 2007 no. 151 item 1075, 2010 no. 221
+  item 1448, 2012 item 590, 2018 item 2076 and 2022 item 1376.
+- Stars: 2007 no. 151 item 1074, 2010 no. 32 item 170 and 2012 item 625.
+- Ministry of National Defence medals: 2023 items 2158, 2177 and 2181. How soldiers wear ribbons: 2021 item 1436.
 
-- `width` is the ribbon's own width. RackSpec draws every ribbon 1 3/8 inches wide, which is close to the uniform
-  35 mm that § 28(3) of the presidential regulation allows. The proportions are kept.
-- `official` means that the regulation's text gives every stripe, its width and its order. With `estimated`, the `note`
-  says what had to be inferred.
-- Stripes "on the sides" (*po bokach*) are read as lying at the very edge, because the regulation gives a distance
-  from the edge for the ribbons where there is one.
-- The regulations name colors without a code, so the screen colors are estimates.
-- The ribbons in the collection are in order of precedence: §§ 15 and 16 of the presidential regulation, then the
-  ministry's medals. The place of the Polish Army Medal among those medals, and the order of the stars, are
-  not confirmed. The three crosses of merit with swords rank equally, and so do the three without.
-- Class rosettes, grade bars, swords, numerals and repeat-award bars are not drawn yet, so the classes or grades of
-  one award look the same.
-
-Sources: Dz.U. 1992 no. 90 item 452 (as amended), Dz.U. 2007 no. 151 item 1074, Dz.U. 2010 no. 32 item 170,
-Dz.U. 2012 item 625, and Dz.U. 2023 items 2158, 2177 and 2181. They were read as online text, without the color plates.
+The regulations name colors without a code, so `yarns.json` uses the Polish names. Screen colors are in the notes of the
+collection, sampled from the official drawings where there is one. The collection lists its ribbons in order of
+precedence. The order of the stars, and the place of the Polish Army Medal after the other two ministry medals, are not stated.
+Stripes "on the sides" (*po bokach*) are read as lying at the very edge, which the drawings of the Military, Naval and Air Force Crosses of Merit show.

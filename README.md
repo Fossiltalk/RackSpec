@@ -64,8 +64,8 @@ To add a country to this repository, put its collection in `collections/` and it
 folder with the same name in `specifications/`. The tests then compare the two.
 [specifications/README.md](specifications/README.md#adding-a-country) explains how.
 
-[collections/pl.json](collections/pl.json) has the ribbons of the Polish Land Forces. Load it the same way, and
-use `br:pl-army`.
+[collections/pl.json](collections/pl.json) has the ribbons of the Polish Land Forces, for racks with `br:pl-army`.
+It is not built in, so load it with `collections`.
 
 ## Documentation
 

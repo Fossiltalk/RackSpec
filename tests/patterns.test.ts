@@ -226,7 +226,7 @@ describe('lengths', () => {
 });
 
 describe('patterns in a collection', () => {
-  const flying = (extra: object) => changed(c => Object.assign(c.ribbons[2], extra));
+  const flying = (extra: object) => changed(c => Object.assign(c.ribbons[3], extra));
   it.each([
     [{ angle: 90 }, '"angle"'],
     [{ angle: '45' }, '"angle"'],
@@ -282,5 +282,93 @@ describe('clasps and rosettes', () => {
   it('come in several materials, and rosettes in numbers', () => {
     const rosettes = (code: string) => draw(`rack/v1;br:us-army;[$white=1]~${code}`).svg.match(/<circle/g)!.length / 2;
     expect([rosettes('ros'), rosettes('ross1'), rosettes('rosb3')]).toEqual([1, 1, 3]);
+  });
+});
+
+describe('devices built into an award', () => {
+  const devices = (ribbon: string, file?: Collection) =>
+    layout(`rack/v1;br:ex-army;${ribbon}`, file).ribbons[0]!.devices.map(d => d.typeCode + (d.material ?? ''));
+
+  it('tell the classes of one award apart', () => {
+    const file = changed(c => {
+      const { ribbons } = c;
+      ribbons.push({ ...ribbons[2], id: 'ex-merit-2', devices: 'ex-crowns' }, { ...ribbons[2], id: 'ex-merit-3', devices: '' });
+    });
+    expect(checkCollection(file)).toEqual([]);
+    const pictures = ['ex-merit-1', 'ex-merit-2', 'ex-merit-3'].map(id => draw(`rack/v1;br:ex-army;${id}`, file).svg);
+    expect(new Set(pictures).size).toBe(3);
+  });
+
+  it('come before those of the rack, and are not written into it', () => {
+    expect(devices('ex-merit-1')).toEqual(['ex-crown']);
+    expect(devices('ex-merit-1~stcb1')).toEqual(['ex-crown', 'stcb']);
+    const text = 'rack/v1;br:ex-army;ut:service;rw:3;ra:c;ex-merit-1~stcb1';
+    expect(serialize(parse(text, { collections: [example() as Collection] }))).toBe(text);
+  });
+
+  it('pass to a second code unless it sets its own', () => {
+    const file = (extra: object) => changed(c => {
+      c.ribbons[0].devices = 'vd';
+      c.ribbons[2] = { ...c.ribbons[2], devices: undefined, ...extra };
+    });
+    expect(devices('ex-merit-1', file({}))).toEqual(['vd']);
+    expect(devices('ex-merit-1', file({ devices: 'ros' }))).toEqual(['ros']);
+    expect(devices('ex-merit-1', file({ devices: '' }))).toEqual([]);
+  });
+
+  it('give no warning when the ribbon lists others', () => {
+    const file = changed(c => { c.ribbons[2].authorizedDevices = ['stc']; });
+    expect(draw('rack/v1;br:ex-army;ex-merit-1~stcb1', file).warnings).toEqual([]);
+  });
+
+  it('count toward the limit', () => {
+    const file = changed(c => { c.ribbons[2].devices = 'stcb10.stcs10'; });
+    expect(draw('rack/v1;br:ex-army;ex-merit-1~stcb5', file).warnings).toContain('TOO_MANY_DEVICES');
+  });
+
+  it.each([
+    [7, 'text'],
+    ['@f:gold', 'frame'],
+    ['ros.<b>', 'cannot be read'],
+    ['ex-crwn', 'not known'],
+  ])('%j is reported', (text, message) => {
+    expect(checkCollection(changed(c => { c.ribbons[2].devices = text; })).join()).toContain(message);
+  });
+});
+
+describe('where rows sit', () => {
+  const xs = (text: string, file?: Collection) => layout(text, file).ribbons.map(r => r.x);
+  const W = '[$white=1]';
+  const rack = `${W}|${W},${W}|${W},${W},${W}|${W}`;
+
+  it('ra:tr puts only the top row on the right', () => {
+    // Three ribbons are 400 pixels wide, so one has 268 to spare and two have 134
+    expect(xs(`rack/v1;br:us-army;ra:tr;${rack}`)).toEqual([268, 67, 201, 0, 134, 268, 134]);
+  });
+
+  it.each([
+    ['2 mm', [23, 15, 8, 0]],
+    ['-2 mm', [0, 8, 15, 23]],
+  ])('a shift of %s moves each row from the one below it', (shift, steps) => {
+    // 2 mm is 7.56 pixels
+    const file = changed(c => { c.branches['ex-army'].rows.shift = shift; });
+    const full = `${W},${W},${W}`;
+    const shifted = `rack/v1;br:ex-army;${[full, full, full, full].join('|')}`;
+    expect(xs(shifted, file).filter((_, i) => i % 3 === 0)).toEqual(steps);
+    expect(layout(shifted, file).totalWidth).toBe(367 + 23);
+  });
+
+  it('aligns before it shifts, and leaves the right breast straight', () => {
+    const both = resolveLayout(
+      parse(`rack/v1;br:ex-army;ra:r;${W}|${W},${W},${W};${W}|${W}`),
+      addCollections(getDefaultRegistry(), [example() as Collection]),
+    );
+    expect(both.left.ribbons.map(r => r.x)).toEqual([246 + 8, 0, 123, 246]);
+    expect(new Set(both.right!.ribbons.map(r => r.x)).size).toBe(1);
+    expect(both.right!.ribbons[0]!.x).toBeGreaterThanOrEqual(both.left.totalWidth);
+  });
+
+  it.each([['2', 'length'], ['20 mm', '"shift"'], [2, 'length'], ['--2 mm', 'length']])('a shift of %j is a mistake', (shift, message) => {
+    expect(checkCollection(changed(c => { c.branches['ex-army'].rows = { shift }; })).join()).toContain(message);
   });
 });

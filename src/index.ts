@@ -21,6 +21,7 @@ export type {
   FlagToken,
   DeviceToken,
   Branch,
+  BranchRows,
   Collection,
   CollectionDevice,
   CollectionRibbon,

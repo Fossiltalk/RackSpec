@@ -30,6 +30,8 @@ export interface OfficialRibbon {
   /** This ribbon's width, if it is not the usual one */
   width?: string;
   frame?: 'gold' | 'silver';
+  /** Devices that are part of the award, as in a rack */
+  devices?: string;
   stars?: { count: number; diameter: string; yarn: string };
   /** [width, color number], in the order of the collection's stripes */
   stripes?: [width: string, yarn: string][];
@@ -73,12 +75,28 @@ export function checkDesigns(file: Collection, official: OfficialDesigns): strin
   const recorded = new Set(Object.keys(ribbons));
   for (const id of own.keys()) if (!recorded.has(id)) problems.push(`${id}: there is no official record.`);
 
+  // A second code needs a record of its own only when its devices differ from the first one's
+  const devicesOf = new Map(file.ribbons.map(r => [r.id, r.devices]));
+  const checkDevices = (id: string, record: OfficialRibbon) => {
+    const devices = devicesOf.get(id) ?? '';
+    if (devices !== (record.devices ?? '')) problems.push(`${id}: the devices are "${devices}", not "${record.devices ?? ''}".`);
+  };
+  const aliases = new Set(collection.ribbons.filter(r => r.aliasOf && devicesOf.get(r.id) !== undefined).map(r => r.id));
+  for (const id of aliases) if (!recorded.has(id)) problems.push(`${id}: there is no official record of its devices.`);
+
   for (const [id, record] of Object.entries(ribbons)) {
+    if (aliases.has(id)) {
+      checkDevices(id, record);
+      if (!record.source) problems.push(`${id}: the record has no source.`);
+      if (record.stripes) problems.push(`${id}: its stripes belong in the record of the ribbon it stands for.`);
+      continue;
+    }
     const ribbon = own.get(id);
     if (!ribbon) {
       problems.push(`${id}: the collection has no such ribbon.`);
       continue;
     }
+    checkDevices(id, record);
     if (record.status === 'unsourced') {
       if (!record.reason) problems.push(`${id}: an unsourced design needs a reason.`);
       if (record.stripes) problems.push(`${id}: an unsourced design cannot have stripes.`);

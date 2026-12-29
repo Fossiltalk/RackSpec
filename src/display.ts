@@ -14,14 +14,14 @@ export function applyDisplayMode(rack: RackSpec): Row[] {
   const miniature = dm === 'mini' || dm === 'mini-full';
 
   if (miniature) {
-    warn(`Miniature medals (dm:${dm}) cannot be drawn yet, so ribbon bars are shown.`);
+    warn('DISPLAY', `Miniature medals (dm:${dm}) cannot be drawn yet, so ribbon bars are shown.`);
   } else if (ut === 'mess') {
-    warn('Mess uniforms (ut:mess) take miniature medals (dm:mini), not ribbon bars.');
+    warn('DISPLAY', 'Mess uniforms (ut:mess) take miniature medals (dm:mini), not ribbon bars.');
   }
-  if (ut === 'working') warn('Ribbons are not worn on working uniforms (ut:working).');
+  if (ut === 'working') warn('DISPLAY', 'Ribbons are not worn on working uniforms (ut:working).');
 
   if (dm === 'fav9' && ribbons.length > FAVORITE_COUNT) {
-    warn(`dm:fav9 allows up to ${FAVORITE_COUNT} ribbons, and this rack has ${ribbons.length}.`);
+    warn('DISPLAY', `dm:fav9 allows up to ${FAVORITE_COUNT} ribbons, and this rack has ${ribbons.length}.`);
   }
   return dm === 'top3' ? [ribbons.slice(0, TOP_COUNT)] : rack.leftRows;
 }

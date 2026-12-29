@@ -9,6 +9,7 @@ import type {
 import { type Registry, resolveSlug } from './registry.js';
 import { applyDisplayMode } from './display.js';
 import { suggestRibbon } from './suggest.js';
+import { DEVICE_CODES } from './device-codes.js';
 import { warn } from './warnings.js';
 
 // ─── Physical constants (at 96 dpi) ───────────────────────────────────────────
@@ -83,6 +84,11 @@ export function resolveLayout(
 ): RackLayout {
   const scaleFactor = scale / 96;
 
+  const branches = new Set([...registry.entries.values()].flatMap(entry => entry.branch));
+  if (!branches.has(rack.header.br)) {
+    warn('UNKNOWN_BRANCH', `Unknown branch "br:${rack.header.br}", so devices use the Army arrangement. Known: ${[...branches].join(', ')}.`);
+  }
+
   const left = layoutBlock(applyDisplayMode(rack), rack.header, registry, 0, 0, scaleFactor);
   let right: LayoutBlock | undefined;
 
@@ -105,7 +111,7 @@ export function resolveLayout(
  */
 export function wrapRows(rows: Row[], maxPerRow: number): Row[] {
   if (rows.every(row => row.length <= maxPerRow)) return rows;
-  warn(`A row has more than ${maxPerRow} ribbons (rw:${maxPerRow}) — re-wrapping the rack.`);
+  warn('ROW_TOO_LONG', `A row has more than ${maxPerRow} ribbons (rw:${maxPerRow}) — re-wrapping the rack.`);
   const tokens = rows.flat();
   const wrapped: Row[] = [];
   const topCount = tokens.length % maxPerRow;
@@ -195,7 +201,7 @@ function resolveRibbonVisuals(
     const entry = resolveSlug(registry, token.ref.id);
     if (!entry) {
       const suggestion = suggestRibbon(token.ref.id, registry.entries.values(), branch);
-      warn(`Unknown ribbon "${token.ref.id}", drawn as a gray bar.${suggestion ? ` Did you mean "${suggestion}"?` : ''}`);
+      warn('UNKNOWN_RIBBON', `Unknown ribbon "${token.ref.id}", drawn as a gray bar.${suggestion ? ` Did you mean "${suggestion}"?` : ''}`);
       name = `Unknown ribbon: ${token.ref.id}`;
       artwork = { stripes: [{ color: '#CCCCCC', width: 1 }] };
     } else {
@@ -217,6 +223,8 @@ function resolveRibbonVisuals(
     }
   }
 
+  warnDeviceDetails(token);
+
   let frame: 'gold' | 'silver' | undefined;
   if (explicitFrame !== null) {
     // @f:none → no frame (SPEC.md §5.1)
@@ -228,14 +236,31 @@ function resolveRibbonVisuals(
   return { artwork, frame, name };
 }
 
+/** A count or text that the device cannot show, or one it needs and lacks */
+function warnDeviceDetails(token: RibbonToken): void {
+  for (const d of token.decorations) {
+    const known = d.kind === 'device' ? DEVICE_CODES.get(d.typeCode) : undefined;
+    if (d.kind !== 'device' || !known) continue;
+    if (d.count !== undefined && !known.count) {
+      warn('DEVICE_DETAIL', `Device "${d.typeCode}" has no count, so ${d.count} was ignored.`);
+    }
+    if (d.param !== undefined && !known.text) {
+      warn('DEVICE_DETAIL', `Device "${d.typeCode}" has no text, so "${d.param}" was ignored.`);
+    }
+    if (known.needsDetail && !(known.text && d.param) && !(known.count && d.count)) {
+      warn('DEVICE_DETAIL', `Device "${d.typeCode}" needs text, such as ${d.typeCode}:3.`);
+    }
+  }
+}
+
 function warnUnauthorizedDevices(token: RibbonToken, entry: RegistryEntry): void {
   const { authorizedDevices } = entry;
   if (!authorizedDevices) return;
   const types = token.decorations.flatMap(d => (d.kind === 'device' ? [d.typeCode] : []));
   for (const type of new Set(types)) {
-    if (!authorizedDevices.includes(type)) {
+    if (DEVICE_CODES.has(type) && !authorizedDevices.includes(type)) {
       const allowed = authorizedDevices.length > 0 ? authorizedDevices.join(', ') : 'none';
-      warn(`Device "${type}" is not listed for ${entry.id} (listed: ${allowed}).`);
+      warn('UNLISTED_DEVICE', `Device "${type}" is not listed for ${entry.id} (listed: ${allowed}).`);
     }
   }
 }
@@ -278,7 +303,7 @@ export function computeDevicePositions(
     .filter((d): d is DeviceToken => d.kind === 'device')
     .flatMap(expandCount);
   if (devices.length > MAX_DEVICES) {
-    warn(`A ribbon has ${devices.length} devices — drawing ${MAX_DEVICES}.`);
+    warn('TOO_MANY_DEVICES', `A ribbon has ${devices.length} devices — drawing ${MAX_DEVICES}.`);
     devices = devices.slice(0, MAX_DEVICES);
   }
   const cx = ribbonW / 2;
@@ -316,7 +341,7 @@ function expandCount(d: DeviceToken): DeviceToken[] {
   if (!REPEATED_TYPES.has(d.typeCode) && !COUNTED_TYPES.has(d.typeCode)) return [d];
   let n = d.count ?? 1;
   if (n > MAX_REPEAT) {
-    warn(`Device count ${n} is too large — drawing ${MAX_REPEAT}.`);
+    warn('TOO_MANY_DEVICES', `Device count ${n} is too large — drawing ${MAX_REPEAT}.`);
     n = MAX_REPEAT;
   }
   // Good Conduct loops share one bar, and medal bars are drawn as one stack

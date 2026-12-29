@@ -1,3 +1,5 @@
+import type { WarningHandler } from './warnings.js';
+
 // ─── Top-level parsed structure ───────────────────────────────────────────────
 
 export interface RackSpec {
@@ -5,6 +7,10 @@ export interface RackSpec {
   header: Header;
   leftRows: Row[];
   rightRows?: Row[];
+  /** Header fields this version does not know, as "key:value". Kept so that serialize() can write them back. */
+  unknownFields?: string[];
+  /** Row blocks after the second, as written */
+  unknownBlocks?: string[];
 }
 
 // ─── Header ───────────────────────────────────────────────────────────────────
@@ -33,6 +39,8 @@ export type Row = RibbonToken[];
 export interface RibbonToken {
   ref: RibbonRef;
   decorations: Decoration[];
+  /** Decorations that could not be read, as written */
+  unknown?: string[];
 }
 
 // ─── Ribbon reference (SPEC.md §4) ──────────────────────────────────────────────────
@@ -52,9 +60,11 @@ export interface InlineStripeRef {
 export interface Stripe {
   /** Hex color: #RRGGBB */
   color: string;
-  /** Palette name the color was written as, without the $ */
+  /** Palette name the color was written as, without the $. Kept even when the name is unknown. */
   palette?: string;
-  /** Proportional width (positive integer) */
+  /** A color in a form this version does not know, as written */
+  unknownColor?: string;
+  /** Proportional width (1 to 9999) */
   width: number;
 }
 
@@ -126,8 +136,8 @@ export interface RenderOptions {
   registry?: RegistryEntry[];
   /** Pixels per inch; default 96 */
   scale?: number;
-  /** Receives each problem that does not stop rendering. Default: console.warn */
-  onWarning?: (message: string) => void;
+  /** Receives each problem that does not stop rendering, with its code. Default: console.warn */
+  onWarning?: WarningHandler;
 }
 
 // ─── Parse errors ─────────────────────────────────────────────────────────────
@@ -137,10 +147,10 @@ export type ParseErrorCode =
   | 'UNKNOWN_VERSION'
   | 'MISSING_BR'
   | 'INVALID_SLUG_CHARS'
+  | 'INVALID_STRIPE'
   | 'INVALID_STRIPE_WIDTH'
   | 'INVALID_HEX_COLOR'
-  | 'EMPTY_ROW_BLOCK'
-  | 'INVALID_DEVICE_COUNT';
+  | 'EMPTY_ROW_BLOCK';
 
 export interface ParseError {
   code: ParseErrorCode;

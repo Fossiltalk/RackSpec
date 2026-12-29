@@ -234,7 +234,7 @@ export function renderDevice(
 
     default:
       // SPEC.md §5.2 — unknown device type codes are skipped with a warning
-      warn(`Unknown device type code "${d.typeCode}" — skipping.`);
+      warn('UNKNOWN_DECORATION', `Unknown device type code "${d.typeCode}" — skipping.`);
       return '';
   }
 }

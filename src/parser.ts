@@ -16,11 +16,14 @@ import type {
 } from './types.js';
 import { RackSpecParseError } from './types.js';
 import { paletteColor } from './data/palette.js';
+import { DEVICE_CODES } from './device-codes.js';
 import { type WarningHandler, warn, withWarnings } from './warnings.js';
 
 // ─── Header field regex (SPEC.md §2) ────────────────────────────────────────────────
 
-const HEADER_FIELD_RE = /^[a-z0-9]{1,8}:[a-z0-9-]+$/;
+/** Ribbons never have a colon this early, so any part like this is a field, known or not */
+const HEADER_FIELD_RE = /^([A-Za-z0-9-]+)\s*:([^]*)$/;
+const BRANCH_RE = /^[a-z0-9-]+$/;
 const SLUG_CHARS_RE = /^[a-z0-9-]+$/;
 const HEX_COLOR_RE = /^#[0-9A-F]{6}$/;
 
@@ -55,50 +58,60 @@ function parseSpec(input: string): RackSpec {
 
   // Consume header fields until we hit a non-header token
   let i = 1;
-  const headerRaw: Record<string, string> = {};
-  while (i < tokens.length && HEADER_FIELD_RE.test(tokens[i])) {
-    const colonIdx = tokens[i].indexOf(':');
-    const key = tokens[i].slice(0, colonIdx);
-    const value = tokens[i].slice(colonIdx + 1);
-    headerRaw[key] = value;
-    i++;
+  const fields = new Map<string, string>();
+  const unknownFields: string[] = [];
+  for (; i < tokens.length; i++) {
+    const match = HEADER_FIELD_RE.exec(tokens[i]);
+    if (!match) break;
+    const key = match[1];
+    const value = match[2].trim();
+    if (HEADER_KEYS.has(key)) {
+      fields.set(key, value);
+    } else {
+      warn('UNKNOWN_FIELD', `Unknown header field "${key}:${value}" was ignored.`);
+      unknownFields.push(`${key}:${value}`);
+    }
   }
 
   // SPEC.md §2 — br is required
-  if (!headerRaw['br']) {
+  const branch = fields.get('br');
+  if (branch === undefined || !BRANCH_RE.test(branch)) {
     throw new RackSpecParseError(
       'MISSING_BR',
-      "Required header field 'br' is missing.",
+      branch === undefined
+        ? "Required header field 'br' is missing."
+        : `Header field 'br' cannot be "${branch}". It takes a-z, 0-9 and -, such as us-army.`,
     );
   }
 
-  const header = buildHeader(headerRaw);
+  const header = buildHeader(branch, fields);
 
   // Remaining tokens are row blocks separated by ';'
-  // left-breast block is tokens[i], right-breast block is tokens[i+1] (if present)
-  const leftBlockRaw = tokens[i] ?? '';
-  const rightBlockRaw = tokens[i + 1] ?? '';
+  const leftRows = parseRowBlock(tokens[i] ?? '');
+  if (leftRows.length === 0) {
+    throw new RackSpecParseError('EMPTY_ROW_BLOCK', 'The rack has no ribbons in its main rows.');
+  }
+  const rightRows = parseRowBlock(tokens[i + 1] ?? '');
 
-  if (!leftBlockRaw.trim()) {
-    throw new RackSpecParseError('EMPTY_ROW_BLOCK', 'Left-breast row block is empty.');
+  const unknownBlocks = tokens.slice(i + 2).filter(t => t.length > 0);
+  if (unknownBlocks.length > 0) {
+    warn('EXTRA_BLOCK', `Only two row blocks are supported (left and right breast), so these were ignored: "${unknownBlocks.join(';')}".`);
   }
 
-  const leftRows = parseRowBlock(leftBlockRaw);
-  const extraBlocks = tokens.slice(i + 2).filter(t => t.length > 0);
-  if (extraBlocks.length > 0) {
-    warn(`Only two row blocks are supported (left and right breast), so these were ignored: "${extraBlocks.join(';')}".`);
-  }
-
-  const rightRows = rightBlockRaw.trim() ? parseRowBlock(rightBlockRaw) : undefined;
-
-  return { version: 'rack/v1', header, leftRows, rightRows };
+  return {
+    version: 'rack/v1',
+    header,
+    leftRows,
+    rightRows: rightRows.length > 0 ? rightRows : undefined,
+    ...(unknownFields.length > 0 && { unknownFields }),
+    ...(unknownBlocks.length > 0 && { unknownBlocks }),
+  };
 }
 
 // ─── Header builder ───────────────────────────────────────────────────────────
 
-/** Accepted values per field; null means anything goes. */
-const HEADER_VALUES: Record<string, string[] | null> = {
-  br: null,
+/** Accepted values per field. `br` is checked on its own. */
+const HEADER_VALUES = {
   ut: ['service', 'dress', 'mess', 'parade', 'working', 'digital'],
   dm: ['full', 'top3', 'fav9', 'mini', 'mini-full'],
   rw: ['3', '4'],
@@ -106,24 +119,23 @@ const HEADER_VALUES: Record<string, string[] | null> = {
   sp: ['0', '1', '2'],
   tx: ['flat', 'grille'],
 };
+const HEADER_KEYS = new Set(['br', ...Object.keys(HEADER_VALUES)]);
 
-function buildHeader(raw: Record<string, string>): Header {
-  for (const [key, value] of Object.entries(raw)) {
-    const accepted = HEADER_VALUES[key];
-    if (accepted === undefined) {
-      warn(`Unknown header field "${key}:${value}" was ignored.`);
-    } else if (accepted && !accepted.includes(value)) {
-      warn(`"${key}:${value}" is not valid, so the default is used. Accepted: ${accepted.join(', ')}.`);
+function buildHeader(br: string, fields: Map<string, string>): Header {
+  for (const [key, accepted] of Object.entries(HEADER_VALUES)) {
+    const value = fields.get(key);
+    if (value !== undefined && !accepted.includes(value)) {
+      warn('INVALID_FIELD_VALUE', `"${key}:${value}" is not valid, so the default is used. Accepted: ${accepted.join(', ')}.`);
     }
   }
   return {
-    br: raw['br'] as string,
-    ut: parseUniformType(raw['ut']),
-    dm: parseDisplayMode(raw['dm']),
-    rw: raw['rw'] === '4' ? 4 : 3,
-    ra: parseRowAlignment(raw['ra']),
-    sp: parseRowSpacing(raw['sp']),
-    tx: raw['tx'] === 'flat' ? 'flat' : 'grille',
+    br,
+    ut: parseUniformType(fields.get('ut')),
+    dm: parseDisplayMode(fields.get('dm')),
+    rw: fields.get('rw') === '4' ? 4 : 3,
+    ra: parseRowAlignment(fields.get('ra')),
+    sp: parseRowSpacing(fields.get('sp')),
+    tx: fields.get('tx') === 'flat' ? 'flat' : 'grille',
   };
 }
 
@@ -149,17 +161,13 @@ function parseRowSpacing(v: string | undefined): RowSpacing {
 
 // ─── Row block / ribbon token parsing ────────────────────────────────────────
 
+/** Empty rows and ribbons, such as those a stray comma leaves, are skipped */
 function parseRowBlock(block: string): Row[] {
-  const rowStrings = block.split('|').filter(r => r.trim().length > 0);
-  if (rowStrings.length === 0) {
-    throw new RackSpecParseError('EMPTY_ROW_BLOCK', 'Row block contains no rows.');
-  }
-  return rowStrings.map(parseRow);
+  return block.split('|').map(parseRow).filter(row => row.length > 0);
 }
 
 function parseRow(rowStr: string): Row {
-  const tokenStrings = rowStr.split(',').filter(t => t.trim().length > 0);
-  return tokenStrings.map(parseRibbonToken);
+  return rowStr.split(',').filter(t => t.trim().length > 0).map(parseRibbonToken);
 }
 
 function parseRibbonToken(tokenStr: string): RibbonToken {
@@ -168,9 +176,9 @@ function parseRibbonToken(tokenStr: string): RibbonToken {
   const decorStr = tildeIdx === -1 ? '' : tokenStr.slice(tildeIdx + 1);
 
   const ref = parseRibbonRef(refStr.trim());
-  const decorations = decorStr ? parseDecorationList(decorStr) : [];
+  const { decorations, unknown } = parseDecorationList(decorStr);
 
-  return { ref, decorations };
+  return { ref, decorations, ...(unknown.length > 0 && { unknown }) };
 }
 
 // ─── Ribbon reference parsing ─────────────────────────────────────────────────
@@ -189,34 +197,34 @@ function parseRibbonRef(refStr: string): RibbonRef {
   return { kind: 'slug', id: refStr };
 }
 
+const STRIPES_RE = /^\[([^\[\]]*)\]$/;
+const STRIPE_RE = /^([^=]*[^=\s])\s*=(.*)$/;
+const STRIPE_WIDTH_RE = /^[1-9]\d{0,3}$/;
+
 function parseInlineStripeSpec(spec: string): { kind: 'inline'; stripes: Stripe[] } {
-  // Strip surrounding [ ]
-  const inner = spec.slice(1, spec.endsWith(']') ? spec.length - 1 : spec.length);
-  const stripeStrings = inner.split('_');
-  const stripes: Stripe[] = [];
-
-  for (const s of stripeStrings) {
-    const eqIdx = s.indexOf('=');
-    if (eqIdx === -1) {
-      // Malformed — skip with warning
-      warn(`Skipping malformed stripe token "${s}" in inline spec.`);
-      continue;
+  const inner = STRIPES_RE.exec(spec)?.[1];
+  if (inner === undefined) {
+    throw new RackSpecParseError('INVALID_STRIPE', `"${spec}" is not a list of stripes. It must start with [ and end with ].`);
+  }
+  const stripes = inner.split('_').map(text => {
+    const match = STRIPE_RE.exec(text.trim());
+    if (!match) {
+      throw new RackSpecParseError('INVALID_STRIPE', `Invalid stripe "${text}" in "${spec}". A stripe is written color=width.`);
     }
-    const colorRef = s.slice(0, eqIdx);
-    const widthStr = s.slice(eqIdx + 1);
-    const width = parseInt(widthStr, 10);
-
-    if (!Number.isInteger(width) || width <= 0) {
+    const colorRef = match[1];
+    const widthStr = match[2].trim();
+    if (!STRIPE_WIDTH_RE.test(widthStr)) {
       throw new RackSpecParseError(
         'INVALID_STRIPE_WIDTH',
-        `Invalid stripe width "${widthStr}" in inline spec.`,
+        `Invalid stripe width "${widthStr}" in "${spec}". Widths are whole numbers from 1 to 9999.`,
       );
     }
-
     const color = resolveColorRef(colorRef, spec);
-    const palette = colorRef.startsWith('$') ? colorRef.slice(1) : '';
-    stripes.push(paletteColor(palette) ? { color, palette, width } : { color, width });
-  }
+    const width = Number(widthStr);
+    if (colorRef.startsWith('$')) return { color, palette: colorRef.slice(1), width };
+    if (colorRef.startsWith('#')) return { color, width };
+    return { color, unknownColor: colorRef, width };
+  });
 
   return { kind: 'inline', stripes };
 }
@@ -226,7 +234,7 @@ function resolveColorRef(ref: string, context: string): string {
     const name = ref.slice(1);
     const entry = paletteColor(name);
     if (!entry) {
-      warn(`Unknown palette color "${name}" in "${context}". Falling back to #CCCCCC.`);
+      warn('UNKNOWN_COLOR', `Unknown palette color "${name}" in "${context}". Falling back to #CCCCCC.`);
       return '#CCCCCC';
     }
     return entry;
@@ -240,110 +248,80 @@ function resolveColorRef(ref: string, context: string): string {
     }
     return ref;
   }
-  warn(`Unrecognized color reference "${ref}" in "${context}". Falling back to #CCCCCC.`);
+  warn('UNKNOWN_COLOR', `Unrecognized color reference "${ref}" in "${context}". Falling back to #CCCCCC.`);
   return '#CCCCCC';
 }
 
 // ─── Decoration list parsing ──────────────────────────────────────────────────
 
-function parseDecorationList(decorStr: string): Decoration[] {
-  const parts = decorStr.split('.');
-  return parts
-    .filter(p => p.trim().length > 0)
-    .map(p => parseDecorationToken(p.trim()))
-    .filter((d): d is Decoration => d !== null);
+function parseDecorationList(decorStr: string): { decorations: Decoration[]; unknown: string[] } {
+  const decorations: Decoration[] = [];
+  const unknown: string[] = [];
+  for (const token of decorStr.split('.').map(p => p.trim())) {
+    if (token === '') continue;
+    const decoration = parseFlagToken(token) ?? parseDeviceToken(token);
+    if (decoration) {
+      decorations.push(decoration);
+    } else {
+      warn('UNKNOWN_DECORATION', `Could not read decoration "${token}" — skipping.`);
+      unknown.push(token);
+    }
+  }
+  return { decorations, unknown };
 }
 
-function parseDecorationToken(token: string): Decoration | null {
-  if (token.startsWith('@')) {
-    return parseFlagToken(token);
-  }
-  return parseDeviceToken(token);
-}
+const FLAG_RE = /^@f:(gold|silver|none)$/;
 
 function parseFlagToken(token: string): FlagToken | null {
-  // Format: @key:value
-  const colonIdx = token.indexOf(':');
-  if (colonIdx === -1) {
-    warn(`Malformed flag token "${token}" — skipping.`);
-    return null;
-  }
-  const key = token.slice(1, colonIdx);
-  const value = token.slice(colonIdx + 1);
-
-  if (key !== 'f') {
-    // SPEC.md §5.1 — unknown flag keys are skipped with a warning
-    warn(`Unknown flag key "@${key}" — skipping.`);
-    return null;
-  }
-
-  if (value !== 'gold' && value !== 'silver' && value !== 'none') {
-    warn(`Unknown @f value "${value}" — skipping.`);
-    return null;
-  }
-
-  return { kind: 'flag', key: 'f', value: value as 'gold' | 'silver' | 'none' };
+  const match = FLAG_RE.exec(token);
+  return match && { kind: 'flag', key: 'f', value: match[1] as FlagToken['value'] };
 }
 
-// Type codes that carry a material code suffix per SPEC.md §5.2.
-// Listed longest-first so prefix matching tries the most specific match first.
-const TYPE_CODES_WITH_MATERIAL = ['stc', 'olc', 'hg', 'knt', 'st'] as const;
-const MATERIAL_CODE_RE = /^[bsgw]$/;
+// Codes that can carry a material letter, longest first so that "stc" is tried before "st"
+const CODES_WITH_MATERIAL = [...DEVICE_CODES]
+  .filter(([, device]) => device.material)
+  .map(([code]) => code)
+  .sort((a, b) => b.length - a.length);
 
-// Parameterized device regex (type-code:param[@pos])
-const PARAM_DEVICE_RE = /^([a-z]{2,4}):([A-Za-z0-9-]+)(?:@([clr]))?$/;
-// Simple device regex (no material extraction — for known codes like vd, arr, mid, etc.)
-const SIMPLE_DEVICE_RE = /^([a-z]{2,4})(\d*)(?:@([clr]))?$/;
+const TEXT_DEVICE_RE = /^([a-z]{2,12}):([A-Za-z0-9-]+)(?:@([clr]))?$/;
+const MATERIAL_DEVICE_RE = new RegExp(`^(${CODES_WITH_MATERIAL.join('|')})([bsgw]?)([1-9]\\d*)?(?:@([clr]))?$`);
+const PLAIN_DEVICE_RE = /^([a-z]{2,12})([1-9]\d*)?(?:@([clr]))?$/;
+
+const MAX_COUNT = 9999;
+
+function readCount(digits: string | undefined): number | undefined {
+  if (!digits) return undefined;
+  if (Number(digits) <= MAX_COUNT) return Number(digits);
+  warn('TOO_MANY_DEVICES', `Device count ${digits} is too large, so it was read as ${MAX_COUNT}.`);
+  return MAX_COUNT;
+}
 
 function parseDeviceToken(token: string): DeviceToken | null {
-  const pos = extractPosOverride(token);
-  // Remove @pos suffix for inner parsing
-  const inner = pos ? token.slice(0, token.lastIndexOf('@' + pos)) : token;
-
-  // 1. Parameterized devices: type:param
-  const paramMatch = PARAM_DEVICE_RE.exec(inner);
-  if (paramMatch) {
-    const [, typeCode, param, posInner] = paramMatch;
-    return { kind: 'device', typeCode, param, pos: (pos ?? posInner ?? undefined) as 'c'|'l'|'r'|undefined };
+  const withText = TEXT_DEVICE_RE.exec(token);
+  if (withText) {
+    const [, typeCode, param, pos] = withText;
+    return { kind: 'device', typeCode, param, pos: pos as DeviceToken['pos'] };
   }
 
-  // 2. Devices with a material code suffix (longest type-code prefix wins)
-  for (const prefix of TYPE_CODES_WITH_MATERIAL) {
-    if (inner.startsWith(prefix)) {
-      const rest = inner.slice(prefix.length);
-      if (rest.length === 0 || MATERIAL_CODE_RE.test(rest[0]) || /\d/.test(rest[0])) {
-        const material = (rest.length > 0 && MATERIAL_CODE_RE.test(rest[0])) ? rest[0] : undefined;
-        const countStr = material ? rest.slice(1) : rest;
-        if (countStr.length > 0 && !/^\d+$/.test(countStr)) break; // digits only after material
-        const count = countStr ? parseInt(countStr, 10) : undefined;
-        if (count !== undefined && (count < 1 || !Number.isInteger(count))) {
-          warn(`Invalid device count "${countStr}" in "${token}" — skipping.`);
-          return null;
-        }
-        return { kind: 'device', typeCode: prefix, material: material as 'b'|'s'|'g'|'w'|undefined, count, pos };
-      }
-    }
+  const withMaterial = MATERIAL_DEVICE_RE.exec(token);
+  if (withMaterial) {
+    const [, typeCode, material, count, pos] = withMaterial;
+    return {
+      kind: 'device',
+      typeCode,
+      material: (material || undefined) as DeviceToken['material'],
+      count: readCount(count),
+      pos: pos as DeviceToken['pos'],
+    };
   }
 
-  // 3. Simple devices (vd, cd, rd, od, md, arr, mid) — no material, optional count
-  const simpleMatch = SIMPLE_DEVICE_RE.exec(inner);
-  if (simpleMatch) {
-    const [, typeCode, countStr, posInner] = simpleMatch;
-    const count = countStr ? parseInt(countStr, 10) : undefined;
-    if (count !== undefined && (count < 1 || !Number.isInteger(count))) {
-      warn(`Invalid device count "${countStr}" in "${token}" — skipping.`);
-      return null;
-    }
-    return { kind: 'device', typeCode, count, pos: (pos ?? posInner ?? undefined) as 'c'|'l'|'r'|undefined };
+  // Codes this version does not know are read too, so that they can be written back
+  const plain = PLAIN_DEVICE_RE.exec(token);
+  if (plain) {
+    const [, typeCode, count, pos] = plain;
+    return { kind: 'device', typeCode, count: readCount(count), pos: pos as DeviceToken['pos'] };
   }
-
-  warn(`Could not parse device token "${token}" — skipping.`);
   return null;
-}
-
-function extractPosOverride(token: string): 'c' | 'l' | 'r' | undefined {
-  const m = /@([clr])$/.exec(token);
-  return m ? (m[1] as 'c' | 'l' | 'r') : undefined;
 }
 
 // ─── Base64url decode (SPEC.md §1.1) ─────────────────────────────────────────────────
@@ -353,7 +331,7 @@ function maybeDecodeBase64url(input: string): string {
   try {
     // base64url → base64
     const b64 = input.replace(/-/g, '+').replace(/_/g, '/');
-    const decoded = atob(b64);
+    const decoded = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
     if (decoded.startsWith('rack/v')) return decoded;
   } catch {
     // not base64 — treat as raw

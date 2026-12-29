@@ -27,7 +27,7 @@ It builds itself when installed, which needs Node 22.18 or later.
 import { render } from 'rackspec';
 
 const svg = render('rack/v1;br:us-army;army-bsm~olcb1,army-ph', {
-  onWarning: message => console.log(message),
+  onWarning: (message, code) => console.log(code, message),
 });
 ```
 
@@ -46,6 +46,7 @@ unknown ribbon code, go to `onWarning` and the rack is still drawn.
 ## Documentation
 
 - [SPEC.md](SPEC.md): the RackSpec v1 format
+- [conformance/](conformance/README.md): test cases for a reader in any language
 - [specifications/](specifications/README.md): the official ribbon designs that the drawings must match
 
 ## Development

@@ -707,6 +707,10 @@ function miniSVG(ribbon, w, h) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">${artwork}</svg>`;
 }
 
+function escapeHTML(text) {
+  return text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+}
+
 // Ribbon lookup
 const ribbonMap = new Map(ALL_RIBBONS.map(r => [r.id, r]));
 
@@ -729,6 +733,7 @@ const state = {
   blocks: { left: [], right: [] },
   activeBlock: 'left',  // where clicked ribbons go
   selected: null,       // { block, rowIdx, colIdx }
+  unknown: {},          // parts of an imported rack that this version does not know, kept for export
 };
 
 function generateDSL() {
@@ -741,6 +746,7 @@ function generateDSL() {
     header: state.header,
     leftRows,
     rightRows: rightRows.length > 0 ? rightRows : undefined,
+    ...state.unknown,
   });
 }
 
@@ -968,7 +974,7 @@ function renderDeviceEditor() {
   }));
   const listed = fields.filter(f => f.listed);
   const others = fields.filter(f => !f.listed);
-  const unlisted = unlistedDevices(decorations).map(serializeDecoration);
+  const unlisted = [...unlistedDevices(decorations).map(serializeDecoration), ...(ribbon.unknown ?? []).map(escapeHTML)];
 
   body.innerHTML = `
     <div class="de-ribbon-name">${ribbonName(ref)}</div>
@@ -1125,6 +1131,7 @@ function importDSL(dslString) {
 
   state.header = parsed.header;
   state.blocks = { left: parsed.leftRows, right: parsed.rightRows ?? [] };
+  state.unknown = { unknownFields: parsed.unknownFields, unknownBlocks: parsed.unknownBlocks };
   state.activeBlock = 'left';
   state.selected = null;
 

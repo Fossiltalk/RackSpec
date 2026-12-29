@@ -13,7 +13,7 @@ export function loadRegistry(entries: RegistryEntry[]): Registry {
   const map = new Map<string, RegistryEntry>();
   for (const entry of entries) {
     if (!entry.id || !entry.name || !entry.branch || !entry.stripes) {
-      warn(`Registry entry missing required fields — skipping: ${JSON.stringify(entry)}`);
+      warn('INVALID_REGISTRY_ENTRY', `Registry entry missing required fields — skipping: ${JSON.stringify(entry)}`);
       continue;
     }
     if (map.has(entry.id)) {
@@ -28,7 +28,7 @@ export function mergeRegistry(base: Registry, overrides: RegistryEntry[]): Regis
   const merged = new Map(base.entries);
   for (const entry of overrides) {
     if (!entry.id || !entry.name || !entry.branch || !entry.stripes) {
-      warn(`Override registry entry missing required fields — skipping: ${JSON.stringify(entry)}`);
+      warn('INVALID_REGISTRY_ENTRY', `Override registry entry missing required fields — skipping: ${JSON.stringify(entry)}`);
       continue;
     }
     merged.set(entry.id, entry);
@@ -52,7 +52,7 @@ export function resolveStripeColor(color: string): string {
   const name = String(color);
   const hex = name.startsWith('$') ? paletteColor(name.slice(1)) : name;
   if (hex !== undefined && HEX_COLOR_RE.test(hex)) return hex;
-  warn(`Unknown color "${name}" in a ribbon, so #CCCCCC is used. Colors are #RRGGBB or a palette name such as $white.`);
+  warn('UNKNOWN_COLOR', `Unknown color "${name}" in a ribbon, so #CCCCCC is used. Colors are #RRGGBB or a palette name such as $white.`);
   return '#CCCCCC';
 }
 

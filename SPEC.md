@@ -2,6 +2,9 @@
 
 RackSpec describes a military ribbon rack as one line of text. This document defines version 1.
 
+Sections 1 to 5 and 7 define the text, so that anyone can write a reader for it. The shared test cases in
+[conformance/](conformance/README.md) check that two readers agree.
+
 The original specification was lost. This one was rebuilt from the code and its tests, and
 `tests/docs.test.ts` keeps the two in step. Where the code does not show what was intended, the
 text carries a mark such as **[Q2]**. Those questions are listed in [section 10](#10-open-questions).
@@ -26,17 +29,84 @@ rack/v1;br:us-army;rw:3;army-msm|army-bsm~olcb1.vd,army-ph,army-arcom;army-puc
 | `~` | a ribbon from its decorations |
 | `.` | decorations on one ribbon |
 
-The version must come first and must be exactly `rack/v1`. Spaces around parts, ribbons and
-decorations are ignored. The header and the main rows are required; the right-breast rows are not.
+The version must come first and must be exactly `rack/v1`. Spaces, tabs and line breaks around
+fields, ribbons, stripes and decorations are ignored. Empty rows and ribbons, such as a stray comma
+leaves, are skipped. The header and the main rows are required; the right-breast rows are not.
 
 ### 1.1 Base64url
 
 The whole string may be base64url-encoded, for use in links. Text that does not start with
-`rack/v` is decoded first, and used if the result does. Padding is optional.
+`rack/v` is decoded first, as UTF-8, and used if the result does. Padding is optional.
+
+### 1.2 Grammar
+
+This is the whole syntax, in the notation of the [XML specification](https://www.w3.org/TR/xml/#sec-notation).
+Text that does not match it is an error (see section 7).
+
+```ebnf
+rack       ::= s "rack/v1" s (";" s field s)* (";" rows)+
+field      ::= key s ":" [^;]*
+key        ::= [A-Za-z0-9-]+
+
+rows       ::= row ("|" row)*
+row        ::= ribbon ("," ribbon)*
+ribbon     ::= s | s (code | stripes) s ("~" list)?
+code       ::= [a-z0-9-]+
+
+stripes    ::= "[" stripe ("_" stripe)* "]"
+stripe     ::= s color s "=" s width s
+color      ::= hex | other
+hex        ::= "#" digit digit digit digit digit digit
+digit      ::= [0-9A-F]
+other      ::= [^#x23#x20#x9#xD#xA=_;|,~#x5B#x5D] [^=_;|,~#x5B#x5D]*
+width      ::= [1-9] [0-9]? [0-9]? [0-9]?
+
+list       ::= decoration ("." decoration)*
+decoration ::= [^;|,.]*
+s          ::= [#x20#x9#xD#xA]*
+```
+
+A part is a field when it starts with a key and a colon. The first part that does not ends the
+header, and every part after it is a block of rows.
+
+A decoration can be any text, so that later versions can add new kinds. This version knows:
+
+```ebnf
+frame      ::= "@f:" ("gold" | "silver" | "none")
+device     ::= type material? count? position? | type ":" text position?
+type       ::= [a-z] [a-z]+
+material   ::= [bsgw]
+count      ::= [1-9] [0-9]*
+text       ::= [A-Za-z0-9-]+
+position   ::= "@" [clr]
+```
+
+Only the types that list materials in 5.2 take a material letter. Where a code can be read in two
+ways, the longest type wins: `stcb2` is two bronze `stc`, not an `st`. A type has at most 12 letters.
+
+### 1.3 Later additions
+
+Version 1 has no minor versions. It grows by adding header fields, field values, ribbon codes, color
+names and decorations, and an older reader draws what it knows:
+
+| It meets | It does |
+| --- | --- |
+| An unknown field or decoration | Skips it, with a warning |
+| An unknown value of a known field | Uses the default, with a warning |
+| An unknown ribbon code | Draws a gray bar, with a warning |
+| An unknown color | Draws `#CCCCCC`, with a warning |
+| A row block after the second | Skips it, with a warning |
+
+- A change that an older reader would draw wrongly, rather than incompletely, needs `rack/v2`.
+- A program that reads a rack and writes it again keeps the unknown fields, decorations, color names
+  and row blocks. Only an unknown value of a known field becomes the default.
+- Field names and ribbon codes that start with `x-` are for private use. The format will never define one.
+- A new device type must not look like a known type with a material letter, such as `stb`.
 
 ## 2. Header
 
-Each field is `key:value`, in lowercase. Fields can come in any order, before the first row.
+Each field is `key:value`. The keys and values below are in lowercase. Fields can come in any order,
+before the first row.
 
 | Field | Meaning | Values | Default |
 | --- | --- | --- | --- |
@@ -48,13 +118,13 @@ Each field is `key:value`, in lowercase. Fields can come in any order, before th
 | `sp` | Space between rows: none, 1/8 inch or 1/4 inch **[Q3]** | `0`, `1`, `2` | `0` |
 | `tx` | Texture: smooth or woven | `flat`, `grille` | `grille` |
 
-A value that is not listed
-gives a warning and the default is used. An unknown field gives a warning and is ignored. If a
-field appears twice, the last one counts.
+A value that is not listed gives a warning and the default is used. An unknown field gives a warning
+and is ignored. If a known field appears twice, the last one counts.
 
 ### 2.1 Branch codes
 
-`br` accepts any value made of `a-z`, `0-9` and `-` **[Q4]**. It affects two things:
+`br` accepts any value made of `a-z`, `0-9` and `-`. A value that no ribbon in the registry lists,
+such as the typo `us-nvy`, gives a warning. The branch affects two things:
 
 - `us-navy`, `us-usmc` and `us-uscg` arrange devices in the naval style. All others use the Army
   style (see 5.3).
@@ -116,7 +186,7 @@ to right:
 rack/v1;br:us-army;[$imperial-blue=4_#FFFFFF=1_$old-glory-red=4_#FFFFFF=1_$imperial-blue=4]~stcb1
 ```
 
-Widths are whole numbers above zero, and only their proportions matter. For a real ribbon, use
+Widths are whole numbers from 1 to 9999, and only their proportions matter. For a real ribbon, use
 64ths of an inch, adding up to 88 (1 3/8 inches).
 
 ### 4.3 Colors
@@ -133,7 +203,8 @@ Decorations follow `~` and are separated by `.`. They are either a frame or a de
 
 `@f:gold`, `@f:silver` or `@f:none` sets the frame around a ribbon. Without it, the ribbon gets the
 frame given in the registry, such as gold for an Army unit award. `@f:none` removes that frame.
-Any other `@` flag is skipped with a warning.
+If there are several, the last one
+counts. Any other `@` flag is skipped with a warning.
 
 ### 5.2 Devices
 
@@ -146,7 +217,8 @@ A device is written in one of these ways, and can end in a position (see 5.3):
 | type, `:`, text | `num:3` | the numeral 3 |
 
 Materials are `b` bronze, `s` silver, `g` gold and `w` white. Material and count can be left out.
-A device is drawn once unless it has a count, up to 10 times. See 7.1 for the limits.
+A device is drawn once unless it has a count, up to 10 times. See 7.1 for the limits. A
+count or text that the device cannot use is ignored with a warning.
 
 | Code | Device | Materials | Default | Count or text |
 | --- | --- | --- | --- | --- |
@@ -161,7 +233,7 @@ A device is drawn once unless it has a count, up to 10 times. See 7.1 for the li
 | `od` | O **[Q6]** | | | |
 | `md` | M, mobilized | | | |
 | `num` | Numeral | | | text, or a count such as `num3` |
-| `dsk` | Round disk with a number, such as years of service | | | text |
+| `dsk` | Round disk with a number, such as years of service | | | text, or a count such as `dsk30` |
 | `arr` | Arrowhead | | | |
 | `clsp` | Clasp with text | | | text |
 | `ros` | Rosette **[Q6]** | | | |
@@ -169,7 +241,8 @@ A device is drawn once unless it has a count, up to 10 times. See 7.1 for the li
 | `mbr` | Medal bars **[Q6]** | | | count |
 
 Text uses only letters, digits and `-`. A device that cannot be read, or whose code is unknown, is
-skipped with a warning. A device the registry does not list for that ribbon is still drawn, with a
+skipped with a warning. `num`, `dsk` and `clsp` also give a warning when they have no text or
+count. A device the registry does not list for that ribbon is still drawn, with a
 warning.
 
 ### 5.3 Device positions
@@ -202,6 +275,7 @@ The result is one SVG. Sizes below are at the default scale of 96 pixels per inc
 | Good Conduct clasp `knt`, height | 12 | 1/8 |
 
 - Ribbons in a row are 2 pixels apart, and the two blocks 20 pixels apart.
+- Devices are 3 pixels apart, and at least 3 pixels from the ends of the ribbon.
 - One framed ribbon in a block widens all its columns, so that they stay aligned.
 - Each ribbon is a group labeled with its name, for screen readers.
 - The drawing uses no document-wide IDs, so several racks can share a page.
@@ -218,16 +292,35 @@ An error stops the rack from being drawn. It is a `RackSpecParseError` with one 
 | Code | Cause | Example |
 | --- | --- | --- |
 | `UNKNOWN_VERSION` | Does not start with `rack/v1` | `rack/v2;br:us-army;army-bsm` |
-| `MISSING_BR` | No `br` field | `rack/v1;army-bsm` |
-| `EMPTY_ROW_BLOCK` | No main rows | `rack/v1;br:us-army` |
+| `MISSING_BR` | No `br` field, or one with characters it cannot have | `rack/v1;army-bsm` |
+| `EMPTY_ROW_BLOCK` | No ribbons in the main rows | `rack/v1;br:us-army` |
 | `INVALID_SLUG_CHARS` | A character that ribbon codes cannot have | `rack/v1;br:us-army;Army_BSM` |
-| `INVALID_STRIPE_WIDTH` | A stripe width that is not above zero | `rack/v1;br:us-army;[$white=0]` |
+| `INVALID_STRIPE` | Brackets that do not match, or a stripe that is not `color=width` | `rack/v1;br:us-army;[$white]` |
+| `INVALID_STRIPE_WIDTH` | A stripe width that is not a whole number from 1 to 9999 | `rack/v1;br:us-army;[$white=0]` |
 | `INVALID_HEX_COLOR` | A color that is not uppercase `#RRGGBB` | `rack/v1;br:us-army;[#ffffff=1]` |
 
-One more code, `TOO_LONG`, is for a rack over the length in 7.1.
+One more code, `TOO_LONG`, is for a rack over the length in 7.1. When a rack has several errors,
+the length is checked first, then the version, `br`, and the rows from left to right.
 
 Every other problem is a warning. The rack is still drawn, and the message goes to the `onWarning`
-option, or to the console without one.
+option with its code, or to the console without one. The wording of a message can change, but its code
+does not:
+
+| Warning | Cause |
+| --- | --- |
+| `UNKNOWN_FIELD` | A header field that is not in section 2 |
+| `INVALID_FIELD_VALUE` | A value that its field does not list |
+| `EXTRA_BLOCK` | A row block after the second |
+| `UNKNOWN_COLOR` | A color that is not hex or in the palette |
+| `UNKNOWN_DECORATION` | A decoration that cannot be read, or a device type that is not in 5.2 |
+| `DEVICE_DETAIL` | A count or text that the device cannot use, or that it needs and lacks |
+| `UNLISTED_DEVICE` | A device the registry does not list for that ribbon |
+| `UNKNOWN_RIBBON` | A ribbon code that is not in the registry |
+| `UNKNOWN_BRANCH` | A branch that no ribbon in the registry lists |
+| `ROW_TOO_LONG` | A row longer than `rw`, so the block was wrapped again |
+| `TOO_MANY_DEVICES` | More devices than 7.1 allows |
+| `DISPLAY` | A rack that does not suit its display mode or uniform |
+| `INVALID_REGISTRY_ENTRY` | An added ribbon without its required properties |
 
 ### 7.1 Limits
 
@@ -235,8 +328,8 @@ Racks often arrive in links, so a short text must not be able to freeze the page
 
 | Limit | Most | Beyond it |
 | --- | --- | --- |
-| Length of the rack, after base64url decoding | 10,000 characters | `TOO_LONG` error |
-| Count of one device | 10 | 10 are drawn, with a warning |
+| Length of the rack, after base64url decoding | 10,000 characters (UTF-16 code units) | `TOO_LONG` error |
+| Count of one device | 10 | 10 are drawn, with a warning. A count above 9999 is read as 9999 |
 | Devices on one ribbon | 20 | The first 20 are drawn, with a warning |
 
 ## 8. Registry entries
@@ -280,8 +373,6 @@ These points are described as the code behaves today. The intent behind them nee
 - **Q2.** How do `mini` and `mini-full` differ? The Navy lets the wearer choose the five senior
   medals or all of them, which may be the difference.
 - **Q3.** Are 1/8 and 1/4 inch the intended row spacings for `sp:1` and `sp:2`?
-- **Q4.** Should `br` be limited to a fixed list? Today a typo such as `us-nvy` gives no warning and
-  uses the Army device style.
 - **Q5.** Is the second block meant only for the right breast?
 - **Q6.** What are `od`, `ros`, `mid` and `mbr` for? No built-in ribbon lists them.
   Three or more medal bars run off the ribbon, so `mbr` also needs a design.

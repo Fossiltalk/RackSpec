@@ -2,15 +2,17 @@ import type { Decoration, RackSpec, RibbonRef, RibbonToken, Row } from './types.
 
 /**
  * Writes a rack as a RackSpec string: the reverse of parse(). Parsing the result gives the
- * same rack back, including the parts this version does not know. Display mode, spacing and texture are left out when they are the default.
+ * same rack back, including the parts this version does not know. Display mode, spacing, texture
+ * and ribbon widths are left out when they are the default.
  */
 export function serialize(rack: RackSpec): string {
-  const { br, ut, dm, rw, ra, sp, tx } = rack.header;
+  const { br, ut, dm, rw, ra, sp, tx, wd } = rack.header;
   const parts: string[] = [rack.version, `br:${br}`, `ut:${ut}`];
   if (dm !== 'full') parts.push(`dm:${dm}`);
   parts.push(`rw:${rw}`, `ra:${ra}`);
   if (sp !== 0) parts.push(`sp:${sp}`);
   if (tx !== 'grille') parts.push(`tx:${tx}`);
+  if (wd === 'even') parts.push('wd:even');
   parts.push(...(rack.unknownFields ?? []));
   parts.push(serializeRows(rack.leftRows));
   const unknownBlocks = rack.unknownBlocks ?? [];

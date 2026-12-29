@@ -2,7 +2,7 @@
   "format": "rack-collection/v1",
   "id": "pl",
   "name": "Poland",
-  "ribbon": {"width": "35 mm", "height": "9 mm", "gap": "0 mm"},
+  "ribbon": {"width": "35 mm", "height": "9 mm", "gap": "0 mm", "evenWidth": "35 mm"},
   "colors": {
     "pl-gilt-braid": {"hex": "#C5A028", "note": "złoty galonik under a class II rosette, estimated"},
     "pl-silver-braid": {"hex": "#A8A9AD", "note": "srebrny galonik under a class II rosette, estimated"},
@@ -38,7 +38,7 @@
     "pl-army": {
       "name": "Polish Land Forces",
       "deviceStyle": "row",
-      "rows": {"length": 3, "short": "bottom", "shift": "-2 mm", "lapel": [2]},
+      "rows": {"length": 3, "short": "bottom", "shift": "-2 mm", "edge": "right", "lapel": [2]},
       "groups": [
         {"name": "Order of Polonia Restituta", "awards": ["pl-polonia-restituta-1", "pl-polonia-restituta-2", "pl-polonia-restituta-3", "pl-polonia-restituta-4", "pl-polonia-restituta-5"]},
         {"name": "Order of the Cross of Independence", "awards": ["pl-independence-cross-1", "pl-independence-cross-2"]},

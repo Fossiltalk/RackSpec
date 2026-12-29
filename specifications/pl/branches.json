@@ -4,6 +4,7 @@
     "rowLength": 3,
     "shortRow": "bottom",
     "rowShift": "-2",
+    "edge": "right",
     "lapel": [2],
     "groups": [
       {"name": "Order of Polonia Restituta", "awards": ["pl-polonia-restituta-1", "pl-polonia-restituta-2", "pl-polonia-restituta-3", "pl-polonia-restituta-4", "pl-polonia-restituta-5"]},

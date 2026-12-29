@@ -107,6 +107,11 @@ export function checkDrawing(written: Collection, official: OfficialDesigns): st
       const [first, second] = rowsOf(`rw:2;${blank},${blank}`)[0] as [number, number];
       if (Math.abs(second - first - width - length(gap)) > 1.01) problems.push(`${code}: the gap is drawn ${(second - first - width).toFixed(1)} pixels wide, not ${length(gap).toFixed(1)}.`);
     }
+    const even = record?.evenWidth ?? dimensions.evenWidth;
+    if (even !== undefined) {
+      const drawn = Number(draw(`rack/v1;br:${code};tx:flat;rw:1;wd:even;${blank}`).match(/<rect [^>]*width="([\d.]+)" height="[\d.]+" fill="#FFFFFF"/)?.[1]);
+      if (!(Math.abs(drawn - length(even)) < 0.52)) problems.push(`${code}: a ribbon in a rack of one width is drawn ${drawn} pixels wide, not ${length(even).toFixed(2)}.`);
+    }
     const { lapel } = record ?? {};
     if (lapel) {
       const perRow = Math.max(4, ...lapel);

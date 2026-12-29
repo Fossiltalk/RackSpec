@@ -97,6 +97,10 @@ export function resolveLayout(
     warn('UNKNOWN_BRANCH', `Unknown branch "br:${rack.header.br}", so devices are arranged in one row. Known: ${[...branches].join(', ')}.`);
   }
 
+  if (rack.header.wd === 'even' && registry.branches.has(rack.header.br) && !registry.branches.get(rack.header.br)!.size.evenWidth) {
+    warn('INVALID_FIELD_VALUE', `"br:${rack.header.br}" has no one width for all ribbons, so "wd:even" does nothing.`);
+  }
+
   const left = layoutBlock(applyDisplayMode(rack), rack.header, registry, 0, 0, scaleFactor, true);
   let right: LayoutBlock | undefined;
 
@@ -123,6 +127,42 @@ export function wrapRows(rows: Row[], maxPerRow: number, shortRow?: 'top' | 'bot
   return fillRows(rows.flat(), maxPerRow, shortRow, upper);
 }
 
+interface EdgeRow {
+  width: number;
+  count: number;
+  isFull: boolean;
+  /** Where the rack puts it if it is short. Without one, it is centered. */
+  side?: 'left' | 'right';
+  lift: number;
+}
+
+/**
+ * Lines the full rows up on one side, each shifted from the one below it, so that this side of the rack is a
+ * straight line however wide the ribbons are. Short rows follow the row next to them (SPEC.md §9.3).
+ */
+function alongEdge(rows: EdgeRow[], edge: 'left' | 'right', leastWidth: number): { starts: number[]; totalWidth: number } {
+  const most = Math.max(...rows.map(row => row.count));
+  const isOnEdge = (row: EdgeRow) => row.isFull || row.side === edge;
+  // A rack with only short rows has its longest ones in place of full rows
+  const lined = rows.some(isOnEdge) ? rows.map(isOnEdge) : rows.map(row => row.count === most);
+  const starts = rows.map(row => (edge === 'right' ? -row.width : 0) + row.lift);
+
+  const follow = (i: number, next: number) => {
+    const [row, other] = [rows[i]!, rows[next]!];
+    const spare = other.width - row.width;
+    if (row.side) starts[i] = starts[next]! + (row.side === 'right' ? spare : 0) + row.lift - other.lift;
+    else starts[i] = starts[next]! + spare / 2;
+  };
+  const first = lined.indexOf(true);
+  for (let i = first - 1; i >= 0; i--) follow(i, i + 1);
+  for (let i = first + 1; i < rows.length; i++) if (!lined[i]) follow(i, i - 1);
+
+  const left = Math.min(...starts);
+  const used = Math.max(...rows.map((row, i) => starts[i]! + row.width)) - left;
+  const totalWidth = Math.ceil(Math.max(used, leastWidth));
+  return { starts: starts.map(x => Math.round(x - left + (totalWidth - used) / 2)), totalWidth };
+}
+
 function layoutBlock(
   inputRows: Row[],
   header: RackSpec['header'],
@@ -134,7 +174,9 @@ function layoutBlock(
 ): LayoutBlock {
   const ribbons: LayoutRibbon[] = [];
   const branch = registry.branches.get(header.br);
-  const size = branch?.size ?? US_SIZE;
+  const ownSize = branch?.size ?? US_SIZE;
+  const even = header.wd === 'even' ? ownSize.evenWidth : undefined;
+  const size = even === undefined ? ownSize : { ...ownSize, width: even };
   const px = (inches: number, extra = 0) => Math.round((inches * 96 + extra) * scaleFactor);
   const rh = px(size.height);
   const frameH = px(size.height, FRAME_H - RIBBON_H);
@@ -149,7 +191,7 @@ function layoutBlock(
     row.map(token => {
       const visuals = resolveRibbonVisuals(token, registry, header.br);
       const { entry } = visuals;
-      const own = entry?.width !== undefined && (entry.collection === undefined || entry.collection === branch?.collection);
+      const own = even === undefined && entry?.width !== undefined && (entry.collection === undefined || entry.collection === branch?.collection);
       const inches = own ? entry!.width! : size.width;
       return { token, visuals, own, width: px(inches, visuals.frame ? FRAME_W - RIBBON_W : 0) };
     }),
@@ -167,7 +209,17 @@ function layoutBlock(
   // Each row is a step to the side of the one below it. The whole block stays right of offsetX.
   const step = (branch?.rowShift ?? 0) * 96 * scaleFactor * (isMain ? 1 : 0);
   const lift = (rowIdx: number) => Math.round(step >= 0 ? step * (rows.length - 1 - rowIdx) : -step * rowIdx);
-  const totalWidth = fullRowWidth + Math.max(lift(0), lift(rows.length - 1));
+  const isUpper = (rowIdx: number) => header.ra === 'tr' && rowIdx < Math.max(1, upper.length);
+  const edge = isMain ? branch?.edge : undefined;
+  const placed = edge && alongEdge(
+    rows.map((row, i) => ({
+      width: rowWidth(row),
+      isFull: row.length >= maxPerRow,
+      count: row.length,
+      side: isUpper(i) ? 'right' : header.ra === 'l' ? 'left' : header.ra === 'r' ? 'right' : undefined,
+      lift: lift(i),
+    })), edge, fullRowWidth);
+  const totalWidth = placed?.totalWidth ?? fullRowWidth + Math.max(lift(0), lift(rows.length - 1));
 
   let currentY = offsetY;
 
@@ -175,7 +227,8 @@ function layoutBlock(
   rows.forEach((row, rowIdx) => {
     const spare = fullRowWidth - rowWidth(row);
     let x = offsetX + lift(rowIdx);
-    if (header.ra === 'r' || (header.ra === 'tr' && rowIdx < Math.max(1, upper.length))) x += spare;
+    if (placed) x = offsetX + placed.starts[rowIdx]!;
+    else if (header.ra === 'r' || isUpper(rowIdx)) x += spare;
     else if (header.ra !== 'l') x += Math.round(spare / 2);
 
     const rowH = row.some(r => r.visuals.frame) ? frameH : rh;

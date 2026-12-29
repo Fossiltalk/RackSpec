@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkCollection, expandCollection, render } from '../src/index.js';
+import { checkCollection, encode, expandCollection, render } from '../src/index.js';
 import type { Branch, Collection, CollectionDevice, DeviceStack } from '../src/index.js';
 import { run } from './encoding.js';
 
@@ -61,6 +61,91 @@ describe('rows beside the lapel', () => {
       expect(drawn.map(row => row.count)).toEqual([1, 2, 3, 4]);
       expect(new Set(drawn.map(row => row.end)).size).toBe(1);
     }
+  });
+});
+
+describe('ribbons of different widths', () => {
+  const size = { width: '1 in', height: '0.25 in', gap: '0 in', evenWidth: '1.25 in' };
+  const made = country({
+    'qq-right': { ribbon: size, rows: { short: 'bottom', shift: '-1/8 in', edge: 'right', lapel: [2] } },
+    'qq-left': { ribbon: size, rows: { shift: '1/8 in', edge: 'left' } },
+    'qq-center': { ribbon: { ...size, evenWidth: undefined }, rows: { shift: '-1/8 in' } },
+  });
+  // At 96 pixels per inch, a is 96 wide and w is 144
+  made.ribbons.push({ id: 'qq-w', name: 'wide', branch: ['qq-right', 'qq-left', 'qq-center'], stripes: '[$white=1]', width: '1.5 in' });
+
+  /** [left, right] of each row from the top, measured from the left of the rack's first full row */
+  const rows = (branch: string, header: string, rack: string) => {
+    const text = rack.split('|').map(row => [...row].map(letter => `qq-${letter}`).join()).join('|');
+    const svg = render(`rack/v1;br:qq-${branch};tx:flat;${header}${text}`, { collections: [made], onWarning() {} });
+    const all = [...svg.matchAll(/<rect x="([\d.]+)" y="(\d+)" width="([\d.]+)" height="\d+" fill="#FFFFFF"/g)].map(m => m.map(Number));
+    const [, , width] = svg.match(/viewBox="(\S+) \S+ (\S+)/)!.map(Number);
+    expect(Math.max(...all.map(([, x, , w]) => x! + w!))).toBeLessThanOrEqual(width!);
+    return [...Map.groupBy(all, m => m[2]).values()].map(row => [Math.min(...row.map(m => m[1]!)), Math.max(...row.map(m => m[1]! + m[3]!))] as const);
+  };
+  const rightEdges = (r: (readonly [number, number])[]) => r.map(row => row[1] - r[0]![1]);
+  const leftEdges = (r: (readonly [number, number])[]) => r.map(row => row[0] - r[0]![0]);
+  const centers = (r: (readonly [number, number])[]) => r.map(row => (row[0] + row[1] - r[0]![0] - r[0]![1]) / 2);
+
+  it('keep the edge a straight line', () => {
+    expect(rightEdges(rows('right', '', 'www|abc|waw|def'))).toEqual([0, 12, 24, 36]);
+    expect(leftEdges(rows('left', '', 'www|abc|waw|def'))).toEqual([0, -12, -24, -36]);
+    // Without an edge they are centered, as before
+    expect(centers(rows('center', '', 'www|abc|waw|def'))).toEqual([0, 12, 24, 36]);
+  });
+
+  it('put a short row on the center of the row next to it', () => {
+    const [full, wide, short] = centers(rows('right', '', 'abc|www|d'));
+    expect(short).toBe(wide);
+    expect(wide).not.toBe(full);
+    const [top, below] = centers(rows('left', '', 'a|www|abc'));
+    expect(top).toBe(below);
+    expect(centers(rows('right', '', 'abc|wd|e'))).toEqual([0, 0, 0]);
+  });
+
+  it('line up the rows beside the lapel, and center a short row under them', () => {
+    expect(rightEdges(rows('right', 'ra:tr;', 'aw|abc|www'))).toEqual([0, 12, 24]);
+    expect(centers(rows('right', 'ra:tr;', 'aw|bc'))).toEqual([0, 0]);
+    // The lapel is on the right, whichever side is the edge
+    expect(rightEdges(rows('left', 'ra:tr;', 'aw|abc'))).toEqual([0, -12]);
+  });
+
+  it('put a short row on the side that the rack asks for', () => {
+    expect(rightEdges(rows('right', 'ra:r;', 'www|abc|d'))).toEqual([0, 12, 24]);
+    const [, full, short] = leftEdges(rows('right', 'ra:l;', 'www|abc|d'));
+    expect(short! - full!).toBe(12);
+  });
+
+  it('line up the longest rows when none is full', () => {
+    expect(rightEdges(rows('right', '', 'ww|ab'))).toEqual([0, 12]);
+    expect(centers(rows('right', '', 'ww|a'))).toEqual([0, 0]);
+    expect(rows('right', '', 'a')).toEqual([[100, 196]]); // in the middle, with the usual margin of 4
+  });
+
+  it('can all have one width, foreign ones too, where the branch allows it', () => {
+    const draw = (branch: string, header: string) => {
+      const found: string[] = [];
+      const svg = render(`rack/v1;br:${branch};tx:flat;${header}qq-a,qq-w,army-soldier,[$white=1]`, {
+        collections: [made], onWarning: (message, code) => { if (code === 'INVALID_FIELD_VALUE') found.push(message); },
+      });
+      const width = Number(svg.match(/viewBox="\S+ \S+ (\S+)/)![1]) - 8;
+      return { width, white: [...svg.matchAll(/width="([\d.]+)" height="\d+" fill="#FFFFFF"/g)].map(m => Number(m[1])), found };
+    };
+    expect(draw('qq-right', 'rw:4;wd:even;')).toEqual({ width: 4 * 120, white: [120, 120, 120], found: [] });
+    expect(draw('qq-right', 'rw:4;')).toEqual({ width: 3 * 96 + 144, white: [96, 144, 96], found: [] });
+    const none = draw('qq-center', 'rw:4;wd:even;');
+    expect(none.width).toEqual(3 * 96 + 144);
+    expect(none.found).toEqual(['"br:qq-center" has no one width for all ribbons, so "wd:even" does nothing.']);
+  });
+
+  it('are kept by the encoder', () => {
+    expect(encode({ branch: 'qq-right', awards: ['qq-a'], header: { wd: 'even' } }, { collections: [made] })).toContain(';wd:even;qq-a');
+  });
+
+  it('refuse a width that is not a length, and pass over an edge that is not known', () => {
+    const wrong = country({ qq: { ribbon: { evenWidth: 'wide' } } });
+    expect(checkCollection(wrong).join()).toContain('"evenWidth" must be a length');
+    expect(checkCollection(country({ qq: { rows: { edge: 'top' as 'left' } } })).join()).toContain('edge "top" is not known');
   });
 });
 

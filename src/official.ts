@@ -16,6 +16,8 @@ export interface OfficialDesigns {
     ribbonHeight: string;
     /** Space between ribbons in a row. A collection that sets its own needs it. */
     ribbonGap?: string;
+    /** The one width that a rack can use for every ribbon, if the source allows it */
+    evenWidth?: string;
     /** Width of ribbon that is woven with horizontal stripes, if it differs */
     horizontalWeaveWidth?: string;
     /** Where the sizes come from */
@@ -74,6 +76,8 @@ export interface OfficialBranch {
   shortRow?: 'top' | 'bottom';
   /** How far each row sits to the viewer's right of the one below it, or to the left with a minus sign */
   rowShift?: string;
+  /** Side, as the viewer sees it, where the full rows line up. `none` undoes that of the record for every branch. */
+  edge?: 'left' | 'right' | 'none';
   /** Most ribbons in each upper row that stays clear of the lapel, from the top */
   lapel?: number[];
   /** Awards that are not all worn together, highest first */
@@ -81,6 +85,7 @@ export interface OfficialBranch {
   ribbonWidth?: string;
   ribbonHeight?: string;
   ribbonGap?: string;
+  evenWidth?: string;
 }
 
 export interface OfficialRibbon {
@@ -214,6 +219,7 @@ export function checkDesigns(written: Collection, official: OfficialDesigns): st
     if (branch.rowLength !== rowLength) problems.push(`${code}: a row has ${branch.rowLength} ribbons, not ${rowLength}.`);
     if (branch.shortRow !== (record?.shortRow ?? 'top')) problems.push(`${code}: the short row is at the ${branch.shortRow}, not the ${record?.shortRow ?? 'top'}.`);
     if (differs(branch.rowShift, shift)) problems.push(`${code}: rows are shifted ${inUnit(branch.rowShift)}, not ${record?.rowShift ?? 0}.`);
+    if ((branch.edge ?? 'none') !== (record?.edge ?? 'none')) problems.push(`${code}: full rows ${branch.edge ? `line up on the ${branch.edge}` : 'are centered'}, but the record says ${record?.edge ?? 'nothing about an edge'}.`);
     const lapel = (rows: number[] = []) => rows.join(', ') || 'left out';
     if (lapel(branch.lapel) !== lapel(record?.lapel)) problems.push(`${code}: the rows beside the lapel are ${lapel(branch.lapel)}, not ${lapel(record?.lapel)}.`);
     const groups = (list: AwardGroup[] = []) => list.map(({ awards, most = 1 }) => `${most} of ${awards.join(', ')}`).sort();
@@ -221,6 +227,11 @@ export function checkDesigns(written: Collection, official: OfficialDesigns): st
     for (const group of own) if (!wanted.includes(group)) problems.push(`${code}: there is no official record of the group ${group}.`);
     for (const group of wanted) if (!own.includes(group)) problems.push(`${code}: the collection has no group ${group}.`);
     checkGap(`${code}: `, branch.size.gap, file.branches?.[code]?.ribbon?.gap !== undefined, record?.ribbonGap);
+    const evenText = record?.evenWidth ?? dimensions.evenWidth;
+    const drawnEven = branch.size.evenWidth;
+    if (evenText === undefined ? drawnEven !== undefined : drawnEven === undefined || differs(drawnEven, length(evenText, `${code}: evenWidth`))) {
+      problems.push(`${code}: the one width for all ribbons is ${drawnEven === undefined ? 'left out' : inUnit(drawnEven)}, not ${evenText ?? 'left out'}.`);
+    }
     for (const [side, text, usual] of [['width', record?.ribbonWidth, width], ['height', record?.ribbonHeight, height]] as const) {
       const wanted = text ? length(text, code) : usual;
       if (differs(branch.size[side], wanted)) problems.push(`${code}: the ribbon ${side} is ${inUnit(branch.size[side])}, not ${inUnit(wanted)}.`);

@@ -4,7 +4,7 @@ import { ALL_RIBBONS, PALETTE, renderSpec } from '../src/index.js';
 
 /**
  * Hard rules: every ribbon must match the official specification transcribed in
- * specifications/. Those files are written from the sources, never from src/data, so a
+ * specifications/. Those files are written from the sources, never from collections/, so a
  * failure here means the artwork changed. Correct the artwork, or, if the transcription is
  * wrong, correct it against the source it cites.
  */

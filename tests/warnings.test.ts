@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { renderSpec } from '../src/index.js';
-import type { RegistryEntry } from '../src/index.js';
+import type { Collection, RegistryEntry } from '../src/index.js';
 
 const HEAD = 'rack/v1;br:us-army;';
 
 /** A rack that gives each warning, and nothing else */
-const CASES: [code: string, spec: string, registry?: object[]][] = [
+const CASES: [code: string, spec: string, registry?: object[], collections?: object[]][] = [
   ['UNKNOWN_FIELD', 'rack/v1;br:us-army;precedence:auto;army-bsm'],
   ['INVALID_FIELD_VALUE', `${HEAD}rw:5;army-bsm`],
   ['EXTRA_BLOCK', `${HEAD}army-bsm;army-puc;army-muc`],
@@ -27,17 +27,22 @@ const CASES: [code: string, spec: string, registry?: object[]][] = [
   ['TOO_MANY_DEVICES', `${HEAD}army-arcom~olcb11`],
   ['DISPLAY', `${HEAD}ut:mess;army-bsm`],
   ['INVALID_REGISTRY_ENTRY', `${HEAD}army-bsm`, [{ id: 'x' }]],
+  ['UNKNOWN_COLLECTION_PART', `${HEAD}army-bsm`, [], [{ format: 'rack-collection/v1', id: 'x', name: 'X', ribbons: [], sizes: 1 }]],
 ];
 
-function codesFor(spec: string, registry?: object[]): string[] {
+function codesFor(spec: string, registry?: object[], collections?: object[]): string[] {
   const codes: string[] = [];
-  renderSpec(spec, { registry: registry as RegistryEntry[], onWarning: (_, code) => codes.push(code) });
+  renderSpec(spec, {
+    registry: registry as RegistryEntry[],
+    collections: collections as Collection[],
+    onWarning: (_, code) => codes.push(code),
+  });
   return codes;
 }
 
 describe('warning codes', () => {
-  it.each(CASES)('%s: %s', (code, spec, registry) => {
-    expect(codesFor(spec, registry)).toEqual([code]);
+  it.each(CASES)('%s: %s', (code, spec, registry, collections) => {
+    expect(codesFor(spec, registry, collections)).toEqual([code]);
   });
 
   it('are the ones in SPEC.md', () => {

@@ -21,12 +21,19 @@ function editDistance(a: string, b: string): number {
 const slugify = (name: string) =>
   name.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/** "army-bsm" without its branch "us-army", or "uk-mc" without its country */
+function withoutBranch({ id, branch }: RegistryEntry): string {
+  const prefixes = branch.flatMap(code => [`${code}-`, `${code.split('-')[0]}-`, `${code.split('-').slice(1).join('-')}-`]);
+  const prefix = prefixes.find(p => p !== '-' && id.startsWith(p));
+  return prefix ? id.slice(prefix.length) : id;
+}
+
 /** Find the ribbon code most likely meant by an unknown one, or null if nothing is close. */
 export function suggestRibbon(id: string, entries: Iterable<RegistryEntry>, branch: string): string | null {
   let best: { id: string; score: number } | null = null;
   for (const entry of entries) {
     // Compare with the code, the code without its branch ("bsm"), and the award's name
-    const forms = [entry.id, entry.id.replace(/^(army|navy)-/, ''), slugify(entry.name)];
+    const forms = [entry.id, withoutBranch(entry), slugify(entry.name)];
     const distance = Math.min(...forms.map(f => {
       const longest = Math.max(id.length, f.length);
       // Each missing character is a typo, so very different lengths need no comparison

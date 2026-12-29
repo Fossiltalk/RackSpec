@@ -121,17 +121,43 @@ export interface RegistryEntry extends RibbonArtwork {
   aliasOf?: string;
 }
 
-/** A second code for a ribbon defined elsewhere. Anything it omits comes from that ribbon. */
-export type RibbonAlias = Pick<RegistryEntry, 'id' | 'name' | 'branch' | 'authorizedDevices'> & {
-  aliasOf: string;
-};
+// ─── Collections (SPEC.md §9) ─────────────────────────────────────────────────────
 
-/** How ribbons are written in src/data/ribbons */
-export type RibbonDefinition = Omit<RegistryEntry, 'aliasOf'> | RibbonAlias;
+/** A country's or organization's ribbons, colors and branches, as written in its file */
+export interface Collection {
+  format: 'rack-collection/v1';
+  /** Short code, such as "uk". Its colors, branches and ribbons start with it. */
+  id: string;
+  name: string;
+  colors?: Record<string, { hex: string; note?: string }>;
+  branches?: Record<string, Branch>;
+  ribbons: CollectionRibbon[];
+}
+
+export interface Branch {
+  name: string;
+  /** How devices are arranged (SPEC.md §5.3). Default: 'row' */
+  deviceStyle?: DeviceStyle;
+}
+
+/** 'row' is one centered row, as in the US Army. 'centered' puts the senior device in the center, as in the US Navy. */
+export type DeviceStyle = 'row' | 'centered';
+
+export interface CollectionRibbon extends Omit<RegistryEntry, 'stripes' | 'aliasOf'> {
+  /** As in a rack: "[$white=1_#003DA5=2]". Required unless this is an alias. */
+  stripes?: string;
+  /** Another ribbon in this collection that this is a second code for */
+  aliasOf?: string;
+  /** Where the design comes from */
+  source?: string;
+  note?: string;
+}
 
 // ─── Render options ───────────────────────────────────────────────────────────
 
 export interface RenderOptions {
+  /** Collections to use besides the built-in US one */
+  collections?: Collection[];
   /** Additional registry entries merged at render time (override built-ins by ID) */
   registry?: RegistryEntry[];
   /** Pixels per inch; default 96 */

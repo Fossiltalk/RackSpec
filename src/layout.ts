@@ -3,6 +3,7 @@ import type {
   Row,
   RibbonToken,
   DeviceToken,
+  DeviceStyle,
   RegistryEntry,
   RibbonArtwork,
 } from './types.js';
@@ -84,9 +85,9 @@ export function resolveLayout(
 ): RackLayout {
   const scaleFactor = scale / 96;
 
-  const branches = new Set([...registry.entries.values()].flatMap(entry => entry.branch));
+  const branches = new Set([...registry.branches.keys(), ...[...registry.entries.values()].flatMap(entry => entry.branch)]);
   if (!branches.has(rack.header.br)) {
-    warn('UNKNOWN_BRANCH', `Unknown branch "br:${rack.header.br}", so devices use the Army arrangement. Known: ${[...branches].join(', ')}.`);
+    warn('UNKNOWN_BRANCH', `Unknown branch "br:${rack.header.br}", so devices are arranged in one row. Known: ${[...branches].join(', ')}.`);
   }
 
   const left = layoutBlock(applyDisplayMode(rack), rack.header, registry, 0, 0, scaleFactor);
@@ -138,6 +139,7 @@ function layoutBlock(
   const gap = Math.round(RIBBON_GAP * scaleFactor);
   const rowSpacingPx = Math.round(ROW_SPACING[header.sp] * scaleFactor);
   const maxPerRow = header.rw;
+  const deviceStyle = registry.branches.get(header.br)?.deviceStyle;
 
   const rows = wrapRows(inputRows, maxPerRow).map(row =>
     row.map(token => ({ token, visuals: resolveRibbonVisuals(token, registry, header.br) })),
@@ -170,7 +172,7 @@ function layoutBlock(
         width,
         height,
         ...visuals,
-        devices: computeDevicePositions(token.decorations, width, height, scaleFactor, header.br),
+        devices: computeDevicePositions(token.decorations, width, height, scaleFactor, deviceStyle),
       });
     });
 
@@ -270,15 +272,13 @@ function warnUnauthorizedDevices(token: RibbonToken, entry: RegistryEntry): void
 // Positions below are as the viewer sees the rack: the wearer's right is the
 // viewer's left.
 //
-// Army style (default): every device sits in one centered row, in the order given
+// 'row' (default), the US Army's style: every device sits in one centered row, in the order given
 // by DA PAM 670-1, 22-11 — arrowhead, hourglass, letter, silver, bronze, numeral.
 //
-// Naval style (Navy, Marine Corps, Coast Guard): one device is centered and the
+// 'centered', the US naval style: one device is centered and the
 // others alternate around it, starting at the wearer's right. A letter takes the
 // center, then a silver star. Numerals go to the wearer's far left. (Navy Uniform
 // Regulations, articles 5316, 5317 and 5319.)
-
-const NAVAL_BRANCHES = new Set(['us-navy', 'us-usmc', 'us-uscg']);
 
 /** Devices where a count means "draw this many". */
 const REPEATED_TYPES = new Set(['st', 'stc', 'olc', 'hg']);
@@ -297,7 +297,7 @@ export function computeDevicePositions(
   ribbonW: number,
   ribbonH: number,
   scaleFactor: number = 1,
-  branch: string = 'us-army',
+  style: DeviceStyle = 'row',
 ): LayoutDevice[] {
   let devices = decorations
     .filter((d): d is DeviceToken => d.kind === 'device')
@@ -317,7 +317,7 @@ export function computeDevicePositions(
   };
 
   const auto = devices.filter(d => !d.pos);
-  const placed = NAVAL_BRANCHES.has(branch)
+  const placed = style === 'centered'
     ? placeAroundCenter(auto, cx, space)
     : placeInRow(auto, cx, space);
 

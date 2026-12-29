@@ -9,6 +9,7 @@ import { DEVICE_CONTROLS } from '../docs/designer-model.js';
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 const SPEC = read('SPEC.md');
+const EXAMPLE = JSON.parse(SPEC.match(/```json\n([^]*?)```/)![1]!);
 
 /** The rows under the SPEC.md table header that starts with these columns, as lists of cells */
 function table(...columns: string[]): string[][] {
@@ -26,7 +27,8 @@ const codes = (cell: string) => [...cell.matchAll(/`([^`]+)`/g)].map(m => m[1]);
 
 function warningsFor(spec: string): string[] {
   const warnings: string[] = [];
-  renderSpec(spec, { onWarning: w => warnings.push(w) });
+  // Some examples use the collection that SPEC.md shows
+  renderSpec(spec, { collections: [EXAMPLE], onWarning: w => warnings.push(w) });
   return warnings;
 }
 

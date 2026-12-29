@@ -7,7 +7,7 @@ Sections 1 to 5 and 7 define the text, so that anyone can write a reader for it.
 
 The original specification was lost. This one was rebuilt from the code and its tests, and
 `tests/docs.test.ts` keeps the two in step. Where the code does not show what was intended, the
-text carries a mark such as **[Q2]**. Those questions are listed in [section 10](#10-open-questions).
+text carries a mark such as **[Q2]**. Those questions are listed in [section 11](#11-open-questions).
 
 ## 1. Format
 
@@ -123,11 +123,10 @@ and is ignored. If a known field appears twice, the last one counts.
 
 ### 2.1 Branch codes
 
-`br` accepts any value made of `a-z`, `0-9` and `-`. A value that no ribbon in the registry lists,
-such as the typo `us-nvy`, gives a warning. The branch affects two things:
+`br` accepts any value made of `a-z`, `0-9` and `-`. A value that no collection has, such as the typo `us-nvy`, gives a warning. The branch affects two things:
 
-- `us-navy`, `us-usmc` and `us-uscg` arrange devices in the naval style. All others use the Army
-  style (see 5.3).
+- Its collection says how it arranges devices (see 9). `us-navy`, `us-usmc` and `us-uscg` use the
+  naval style. The other US branches, and unknown ones, use the Army style (see 5.3).
 - A suggestion for a mistyped ribbon code prefers ribbons worn by that branch.
 
 ### 2.2 Display mode
@@ -316,11 +315,12 @@ does not:
 | `DEVICE_DETAIL` | A count or text that the device cannot use, or that it needs and lacks |
 | `UNLISTED_DEVICE` | A device the registry does not list for that ribbon |
 | `UNKNOWN_RIBBON` | A ribbon code that is not in the registry |
-| `UNKNOWN_BRANCH` | A branch that no ribbon in the registry lists |
+| `UNKNOWN_BRANCH` | A branch that no collection or added ribbon has |
 | `ROW_TOO_LONG` | A row longer than `rw`, so the block was wrapped again |
 | `TOO_MANY_DEVICES` | More devices than 7.1 allows |
 | `DISPLAY` | A rack that does not suit its display mode or uniform |
 | `INVALID_REGISTRY_ENTRY` | An added ribbon without its required properties |
+| `UNKNOWN_COLLECTION_PART` | A part of a collection that this version does not know |
 
 ### 7.1 Limits
 
@@ -334,8 +334,9 @@ Racks often arrive in links, so a short text must not be able to freeze the page
 
 ## 8. Registry entries
 
-An application can add ribbons, or replace built-in ones with the same `id`, through the
-`registry` option:
+The registry is every ribbon that a rack can name. It holds the ribbons of the loaded collections (see 9).
+An application can also add single ribbons, or replace ones with the same `id`, through the `registry`
+option:
 
 | Property | Meaning |
 | --- | --- |
@@ -346,7 +347,70 @@ An application can add ribbons, or replace built-in ones with the same `id`, thr
 | `authorizedDevices` | Device codes that give no warning. Leave out to allow all |
 | `frame` | `none` (default), `gold` or `silver` |
 
-## 9. Examples
+## 9. Collections
+
+A collection is a JSON file with the ribbons, colors and branches of one country or organization.
+[collections/us.json](collections/us.json) is built in. An application adds others through the
+`collections` option.
+
+```json
+{
+  "format": "rack-collection/v1",
+  "id": "ex",
+  "name": "Example",
+  "colors": {
+    "ex-sea": {"hex": "#0B5563", "note": "Where the color comes from"}
+  },
+  "branches": {
+    "ex-army": {"name": "Example Army", "deviceStyle": "row"},
+    "ex-navy": {"name": "Example Navy", "deviceStyle": "centered"}
+  },
+  "ribbons": [
+    {
+      "id": "ex-merit",
+      "name": "Example Medal of Merit",
+      "branch": ["ex-army", "ex-navy"],
+      "stripes": "[$ex-sea=20_#FFFFFF=8_$scarlet=32_#FFFFFF=8_$ex-sea=20]",
+      "authorizedDevices": ["stc", "clsp"],
+      "source": "The regulation that shows the design"
+    },
+    {
+      "id": "ex-navy-merit",
+      "name": "Example Medal of Merit (Navy)",
+      "branch": ["ex-navy"],
+      "aliasOf": "ex-merit"
+    }
+  ]
+}
+```
+
+With it loaded, `rack/v1;br:ex-navy;ex-merit~stcb1,[$ex-sea=1]` draws both ribbons. The names of its colors,
+branches and ribbons start with its `id` and a hyphen, so two collections never claim the same name, and
+an unknown code shows which collection is missing. The US ribbons and colors came first and have no prefix.
+
+| Property | Meaning |
+| --- | --- |
+| `format` | `rack-collection/v1`. Required |
+| `id` | Short code made of `a-z` and `0-9`. Required |
+| `name` | Name of the country or organization. Required |
+| `colors` | Each color's `hex`, as `#RRGGBB` in uppercase, and an optional `note` |
+| `branches` | Each value of `br`, with its `name` and `deviceStyle`: `row` (default) is the Army style and `centered` the naval style of 5.3. A country with one service can use its `id` as the only branch |
+| `ribbons` | List of ribbons. Required |
+
+A ribbon has the properties in section 8, with these differences:
+
+- `stripes` is written as in a rack (see 4.2). It can use the collection's colors, the standard colors of 4.3
+  and hex.
+- `branch` lists codes from `branches`.
+- `aliasOf` makes it another code for a ribbon in the same collection. It takes that ribbon's `stripes`,
+  `orientation`, `stars` and `frame`, and its `authorizedDevices` unless it lists its own.
+- `source` says where the design comes from, and `note` anything else worth knowing.
+
+A collection with a mistake, such as an unknown color, is refused with a list of all its mistakes.
+`checkCollection(file)` returns that list without drawing. A property, device or value that this version does not know
+is ignored with an `UNKNOWN_COLLECTION_PART` warning, so that later versions can add to the format.
+
+## 10. Examples
 
 Army, with a unit award on the right breast:
 
@@ -366,7 +430,7 @@ Armed Forces Reserve Medal, with bronze and silver hourglasses and an M:
 rack/v1;br:us-army;ut:service;army-afrm~hgb.hgs.md
 ```
 
-## 10. Open questions
+## 11. Open questions
 
 These points are described as the code behaves today. The intent behind them needs confirming.
 

@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { parse } from '../src/parser.js';
 import { renderSpec } from '../src/index.js';
-import { resolveAliases } from '../src/data/ribbons/index.js';
 import { getDefaultRegistry, resolveStripeColor } from '../src/registry.js';
 
 const { entries } = getDefaultRegistry();
@@ -62,14 +61,6 @@ describe('ribbon codes', () => {
       expect(seen.get(name), `${e.id} repeats ${seen.get(name)}`).toBeUndefined();
       seen.set(name, e.id);
     }
-  });
-
-  it('rejects an alias of a missing ribbon or of another alias', () => {
-    const base = { name: 'x', branch: [] };
-    expect(() => resolveAliases([{ ...base, id: 'a', aliasOf: 'nope' }])).toThrow('nope');
-    expect(() => resolveAliases([
-      { ...base, id: 'a', stripes: [] }, { ...base, id: 'b', aliasOf: 'a' }, { ...base, id: 'c', aliasOf: 'b' },
-    ])).toThrow('"c"');
   });
 
   it.each([

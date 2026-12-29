@@ -36,12 +36,27 @@ unknown ribbon code, go to `onWarning` and the rack is still drawn.
 
 | Export | Use |
 | --- | --- |
-| `render(text, options)` | Text to SVG. Options: `scale` (pixels per inch, default 96), `registry` (extra ribbons), `onWarning` |
-| `parse(text, options)` | Text to a rack object |
+| `render(text, options)` | Text to SVG. Options: `scale` (pixels per inch, default 96), `collections` (other countries' ribbons), `registry` (single extra ribbons), `onWarning` |
+| `parse(text, options)` | Text to a rack object. Options: `collections`, `onWarning` |
 | `serialize(rack)` | A rack object back to text |
 | `renderLayout(rack, options)` | A rack object to SVG |
 | `drawArtwork(ribbon, x, y, width, height)` | One ribbon's stripes, as SVG elements |
-| `ALL_RIBBONS`, `PALETTE` | The built-in ribbons and colors |
+| `checkCollection(file)` | The mistakes in a collection file, as a list |
+| `US`, `ALL_RIBBONS`, `PALETTE` | The built-in collection, and its ribbons and colors |
+
+## Add another country or branch
+
+The ribbons, colors and branches of a country live in one JSON file, a collection. The US one,
+[collections/us.json](collections/us.json), is built in. To add another, write a file like it and load it:
+
+```js
+import { checkCollection, render } from 'rackspec';
+
+checkCollection(file); // lists any mistakes
+render('rack/v1;br:ex-navy;ex-merit', { collections: [file] });
+```
+
+[SPEC.md, section 9](SPEC.md#9-collections) has a short example to copy.
 
 ## Documentation
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ALL_RIBBONS, parse, renderSpec, serialize } from '../src/index.js';
 import {
-  DEVICE_CONTROLS, getDevice, setDevice, getFrame, setFrame, getPosition, setPosition, unlistedDevices,
+  DEVICE_CONTROLS, addDevice, controlOf, getFrame, getValue, removeDevice, setFrame, setPosition, setValue,
   // @ts-expect-error the Designer's own script has no type declarations
 } from '../docs/designer-model.js';
 import { EXAMPLES, REFERENCE_RACKS } from '../docs/samples.js';
@@ -62,33 +62,56 @@ describe('Designer device form', () => {
     for (const type of ALL_RIBBONS.flatMap(r => r.authorizedDevices ?? [])) expect(types).toContain(type);
   });
 
-  it.each([
-    ['olc2', 'olc', 'b', 2],
-    ['olc', 'olc', 'b', 1],
-    ['olcb1.olcs2', 'olc', 's', 2],
-    ['st', 'st', 'g', 1],
-    ['num:12', 'num', undefined, '12'],
-    ['vd', 'vd', undefined, true],
-    ['vd', 'cd', undefined, false],
-    ['olcs1', 'olc', 'b', 0],
-  ])('reads %s', (code, type, material, expected) => {
-    expect(getDevice(decorations(code), control(type, material))).toBe(expected);
+  const list = (code: string) => decorations(code);
+  const kind = (d: unknown) => { const c = controlOf(d); return c && [c.type, c.material, getValue(d, c)]; };
+
+  it('has a line for every device, with its count or text', () => {
+    expect(list('olc2.st.num:12.num3.vd.zz4.@f:gold').filter((d: any) => d.kind === 'device').map(kind)).toEqual([
+      ['olc', 'b', 2], ['st', 'g', 1], ['num', undefined, '12'], ['num', undefined, '3'], ['vd', undefined, 1], undefined,
+    ]);
   });
 
   it.each([
-    // [start, type, material, value, result]
-    ['', 'olc', 'b', 2, 'olcb2'],
-    ['olcb1.vd', 'olc', 'b', 3, 'olcb3.vd'],
-    ['olcb1.vd', 'olc', 'b', 0, 'vd'],
-    ['zz4@r.vd.clsp:ISAF', 'vd', undefined, false, 'zz4@r.clsp:ISAF'],
-    ['olcb1@l', 'olc', 'b', 2, 'olcb2@l'],
-    ['olcb1@l', 'olc', 's', 1, 'olcb1@l.olcs1@l'],
-    ['olcb1@l', 'vd', undefined, true, 'olcb1@l.vd'],
-    ['', 'num', undefined, '1.2~x', 'num:12x'],
-    ['num:3', 'num', undefined, '', ''],
-    ['', 'olc', 'b', 99, 'olcb10'],
-  ])('changing %s (%s %s to %s) gives %s', (start, type, material, value, expected) => {
-    expect(write(setDevice(decorations(start), control(type, material), value))).toBe(expected);
+    // [start, line, value, result]
+    ['num:3@l.stb1@c.num:4@r', 0, '5', 'num:5@l.stb1@c.num:4@r'],
+    ['num:3@l.stb1@c.num:4@r', 2, '12', 'num:3@l.stb1@c.num:12@r'],
+    ['num3.vd', 0, '4', 'num:4.vd'],
+    ['olcb1.olcs1.olcb2@l', 2, 3, 'olcb1.olcs1.olcb3@l'],
+    ['num:3', 0, '1.2~x', 'num:12x'],
+    ['num:3', 0, '', 'num:3'],
+    ['clsp:A', 0, 'A  B ', 'clsp:A B'],
+    ['olcb2', 0, 0, 'olcb2'],
+    ['olcb2', 0, '', 'olcb2'],
+    ['olcb2', 0, 99, 'olcb10'],
+  ])('%s with line %i set to %s is %s', (start, line, value, expected) => {
+    expect(write(setValue(list(start), line, controlOf(list(start)[line]), value))).toBe(expected);
+  });
+
+  it.each([
+    // [start, type, material, result]
+    ['', 'olc', 'b', 'olcb1'],
+    ['olc2.vd', 'olc', 'b', 'olc3.vd'],
+    ['olcb1@l', 'olc', 'b', 'olcb1@l.olcb1'],
+    ['olcb1', 'olc', 's', 'olcb1.olcs1'],
+    ['vd', 'vd', undefined, 'vd'],
+    ['vd@l', 'vd', undefined, 'vd@l.vd'],
+    ['num:3', 'num', undefined, 'num:3.num:2'],
+  ])('%s with another %s is %s', (start, type, material, expected) => {
+    expect(write(addDevice(list(start), control(type, material)))).toBe(expected);
+  });
+
+  it('adds only devices that draw without a complaint', () => {
+    for (const c of DEVICE_CONTROLS) {
+      const warnings: string[] = [];
+      renderSpec(`rack/v1;br:us-army;[$white=1]~${write(addDevice([], c))}`, { onWarning: w => warnings.push(w) });
+      expect(warnings).toEqual([]);
+    }
+  });
+
+  it('moves and removes one device, known or not', () => {
+    expect(write(setPosition(list('olcb1.zz4.vd'), 1, 'r'))).toBe('olcb1.zz4@r.vd');
+    expect(write(setPosition(list('olcb1@l.vd@c'), 0, ''))).toBe('olcb1.vd@c');
+    expect(write(removeDevice(list('num:3.zz4.num:4'), 0))).toBe('zz4.num:4');
   });
 
   it('tells a frame that was turned off from one that was never set', () => {
@@ -98,14 +121,4 @@ describe('Designer device form', () => {
     expect(write(setFrame(decorations('@f:gold.olcb1'), 'default'))).toBe('olcb1');
   });
 
-  it('moves clusters and stars, and leaves other devices where they are', () => {
-    expect(getPosition(decorations('olcb1@l.vd'))).toBe('l');
-    expect(getPosition(decorations('olcb1@l.olcs1'))).toBe('mixed');
-    expect(write(setPosition(decorations('olcb1@l.vd@c'), 'r'))).toBe('olcb1@r.vd@c');
-    expect(write(setPosition(decorations('olcb1@l.vd@c'), 'auto'))).toBe('olcb1.vd@c');
-  });
-
-  it('names the codes it has no control for', () => {
-    expect(unlistedDevices(decorations('vd.zz4')).map((d: { typeCode: string }) => d.typeCode)).toEqual(['zz']);
-  });
 });

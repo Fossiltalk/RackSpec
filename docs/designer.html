@@ -226,7 +226,7 @@
       flex-wrap: wrap;
     }
 
-    .settings-bar label {
+    .settings-bar label, .setting-group {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -484,37 +484,28 @@
       color: var(--text);
     }
 
-    .de-field input[type="checkbox"] {
-      width: 14px;
-      height: 14px;
-      cursor: pointer;
-      accent-color: var(--accent);
+    .de-device {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 8px;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
     }
-
-    .de-field input[type="number"] {
+    .de-device .de-btn { flex: none; padding: 1px 6px; }
+    .de-device-set { grid-column: 1 / -1; display: flex; gap: 6px; }
+    .de-device input, .de-device select {
       background: var(--surface2);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       color: var(--text);
       font-size: 12px;
+      min-width: 0;
       padding: 2px 6px;
-      width: 56px;
-      text-align: center;
-      outline: none;
     }
-    .de-field input[type="number"]:focus { border-color: var(--accent); }
-
-    .de-field input[type="text"] {
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      font-size: 12px;
-      padding: 2px 6px;
-      width: 80px;
-      outline: none;
-    }
-    .de-field input[type="text"]:focus { border-color: var(--accent); }
+    .de-device input { width: 80px; }
+    .de-add { display: block; width: 100%; margin-bottom: 4px; text-align: left; padding: 4px 8px; }
 
     .de-more { margin-bottom: 14px; }
     .de-more summary { cursor: pointer; margin-bottom: 8px; }
@@ -636,13 +627,13 @@
           <option value="10">10</option>
         </select>
       </label>
-      <label>
-        Alignment
-        <button class="seg-btn active" data-ra="c">Center</button>
-        <button class="seg-btn" data-ra="l">Left</button>
-        <button class="seg-btn" data-ra="r">Right</button>
-        <button class="seg-btn" data-ra="tr" title="The top row on the right, clear of the lapel, and the others centered">Top right</button>
-      </label>
+      <div class="setting-group" role="group" aria-labelledby="alignment-label">
+        <span id="alignment-label">Alignment</span>
+        <button class="seg-btn active" data-ra="c" aria-pressed="true">Center</button>
+        <button class="seg-btn" data-ra="l" aria-pressed="false">Left</button>
+        <button class="seg-btn" data-ra="r" aria-pressed="false">Right</button>
+        <button class="seg-btn" data-ra="tr" aria-pressed="false" title="The top row on the right, clear of the lapel, and the others centered">Top right</button>
+      </div>
       <label title="Puts ribbons in the branch's order of precedence, in full rows, and unit awards on the right breast where the branch wears them there. Moving a ribbon by hand turns this off.">
         <input type="checkbox" id="auto-order" checked>
         Sort by precedence
@@ -702,7 +693,7 @@
 <script type="module">
 import { arrange, drawArtwork, render, parse, serialize, serializeDecoration } from './rackspec.js';
 import {
-  DEVICE_CONTROLS, MAX_COUNT, getDevice, setDevice, getFrame, setFrame, getPosition, setPosition, unlistedDevices,
+  DEVICE_CONTROLS, MAX_COUNT, addDevice, controlOf, getFrame, getValue, removeDevice, setFrame, setPosition, setValue,
 } from './designer-model.js';
 import { deviceControls, groupRibbons, loadCountries, missingBranch, plain } from './countries.js';
 import { EXAMPLES, REFERENCE_RACKS } from './samples.js';
@@ -968,16 +959,28 @@ function controlsFor(entry) {
   return [...DEVICE_CONTROLS, ...[...theirs].filter(Boolean).flatMap(deviceControls)];
 }
 
-function deviceField(control, index, decorations) {
-  const id = `dev-${index}`;
-  const value = getDevice(decorations, control);
+/** A line for one device on the ribbon: what it is, its count or text, its position, and a way to take it off */
+function deviceLine(d, i, controls) {
+  const control = controlOf(d, controls);
+  const label = escapeHTML(control?.label ?? serializeDecoration(d));
   const input = {
-    check: () => `<input type="checkbox" id="${id}" ${value ? 'checked' : ''}>`,
-    count: () => `<input type="number" id="${id}" min="0" max="${MAX_COUNT}" value="${value}">`,
-    text:  () => `<input type="text" id="${id}" value="${value}">`,
-  }[control.kind]();
-  return `<div class="de-field"><label for="${id}">${escapeHTML(control.label)}</label>${input}</div>`;
+    count: () => `<input type="number" data-value="${i}" min="1" max="${MAX_COUNT}" value="${getValue(d, control)}" aria-label="How many: ${label}">`,
+    text:  () => `<input type="text" data-value="${i}" value="${escapeHTML(getValue(d, control))}" aria-label="Text: ${label}">`,
+  }[control?.kind]?.() ?? '';
+  const pos = d.pos ?? '';
+  return `<div class="de-device">
+    <span class="de-device-name">${label}</span>
+    <button class="de-btn danger" data-remove="${i}" title="Remove" aria-label="Remove ${label}">✕</button>
+    <span class="de-device-set">${input}
+      <select data-pos="${i}" aria-label="Position: ${label}">
+        ${option('', 'Usual place', pos)}${option('l', 'Left', pos)}${option('c', 'Center', pos)}${option('r', 'Right', pos)}
+      </select>
+    </span>
+  </div>`;
 }
+
+/** Whether the list of other devices is open, which redrawing the form must not change */
+let othersOpen = false;
 
 function renderDeviceEditor() {
   const body = document.getElementById('device-editor-body');
@@ -990,18 +993,14 @@ function renderDeviceEditor() {
   const { ref, decorations } = ribbon;
   const entry = ref.kind === 'slug' ? ribbonMap.get(ref.id) : undefined;
   const frame = getFrame(decorations);
-  const position = getPosition(decorations);
 
-  // The devices this ribbon can carry come first; the rest stay one click away
   const controls = controlsFor(entry);
-  const fields = controls.map((control, i) => ({
-    html: deviceField(control, i, decorations),
-    listed: entry?.authorizedDevices?.includes(control.type) ?? false,
-    used: Boolean(getDevice(decorations, control)),
-  }));
-  const listed = fields.filter(f => f.listed);
-  const others = fields.filter(f => !f.listed);
-  const unlisted = [...unlistedDevices(decorations, controls).map(serializeDecoration), ...(ribbon.unknown ?? []).map(escapeHTML)];
+  const lines = decorations.map((d, i) => (d.kind === 'device' ? deviceLine(d, i, controls) : '')).join('');
+  // The devices this ribbon can carry come first; the rest stay one click away
+  const choices = controls.map((control, i) => ({ control, i, listed: entry?.authorizedDevices?.includes(control.type) ?? false }));
+  const adders = listed => choices.filter(c => c.listed === listed)
+    .map(({ control, i }) => `<button class="de-btn de-add" data-add="${i}">+ ${escapeHTML(control.label)}</button>`).join('');
+  const unknown = (ribbon.unknown ?? []).map(escapeHTML);
 
   body.innerHTML = `
     <div class="de-ribbon-name">${escapeHTML(ribbonName(ref))}</div>
@@ -1016,16 +1015,20 @@ function renderDeviceEditor() {
     <hr class="de-divider">
 
     <div class="de-section">
-      <div class="de-section-label">Devices for this ribbon</div>
-      ${listed.map(f => f.html).join('') || '<div class="de-note">None listed.</div>'}
+      <div class="de-section-label">On this ribbon</div>
+      ${lines || '<div class="de-note">No devices yet.</div>'}
+      ${unknown.length > 0 ? `<div class="de-note">Kept as imported: ${unknown.join(', ')}</div>` : ''}
     </div>
 
-    <details class="de-more" ${others.some(f => f.used) ? 'open' : ''}>
-      <summary class="de-section-label">Other devices</summary>
-      ${others.map(f => f.html).join('')}
-    </details>
+    <div class="de-section">
+      <div class="de-section-label">Add a device</div>
+      ${adders(true) || '<div class="de-note">None listed for this ribbon.</div>'}
+    </div>
 
-    ${unlisted.length > 0 ? `<div class="de-section de-note">Kept as imported: ${unlisted.join(', ')}</div>` : ''}
+    <details class="de-more" id="de-others" ${othersOpen ? 'open' : ''}>
+      <summary class="de-section-label">Other devices</summary>
+      ${adders(false)}
+    </details>
 
     <div class="de-section">
       <div class="de-section-label">Appearance</div>
@@ -1038,16 +1041,6 @@ function renderDeviceEditor() {
           ${option('none', 'None', frame)}
         </select>
       </div>
-      <div class="de-field">
-        <label for="dev-pos">Clusters and stars</label>
-        <select id="dev-pos">
-          ${position === 'mixed' ? option('mixed', 'Mixed', position) : ''}
-          ${option('auto', 'Auto', position)}
-          ${option('c', 'Center', position)}
-          ${option('l', 'Left', position)}
-          ${option('r', 'Right', position)}
-        </select>
-      </div>
     </div>
   `;
 
@@ -1055,21 +1048,32 @@ function renderDeviceEditor() {
   document.getElementById('de-mv-right').addEventListener('click', () => moveRibbon(1));
   document.getElementById('de-remove').addEventListener('click', removeSelected);
 
-  const onEdit = (id, edit) => {
-    const el = document.getElementById(id);
-    el.addEventListener('input', () => {
-      ribbon.decorations = edit(ribbon.decorations, el);
-      schedulePreview();
-    });
+  document.getElementById('de-others').addEventListener('toggle', e => { othersOpen = e.target.open; });
+
+  const change = decorations => {
+    ribbon.decorations = decorations;
+    schedulePreview();
   };
-  controls.forEach((control, i) => onEdit(`dev-${i}`, (decorations, el) => {
-    const value = control.kind === 'check' ? el.checked
-      : control.kind === 'count' ? Math.max(0, parseInt(el.value, 10) || 0)
-      : el.value;
-    return setDevice(decorations, control, value);
+  // Typing must not redraw the form, which would take the cursor away
+  body.querySelectorAll('[data-value]').forEach(el => el.addEventListener('input', () => {
+    const i = Number(el.dataset.value);
+    change(setValue(ribbon.decorations, i, controlOf(ribbon.decorations[i], controls), el.value));
   }));
-  onEdit('dev-frame', (decorations, el) => setFrame(decorations, el.value));
-  onEdit('dev-pos', (decorations, el) => (el.value === 'mixed' ? decorations : setPosition(decorations, el.value)));
+  // What was typed and could not be used goes back to what the rack has
+  body.querySelectorAll('[data-value]').forEach(el => el.addEventListener('change', () => {
+    const d = ribbon.decorations[Number(el.dataset.value)];
+    el.value = getValue(d, controlOf(d, controls));
+  }));
+  body.querySelectorAll('[data-pos]').forEach(el => el.addEventListener('input', () =>
+    change(setPosition(ribbon.decorations, Number(el.dataset.pos), el.value))));
+  document.getElementById('dev-frame').addEventListener('input', e => change(setFrame(ribbon.decorations, e.target.value)) || renderDeviceEditor());
+
+  const onClick = (name, edit) => body.querySelectorAll(`[data-${name}]`).forEach(el => el.addEventListener('click', () => {
+    change(edit(ribbon.decorations, Number(el.dataset[name])));
+    renderDeviceEditor();
+  }));
+  onClick('remove', removeDevice);
+  onClick('add', (decorations, i) => addDevice(decorations, controls[i]));
 }
 
 // ── State actions ────────────────────────────────────────────────────────────
@@ -1237,7 +1241,10 @@ function syncSettings() {
   document.getElementById('dsl-spacing').value = String(sp);
   document.getElementById('dsl-texture').value = tx;
   document.getElementById('dsl-row-width').value = rw;
-  document.querySelectorAll('[data-ra]').forEach(b => b.classList.toggle('active', b.dataset.ra === ra));
+  document.querySelectorAll('[data-ra]').forEach(b => {
+    b.classList.toggle('active', b.dataset.ra === ra);
+    b.setAttribute('aria-pressed', String(b.dataset.ra === ra));
+  });
 }
 
 document.getElementById('import-btn').addEventListener('click', () => {

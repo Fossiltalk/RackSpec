@@ -1,37 +1,15 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { checkCollection, checkDesigns } from '../src/index.js';
 import type { Collection, OfficialDesigns } from '../src/index.js';
+import { countryIds } from './countries.js';
+import { checkDrawing } from './drawing.js';
 
-/**
- * Hard rules: every collection must match the official designs transcribed in the folder of the same
- * name in specifications/. Correct the collection, or, if the transcription is wrong, correct it
- * against the source it cites.
- */
+/** The checks that tests/country/designs.test.ts makes for each country, tried on a made-up one */
 
-const root = new URL('../', import.meta.url);
-const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
-const ids = readdirSync(new URL('collections', root)).map(file => file.replace(/\.json$/, ''));
-
-describe('every collection', () => {
-  it('has official designs, and the other way round', () => {
-    const folders = readdirSync(new URL('specifications', root), { withFileTypes: true }).filter(f => f.isDirectory());
-    expect(folders.map(f => f.name).sort()).toEqual([...ids].sort());
-  });
-
-  it.each(ids)('%s matches its official designs', id => {
-    const file = read(`collections/${id}.json`);
-    expect(file.id).toBe(id);
-    expect(checkCollection(file)).toEqual([]);
-    const folder = `specifications/${id}`;
-    for (const part of ['dimensions', 'yarns', 'ribbons']) expect(existsSync(new URL(`${folder}/${part}.json`, root))).toBe(true);
-    expect(checkDesigns(file, {
-      dimensions: read(`${folder}/dimensions.json`),
-      yarns: read(`${folder}/yarns.json`),
-      ribbons: read(`${folder}/ribbons.json`),
-      ...(existsSync(new URL(`${folder}/precedence.json`, root)) && { precedence: read(`${folder}/precedence.json`) }),
-    })).toEqual([]);
-  });
+it('every country file has official designs, and the other way round', () => {
+  const folders = readdirSync(new URL('../specifications', import.meta.url), { withFileTypes: true }).filter(f => f.isDirectory());
+  expect(folders.map(f => f.name).sort()).toEqual(countryIds().sort());
 });
 
 /** A made-up country that measures in millimeters */
@@ -41,7 +19,10 @@ const collection = () => ({
   name: 'Example',
   ribbon: { width: '36 mm', height: '11 mm' },
   colors: { 'ex-sea': { hex: '#0B5563' } },
-  branches: { ex: { name: 'Example', precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
+  devices: {
+    'ex-swords': { name: 'Swords', height: '7 mm', box: [12, 7], layers: [{ path: 'M0,0L12,7' }], materials: ['g'] },
+  } as Record<string, any>,
+  branches: { ex: { name: 'Example', rows: { short: 'bottom', shift: '-2 mm' }, precedence: ['ex-a', ['ex-b', 'ex-c'], '*'] } } as Record<string, any>,
   ribbons: [
     { id: 'ex-a', name: 'A', branch: ['ex'], stripes: '[$ex-sea=125_$white=110_$ex-sea=125]', frame: 'gold' },
     { id: 'ex-b', name: 'B', branch: ['ex'], stripes: '[$white=1_$ex-sea=2]', angle: 45, repeat: '6 mm' },
@@ -55,10 +36,12 @@ const collection = () => ({
 });
 const official = () => ({
   dimensions: { unit: 'mm', ribbonWidth: '36', ribbonHeight: '11' } as Record<string, string>,
+  devices: { 'ex-swords': { status: 'official', source: 'S', height: '7', width: '12' } } as Record<string, any>,
+  branches: { ex: { source: 'S', shortRow: 'bottom', rowShift: '-2' } } as Record<string, any>,
   yarns: {
     blue: { name: 'Blue', palette: 'ex-sea', hex: '#0B5563' as string | null },
-    white: { name: 'White', palette: 'white', hex: null as string | null },
-  } as Record<string, { name: string; palette: string; hex: string | null }>,
+    white: { name: 'White', palette: 'white', hex: null as string | null, accepted: '#FFFFFF' },
+  } as Record<string, any>,
   ribbons: {
     'ex-a': { status: 'official', source: 'S', frame: 'gold', stripes: [['12.5', 'blue'], ['11', 'white'], ['12.5', 'blue']] },
     'ex-b': { status: 'official', source: 'S', angle: 45, repeat: '6', stripes: [['2', 'white'], ['4', 'blue']] },
@@ -77,6 +60,7 @@ describe('checkDesigns', () => {
   it('accepts a collection in millimeters that matches', () => {
     expect(checkCollection(collection())).toEqual([]);
     expect(check(collection(), official())).toEqual([]);
+    expect(checkDrawing(collection() as Collection, official() as OfficialDesigns)).toEqual([]);
   });
 
   type Edit = (c: ReturnType<typeof collection>, o: ReturnType<typeof official>) => void;
@@ -115,6 +99,23 @@ describe('checkDesigns', () => {
     ['an extra award at the end', c => { c.branches.ex.precedence.push('ex-d'); }, 'place 4'],
     ['another award on the right breast', c => { c.branches.ex.rightBreast = ['ex-a']; }, 'right breast are not left out'],
     ['an award missing from the right breast', (_, o) => { o.precedence.ex.rightBreast = ['ex-a']; }, 'right breast are not ex-a'],
+    ['a device of the wrong height', c => { c.devices['ex-swords'].height = '4 mm'; }, 'ex-swords: the height is 4, not 7'],
+    ['a device of the wrong width', c => { c.devices['ex-swords'].box = [14, 7]; }, 'ex-swords: the width is 14, not 12'],
+    ['a device without a record', (_, o) => { o.devices = {}; }, 'ex-swords: there is no official record'],
+    ['a record without a device', c => { c.devices = {}; }, 'no such device'],
+    ['a device without a source', (_, o) => { delete o.devices['ex-swords'].source; }, 'ex-swords: the record has no source'],
+    ['a device without a height', (_, o) => { delete o.devices['ex-swords'].height; }, 'ex-swords: the record has no height'],
+    ['a device size in the wrong file', (_, o) => { o.dimensions['ex-swords'] = '7'; }, 'belongs in "devices"'],
+    ['a change to a color that is not published', (_, o) => { o.yarns.white.accepted = '#FAFAFA'; }, 'not #FAFAFA'],
+    ['a color without any screen color', (_, o) => { delete o.yarns.white.accepted; }, 'needs a published "hex"'],
+    ['a color without a record', c => { (c.colors as any)['ex-gold'] = { hex: '#00FF00' }; }, '"ex-gold": there is no record'],
+    ['a row shift the wrong way', c => { c.branches.ex.rows.shift = '2 mm'; }, 'ex: rows are shifted 2, not -2'],
+    ['a short row at the wrong end', c => { c.branches.ex.rows.short = 'top'; }, 'ex: the short row is at the top, not the bottom'],
+    ['another row length', c => { c.branches.ex.rows.length = 4; }, 'ex: a row has 4 ribbons, not 3'],
+    ['another ribbon size of a branch', c => { c.branches.ex.ribbon = { height: '10 mm' }; }, 'ex: the ribbon height is 10, not 11'],
+    ['rows without a record', (_, o) => { o.branches = {}; }, 'ex: rows are shifted -2, not 0'],
+    ['rows without a source', (_, o) => { delete o.branches.ex.source; }, 'ex: the record of its rows has no source'],
+    ['a record of rows without a branch', (_, o) => { o.branches['ex-navy'] = { source: 'S' }; }, 'ex-navy: the collection has no such branch'],
     ['an order without a record', (_, o) => { delete o.precedence.ex; }, 'no official record of its order'],
     ['a missing order', c => { delete c.branches.ex.precedence; }, 'the collection has no order'],
     ['an order without a source', (_, o) => { delete o.precedence.ex.source; }, 'has no source'],
@@ -122,5 +123,29 @@ describe('checkDesigns', () => {
     const [c, o] = [collection(), official()];
     edit(c, o);
     expect(check(c, o).join('\n')).toContain(message);
+  });
+});
+
+/** Each change here is made to the official side, so that the drawing is what is wrong */
+describe('checkDrawing', () => {
+  it.each<[string, (o: ReturnType<typeof official>) => void, string]>([
+    ['a stripe 0.4 mm out of place', o => { o.ribbons['ex-a'].stripes = [['12.9', 'blue'], ['10.6', 'white'], ['12.5', 'blue']]; }, 'ex-a: is #FFFFFF'],
+    ['another color', o => { o.yarns.blue.hex = '#0B5564'; }, 'not #0B5564'],
+    ['another accepted color', o => { o.yarns.white.accepted = '#FAFAFA'; }, 'not #FAFAFA'],
+    ['the opposite angle', o => { o.ribbons['ex-b'].angle = -45; }, 'ex-b'],
+    ['another repeat', o => { o.ribbons['ex-b'].repeat = '7'; }, 'ex-b'],
+    ['stripes the other way', o => { delete o.ribbons['ex-c'].orientation; }, 'ex-c'],
+    ['another width', o => { o.ribbons['ex-d'].width = '21'; }, 'ex-d: is drawn'],
+    ['another height', o => { o.dimensions.ribbonHeight = '10'; }, 'is drawn'],
+    ['a frame', o => { delete o.ribbons['ex-a'].frame; }, 'ex-a: is drawn'],
+    ['rows shifted the other way', o => { o.branches.ex.rowShift = '2'; }, 'ex: the upper row is drawn'],
+    ['rows shifted by another length', o => { o.branches.ex.rowShift = '-2.5'; }, 'ex: the upper row is drawn'],
+    ['a short row at the other end', o => { o.branches.ex.shortRow = 'top'; }, 'ex: rows of 2 and 1 are drawn'],
+    ['a device of another height', o => { o.devices['ex-swords'].height = '4'; }, 'ex-swords: is drawn'],
+    ['a device of another width', o => { o.devices['ex-swords'].width = '13'; }, 'ex-swords: is drawn'],
+  ])('finds %s', (_, edit, message) => {
+    const o = official();
+    edit(o);
+    expect(checkDrawing(collection() as Collection, o as OfficialDesigns).join('\n')).toContain(message);
   });
 });

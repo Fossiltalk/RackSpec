@@ -85,12 +85,12 @@
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       display: flex;
+      flex-direction: column;
       gap: 6px;
       flex-shrink: 0;
     }
 
     .browser-search input {
-      flex: 1;
       background: var(--surface2);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -587,12 +587,7 @@
     <div class="panel-header">Ribbon Browser</div>
     <div class="browser-search">
       <input type="search" id="search-input" placeholder="Search by name or ID…" autocomplete="off">
-      <select class="browser-filter" id="branch-filter">
-        <option value="all">All</option>
-        <option value="joint">Joint</option>
-        <option value="us-army">Army</option>
-        <option value="us-navy">Navy</option>
-      </select>
+      <select class="browser-filter" id="branch-filter" aria-label="Which ribbons to list"></select>
     </div>
     <div class="ribbon-list" id="ribbon-list"></div>
   </aside>
@@ -601,15 +596,12 @@
   <main class="builder">
     <div class="settings-bar">
       <label>
+        Country
+        <select class="setting-select" id="dsl-country"></select>
+      </label>
+      <label>
         Branch
-        <select class="setting-select" id="dsl-branch">
-          <option value="us-army">US Army</option>
-          <option value="us-navy">US Navy</option>
-          <option value="us-usmc">US Marine Corps</option>
-          <option value="us-af">US Air Force</option>
-          <option value="us-ssf">US Space Force</option>
-          <option value="us-uscg">US Coast Guard</option>
-        </select>
+        <select class="setting-select" id="dsl-branch"></select>
       </label>
       <label>
         Uniform
@@ -711,15 +703,31 @@
 </div>
 
 <script type="module">
-import { ALL_RIBBONS, US, arrange, drawArtwork, render, parse, serialize, serializeDecoration } from './rackspec.js';
+import { arrange, drawArtwork, render, parse, serialize, serializeDecoration } from './rackspec.js';
 import {
   DEVICE_CONTROLS, MAX_COUNT, getDevice, setDevice, getFrame, setFrame, getPosition, setPosition, unlistedDevices,
 } from './designer-model.js';
+import { deviceControls, groupRibbons, loadCountries, missingBranch } from './countries.js';
 import { EXAMPLES, REFERENCE_RACKS } from './samples.js';
+
+const countries = await loadCountries();
+const { collections } = countries;
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 function miniSVG(ribbon, w, h) {
+  // Classes of an award can differ only by the devices on the ribbon
+  if (ribbon?.devices) {
+    const box = document.createElement('span');
+    box.innerHTML = render(`rack/v1;${[`br:${ribbon.branch[0]}`, "rw:1", ribbon.id].join(";")}`, { collections, onWarning() {} });
+    const svg = box.querySelector('svg');
+    const { width, height } = svg.viewBox.baseVal;
+    svg.setAttribute('viewBox', `4 4 ${width - 8} ${height - 8}`);
+    svg.setAttribute('width', w);
+    svg.setAttribute('height', h);
+    svg.style.display = 'block';
+    return box.innerHTML;
+  }
   const artwork = drawArtwork(ribbon ?? { stripes: [] }, 0, 0, w, h);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">${artwork}</svg>`;
 }
@@ -729,7 +737,7 @@ function escapeHTML(text) {
 }
 
 // Ribbon lookup
-const ribbonMap = new Map(ALL_RIBBONS.map(r => [r.id, r]));
+const ribbonMap = countries.ribbons;
 
 function ribbonName(ref) {
   if (ref.kind === 'inline') return 'Custom ribbon';
@@ -797,7 +805,10 @@ function renderPreview() {
 
   try {
     const warnings = new Set();
-    area.innerHTML = render(dsl, { onWarning: w => warnings.add(w) });
+    area.innerHTML = render(dsl, {
+      collections,
+      onWarning: (w, code) => warnings.add(code === 'UNKNOWN_BRANCH' ? missingBranch(countries, state.header.br) : w),
+    });
     if (warnings.size > 0) {
       const box = document.createElement('div');
       box.className = 'preview-warnings';
@@ -815,29 +826,23 @@ function renderPreview() {
 
 // ── Ribbon browser ───────────────────────────────────────────────────────────
 
-function groupRibbons(query, branchFilter) {
+function listRibbons(query, filter) {
   const q = query.toLowerCase();
-  const filtered = ALL_RIBBONS.filter(r => {
-    const matchQuery = !q || r.name.toLowerCase().includes(q) || r.id.includes(q);
-    let matchBranch = true;
-    if (branchFilter === 'joint') matchBranch = r.branch.length >= 4;
-    else if (branchFilter === 'us-army') matchBranch = r.branch.includes('us-army') && r.branch.length < 4;
-    else if (branchFilter === 'us-navy') matchBranch = r.branch.includes('us-navy') && r.branch.length < 4;
-    return matchQuery && matchBranch;
+  const { br } = state.header;
+  const own = countries.countryOf(br);
+  const shown = countries.all.filter(c => filter === 'all' || (filter === 'others' ? c !== own : c === own));
+  return shown.flatMap(country => {
+    const ribbons = countries.ribbonsOf(country).filter(r =>
+      (!q || r.name.toLowerCase().includes(q) || r.id.includes(q)) && (filter !== 'branch' || r.branch.includes(br)));
+    return groupRibbons(countries, country, ribbons).map(group =>
+      ({ ...group, label: country === own ? group.label : `${country.name}: ${group.label}` }));
   });
-
-  const groups = [
-    { label: 'Joint / All Branches', ribbons: filtered.filter(r => r.branch.length >= 4) },
-    { label: 'US Army',              ribbons: filtered.filter(r => r.branch.includes('us-army') && r.branch.length < 4) },
-    { label: 'US Navy / USMC',       ribbons: filtered.filter(r => r.branch.includes('us-navy') && r.branch.length < 4) },
-  ];
-  return groups.filter(g => g.ribbons.length > 0);
 }
 
 function renderBrowser() {
   const query = document.getElementById('search-input').value;
   const filter = document.getElementById('branch-filter').value;
-  const groups = groupRibbons(query, filter);
+  const groups = listRibbons(query, filter);
   const list = document.getElementById('ribbon-list');
   list.innerHTML = '';
 
@@ -868,7 +873,7 @@ function renderBrowser() {
   }
 
   if (list.children.length === 0) {
-    list.innerHTML = `<div style="padding:16px 12px;color:var(--muted);font-size:11px">No ribbons match.</div>`;
+    list.innerHTML = `<div style="padding:16px 12px;color:var(--muted);font-size:11px">No ribbons match${filter === 'all' ? '' : ' in this list. Choose “All ribbons” above to search everywhere'}.</div>`;
   }
 }
 
@@ -960,6 +965,12 @@ function option(value, label, current) {
   return `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
 }
 
+/** The usual devices, and those of the ribbon's country and of the wearer's */
+function controlsFor(entry) {
+  const theirs = new Set([countries.all.find(c => c.id === entry?.collection), countries.countryOf(state.header.br)]);
+  return [...DEVICE_CONTROLS, ...[...theirs].filter(Boolean).flatMap(deviceControls)];
+}
+
 function deviceField(control, index, decorations) {
   const id = `dev-${index}`;
   const value = getDevice(decorations, control);
@@ -968,7 +979,7 @@ function deviceField(control, index, decorations) {
     count: () => `<input type="number" id="${id}" min="0" max="${MAX_COUNT}" value="${value}">`,
     text:  () => `<input type="text" id="${id}" value="${value}">`,
   }[control.kind]();
-  return `<div class="de-field"><label for="${id}">${control.label}</label>${input}</div>`;
+  return `<div class="de-field"><label for="${id}">${escapeHTML(control.label)}</label>${input}</div>`;
 }
 
 function renderDeviceEditor() {
@@ -985,17 +996,18 @@ function renderDeviceEditor() {
   const position = getPosition(decorations);
 
   // The devices this ribbon can carry come first; the rest stay one click away
-  const fields = DEVICE_CONTROLS.map((control, i) => ({
+  const controls = controlsFor(entry);
+  const fields = controls.map((control, i) => ({
     html: deviceField(control, i, decorations),
     listed: entry?.authorizedDevices?.includes(control.type) ?? false,
     used: Boolean(getDevice(decorations, control)),
   }));
   const listed = fields.filter(f => f.listed);
   const others = fields.filter(f => !f.listed);
-  const unlisted = [...unlistedDevices(decorations).map(serializeDecoration), ...(ribbon.unknown ?? []).map(escapeHTML)];
+  const unlisted = [...unlistedDevices(decorations, controls).map(serializeDecoration), ...(ribbon.unknown ?? []).map(escapeHTML)];
 
   body.innerHTML = `
-    <div class="de-ribbon-name">${ribbonName(ref)}</div>
+    <div class="de-ribbon-name">${escapeHTML(ribbonName(ref))}</div>
     <div class="de-ribbon-id">${ref.kind === 'slug' ? ref.id : 'stripes written in the code'}</div>
 
     <div class="de-move-row">
@@ -1053,7 +1065,7 @@ function renderDeviceEditor() {
       schedulePreview();
     });
   };
-  DEVICE_CONTROLS.forEach((control, i) => onEdit(`dev-${i}`, (decorations, el) => {
+  controls.forEach((control, i) => onEdit(`dev-${i}`, (decorations, el) => {
     const value = control.kind === 'check' ? el.checked
       : control.kind === 'count' ? Math.max(0, parseInt(el.value, 10) || 0)
       : el.value;
@@ -1085,7 +1097,7 @@ function applyOrder() {
   const { left, right } = state.blocks;
   const { leftRows, rightRows } = arrange(
     { version: 'rack/v1', header: state.header, leftRows: left, rightRows: right.flat().length > 0 ? right : undefined },
-    { onWarning: (message, code) => {
+    { collections, onWarning: (message, code) => {
       if (left.flat().length === 0) return; // reported by the preview
       notes.textContent = code === 'NO_PRECEDENCE'
         ? 'There is no order of precedence for this branch yet, so ribbons stay in the order you add them.'
@@ -1176,14 +1188,14 @@ function importDSL(dslString) {
   const warnings = new Set();
   let parsed;
   try {
-    parsed = parse(trimmed, { onWarning: w => warnings.add(w) });
+    parsed = parse(trimmed, { collections, onWarning: w => warnings.add(w) });
   } catch (err) {
     notes.classList.add('failed');
     notes.textContent = err.message ?? String(err);
     return;
   }
   notes.classList.remove('failed');
-  notes.textContent = [...warnings].join('\n');
+  notes.textContent = [...countries.problems, ...warnings].join('\n');
 
   state.header = parsed.header;
   state.blocks = { left: parsed.leftRows, right: parsed.rightRows ?? [] };
@@ -1196,11 +1208,33 @@ function importDSL(dslString) {
   setSorted(false);
 }
 
+/** Offers the branches of the country that `br` belongs to, and the ribbons that go with them */
+function syncBranch(br) {
+  const country = countries.countryOf(br);
+  const countrySelect = document.getElementById('dsl-country');
+  const branchSelect = document.getElementById('dsl-branch');
+  const options = countries.all.filter(c => countries.branchesOf(c).length > 0).map(c => new Option(c.name, c.id));
+  // A rack from somewhere else keeps its code
+  if (!country) options.push(new Option('Not on this site', ''));
+  countrySelect.replaceChildren(...options);
+  countrySelect.value = country?.id ?? '';
+  branchSelect.replaceChildren(...(country
+    ? countries.branchesOf(country).map(({ code, name }) => new Option(name, code))
+    : [new Option(br, br)]));
+  branchSelect.value = br;
+
+  const filter = document.getElementById('branch-filter');
+  const chosen = filter.value;
+  filter.replaceChildren(...(country ? [new Option('This branch', 'branch'), new Option('This country', 'country')] : []));
+  if (countries.all.length > 1) filter.add(new Option('Other countries', 'others'));
+  filter.add(new Option('All ribbons', 'all'));
+  if ([...filter.options].some(o => o.value === chosen)) filter.value = chosen;
+  renderBrowser();
+}
+
 function syncSettings() {
   const { br, ut, dm, rw, ra, sp, tx } = state.header;
-  const branch = document.getElementById('dsl-branch');
-  if (![...branch.options].some(o => o.value === br)) branch.add(new Option(br, br));
-  branch.value = br;
+  syncBranch(br);
   document.getElementById('dsl-uniform').value = ut;
   document.getElementById('dsl-display').value = dm;
   document.getElementById('dsl-spacing').value = String(sp);
@@ -1253,10 +1287,16 @@ function setHeader(field, value) {
   refresh();
 }
 
-document.getElementById('dsl-branch').addEventListener('change', e => {
-  state.header.rw = US.branches[e.target.value]?.rows?.length ?? 3;
-  setHeader('br', e.target.value);
+function chooseBranch(br) {
+  state.header.rw = countries.countryOf(br)?.branches[br].rows?.length ?? 3;
+  setHeader('br', br);
+}
+
+document.getElementById('dsl-country').addEventListener('change', e => {
+  const country = countries.all.find(c => c.id === e.target.value);
+  chooseBranch(countries.branchesOf(country)[0].code);
 });
+document.getElementById('dsl-branch').addEventListener('change', e => chooseBranch(e.target.value));
 document.getElementById('auto-order').addEventListener('change', e => setSorted(e.target.checked));
 document.getElementById('dsl-uniform').addEventListener('change', e => setHeader('ut', e.target.value));
 document.getElementById('dsl-display').addEventListener('change', e => setHeader('dm', e.target.value));
@@ -1291,7 +1331,8 @@ document.getElementById('open-in-editor').addEventListener('click', () => {
 
 // ── Init ─────────────────────────────────────────────────────────────────────
 
-renderBrowser();
+document.getElementById('import-notes').textContent = countries.problems.join('\n');
+syncSettings();
 renderRows();
 renderDeviceEditor();
 renderPreview();

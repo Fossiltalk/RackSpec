@@ -493,12 +493,22 @@
 </div>
 
 <script type="module">
-  import { render } from './rackspec.js';
+  import { parse, render } from './rackspec.js';
+  import { loadCountries, missingBranch } from './countries.js';
   import { EXAMPLES, REFERENCE_RACKS } from './samples.js';
 
+  // The script's `br` names its country and branch, and so the rules it is drawn by
+  const countries = await loadCountries();
+  const { collections } = countries;
+
   function renderWithWarnings(spec) {
-    const warnings = new Set();
-    const svg = render(spec, { onWarning: w => warnings.add(w) });
+    const warnings = new Set(countries.problems);
+    const svg = render(spec, {
+      collections,
+      onWarning: (w, code) => warnings.add(code === 'UNKNOWN_BRANCH'
+        ? missingBranch(countries, parse(spec, { collections, onWarning() {} }).header.br)
+        : w),
+    });
     return { svg, warnings: [...warnings] };
   }
 
@@ -605,7 +615,7 @@
       const container = document.getElementById(`${id}-svg`);
       if (!container) continue;
       try {
-        container.innerHTML = render(spec);
+        container.innerHTML = render(spec, { collections });
       } catch (err) {
         container.textContent = err.message ?? String(err);
       }

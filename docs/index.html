@@ -396,13 +396,8 @@
   <div class="panel">
     <div class="panel-header"><span>DSL Input</span></div>
 
-    <div class="examples">
+    <div class="examples" id="examples">
       <div class="examples-label">Examples</div>
-      <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;army-bsm,army-ph,army-arcom|army-ndsm,army-gwots,army-asr">3-ribbon service rack (Army)</button>
-      <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;army-bsm~olcb1,army-ph~olcb1,army-arcom|army-ndsm,army-gwots,army-gcm~knt1">With devices</button>
-      <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;ra:c;army-bsm,army-ph|army-ndsm,army-gwots,army-arcom|army-gcm">Short top row (centered)</button>
-      <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;army-puc~@f:gold,army-ph,army-bsm|army-arcom,army-ndsm,army-gcm">Unit citation with frame</button>
-      <button class="example-btn" data-spec="rack/v1;br:us-army;ut:service;rw:3;tx:grille;army-msm|army-arcom~olcb1,army-osr,army-gcm~kntb2|army-mfo~num:3,army-asr,army-swasm~stcb1|army-arcam~olcb1,army-aam,army-ndsm|army-afrm~hgg.md">Army rack with many devices</button>
     </div>
 
     <textarea
@@ -452,12 +447,12 @@
       <div class="ref-compare no-photo">
         <div class="ref-col">
           <div class="ref-col-label">Drawn by RackSpec</div>
-          <div class="ref-svg-wrap" id="mcchystal-svg"></div>
+          <div class="ref-svg-wrap" id="mcchrystal-svg"></div>
         </div>
       </div>
       <div class="ref-footer">
         <span class="ref-note">Devices are approximate based on award counts from public sources.</span>
-        <button class="load-btn" data-spec="rack/v1;br:us-army;ut:service;rw:4;defense-distinguished-service~olcb1,army-dsm,defense-superior-service~olcb1,army-lom~olcb2|army-bsm~vd,defense-meritorious-service,army-msm~olcb3,army-arcom~vd.olcb1|army-aam,national-defense-service~stcb1,armed-forces-expeditionary,army-swasm~stcb2|afghanistan-campaign,iraq-campaign~stcb1,gwot-expeditionary,gwot-service|korea-defense-service,humanitarian-service,army-asr,army-osr">Load in editor</button>
+        <button class="load-btn" data-rack="mcchrystal">Load in editor</button>
       </div>
     </div>
   </div>
@@ -491,7 +486,7 @@
       </div>
       <div class="ref-footer">
         <span class="ref-note">Rows match the reference image. The devices on the Gallantry Cross and the RVN Campaign Medal date bar are not drawn yet.</span>
-        <button class="load-btn" data-spec="rack/v1;br:us-navy;ut:service;rw:3;silver-star,navy-lom,navy-bsm~vd|navy-commendation~vd,rvn-cross-gallantry,defense-meritorious-service|navy-puc~stcb1,navy-gcm~stcb1,national-defense-service|armed-forces-expeditionary,vietnam-service~stcb4,rvn-campaign">Load in editor</button>
+        <button class="load-btn" data-rack="marcinko">Load in editor</button>
       </div>
     </div>
   </div>
@@ -499,6 +494,7 @@
 
 <script type="module">
   import { render } from './rackspec.js';
+  import { EXAMPLES, REFERENCE_RACKS } from './samples.js';
 
   function renderWithWarnings(spec) {
     const warnings = new Set();
@@ -592,28 +588,21 @@
     setTimeout(() => { copyBtn.textContent = prev; }, 1500);
   });
 
-  document.querySelectorAll('.example-btn').forEach(btn => {
+  for (const { name, spec } of EXAMPLES) {
+    const btn = document.createElement('button');
+    btn.className = 'example-btn';
+    btn.textContent = name;
     btn.addEventListener('click', () => {
-      input.value = btn.dataset.spec;
-      renderInEditor(input.value);
+      input.value = spec;
+      renderInEditor(spec);
     });
-  });
+    document.getElementById('examples').append(btn);
+  }
 
   // ── Reference Racks ────────────────────────────────────────────────────────
-  const REFERENCE_RACKS = [
-    {
-      svgId: 'mcchystal-svg',
-      spec: 'rack/v1;br:us-army;ut:service;rw:4;defense-distinguished-service~olcb1,army-dsm,defense-superior-service~olcb1,army-lom~olcb2|army-bsm~vd,defense-meritorious-service,army-msm~olcb3,army-arcom~vd.olcb1|army-aam,national-defense-service~stcb1,armed-forces-expeditionary,army-swasm~stcb2|afghanistan-campaign,iraq-campaign~stcb1,gwot-expeditionary,gwot-service|korea-defense-service,humanitarian-service,army-asr,army-osr',
-    },
-    {
-      svgId: 'marcinko-svg',
-      spec: 'rack/v1;br:us-navy;ut:service;rw:3;silver-star,navy-lom,navy-bsm~vd|navy-commendation~vd,rvn-cross-gallantry,defense-meritorious-service|navy-puc~stcb1,navy-gcm~stcb1,national-defense-service|armed-forces-expeditionary,vietnam-service~stcb4,rvn-campaign',
-    },
-  ];
-
   function renderReferenceSections() {
-    for (const { svgId, spec } of REFERENCE_RACKS) {
-      const container = document.getElementById(svgId);
+    for (const { id, spec } of REFERENCE_RACKS) {
+      const container = document.getElementById(`${id}-svg`);
       if (!container) continue;
       try {
         container.innerHTML = render(spec);
@@ -639,7 +628,7 @@
   // Load-in-editor buttons on the reference tab
   document.querySelectorAll('.load-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      input.value = btn.dataset.spec;
+      input.value = REFERENCE_RACKS.find(rack => rack.id === btn.dataset.rack).spec;
       // Switch to editor tab
       tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === 'editor'));
       panels.forEach(p => p.classList.toggle('active', p.id === 'tab-editor'));

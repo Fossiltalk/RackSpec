@@ -32,12 +32,12 @@ function warningsFor(spec: string): string[] {
 
 describe('examples in the documentation', () => {
   const failing = new Set(table('Code', 'Cause', 'Example').flatMap(row => codes(row[2])));
-  const examples = ['README.md', 'SPEC.md', 'docs/index.html', 'docs/designer.html'].flatMap(file =>
+  const examples = ['README.md', 'SPEC.md', 'docs/samples.js', 'docs/index.html', 'docs/designer.html'].flatMap(file =>
     [...read(file).matchAll(/rack\/v1;br:[^\s"'`<]+/g)].map(m => [file, m[0]]),
   ).filter(([, spec]) => !failing.has(spec));
 
   it('are found', () => {
-    for (const file of ['README.md', 'SPEC.md', 'docs/index.html']) {
+    for (const file of ['README.md', 'SPEC.md', 'docs/samples.js']) {
       expect(examples.map(([from]) => from)).toContain(file);
     }
   });

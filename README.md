@@ -21,6 +21,8 @@ with one bronze oak leaf cluster and a V device, a Purple Heart and an Army Comm
 npm install github:Fossiltalk/RackSpec
 ```
 
+It builds itself when installed, which needs Node 22.18 or later.
+
 ```js
 import { render } from 'rackspec';
 
